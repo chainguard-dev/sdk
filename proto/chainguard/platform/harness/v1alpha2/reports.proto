@@ -1,0 +1,120 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.harness.v1alpha2;
+
+import "annotations/auth.proto";
+import "annotations/mcp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2";
+option java_multiple_files = true;
+option java_outer_classname = "ReportsProto";
+option java_package = "com.chainguard.platform.harness.v1alpha2";
+
+// Reports is how a customer fetches a hunt's released report set: the report
+// the pipeline wrote and the findings register an operator wrote for it.
+//
+// Every object comes back sealed under the hunt's report key, and that key
+// comes back wrapped to the customer's report public key. Chainguard does not
+// hold the matching private key, and the server proxies the ciphertext without
+// opening it. Chainguard keeps its own wrapped copy of the report key: a
+// Chainguard reviewer reads each report set under audited access, and only a
+// set the reviewer has released is served.
+service Reports {
+  // GetReport returns one part of one sealed object of a hunt's report set.
+  // A caller reads an object by calling again at offset + len(data) until it
+  // has size bytes, then checks them against sha256.
+  rpc GetReport(GetReportRequest) returns (Report) {
+    option (google.api.http) = {get: "/harness/v1alpha2/reports/{id=**}"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_REPORTS_READ]
+      }
+    };
+    // An agent has no private key to open what this returns.
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+}
+
+// GetReportRequest names one part of one object of a hunt's report set.
+message GetReportRequest {
+  // parent_id is the UIDP of the organization or folder the caller reads as;
+  // it is the IAM scope, and id must fall within its subtree.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // id is the hunt's UIDP.
+  string id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // offset is the byte offset into the selected object to read from; 0 for
+  // the first call.
+  int64 offset = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // object selects which sealed object of the report set to read. Unset reads
+  // the report.
+  Object object = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Object is one sealed object of a hunt's report set.
+  enum Object {
+    // Not set; reads the report.
+    OBJECT_UNSPECIFIED = 0;
+    // The report the hunt's pipeline wrote.
+    OBJECT_REPORT = 1;
+    // The findings register a Chainguard operator wrote for the hunt.
+    OBJECT_REGISTER = 2;
+  }
+}
+
+// Report is one part of one sealed object of a hunt's report set.
+message Report {
+  // customer_wrapped_report_dek is the hunt's report key, wrapped to the
+  // customer's report public key. It opens every object of the report set. It
+  // is set only on the report's call at offset 0 (object unset or
+  // OBJECT_REPORT), so a full fetch of the set unwraps the key once.
+  bytes customer_wrapped_report_dek = 1;
+
+  // size is the selected sealed object's total size in bytes.
+  int64 size = 2;
+
+  // sha256 is the lowercase hex SHA-256 of the whole sealed object, the digest
+  // the reviewer released. Check the reassembled bytes against it.
+  string sha256 = 3;
+
+  // data is the sealed object's bytes from offset, at most 8 MiB per call. A
+  // Report can be larger than a gRPC client's default receive limit (4 MiB in
+  // gRPC-Go), so a gRPC caller raises it to at least 9 MiB, for example with
+  // grpc.MaxCallRecvMsgSize.
+  bytes data = 4;
+
+  // offset is where data starts in the sealed object.
+  int64 offset = 5;
+
+  // customer_key_sha256 is the lowercase hex SHA-256 of the DER
+  // SubjectPublicKeyInfo of the customer key the report key was wrapped to.
+  // Use it to find the matching private key.
+  string customer_key_sha256 = 6;
+
+  // objects lists every released object of the report set, so the caller
+  // knows whether there is a register to fetch. It is set only on the report's
+  // call at offset 0 (object unset or OBJECT_REPORT).
+  repeated ObjectInfo objects = 7;
+}
+
+// ObjectInfo describes one released object of a hunt's report set.
+message ObjectInfo {
+  // object is which object of the set this is; never OBJECT_UNSPECIFIED.
+  GetReportRequest.Object object = 1;
+
+  // size is the sealed object's total size in bytes.
+  int64 size = 2;
+
+  // sha256 is the lowercase hex SHA-256 of the whole sealed object.
+  string sha256 = 3;
+}

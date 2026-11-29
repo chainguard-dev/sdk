@@ -559,6 +559,15 @@ const (
 	// API cannot use, and these grant upload metadata only.
 	Capability_CAP_HARNESS_UPLOADS_CREATE Capability = 3403
 	Capability_CAP_HARNESS_UPLOADS_LIST   Capability = 3404
+	// Baddie Hunter harness reports (the Reports API,
+	// chainguard.platform.harness.v1alpha2): fetching a hunt's released report
+	// set. Customer-facing and held by Owners. It is separate from the hunt caps
+	// because a hunt's findings are more sensitive than its status.
+	//
+	// It returns ciphertext only: the report key comes back wrapped to the
+	// customer's report public key, and Chainguard does not hold the matching
+	// private key.
+	Capability_CAP_HARNESS_REPORTS_READ Capability = 3405
 	// Reading an organization's plan and effective product limits.
 	Capability_CAP_ENTITLEMENTS_GET Capability = 3203
 )
@@ -832,6 +841,7 @@ var (
 		3402:  "CAP_HARNESS_HUNTS_LIST",
 		3403:  "CAP_HARNESS_UPLOADS_CREATE",
 		3404:  "CAP_HARNESS_UPLOADS_LIST",
+		3405:  "CAP_HARNESS_REPORTS_READ",
 		3203:  "CAP_ENTITLEMENTS_GET",
 	}
 	Capability_value = map[string]int32{
@@ -1101,6 +1111,7 @@ var (
 		"CAP_HARNESS_HUNTS_LIST":                             3402,
 		"CAP_HARNESS_UPLOADS_CREATE":                         3403,
 		"CAP_HARNESS_UPLOADS_LIST":                           3404,
+		"CAP_HARNESS_REPORTS_READ":                           3405,
 		"CAP_ENTITLEMENTS_GET":                               3203,
 	}
 )
@@ -1185,7 +1196,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*͑\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\x8e\x92\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1473,7 +1484,8 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x18CAP_HARNESS_HUNTS_CREATE\x10\xc9\x1a\x1a \xa8ˑM\xf8\x01\x9a\xaf\xa8\xd2\x05\x14harness.hunts.create\x12;\n" +
 	"\x16CAP_HARNESS_HUNTS_LIST\x10\xca\x1a\x1a\x1e\xa8ˑM\xf9\x01\x9a\xaf\xa8\xd2\x05\x12harness.hunts.list\x12C\n" +
 	"\x1aCAP_HARNESS_UPLOADS_CREATE\x10\xcb\x1a\x1a\"\xa8ˑM\xff\x01\x9a\xaf\xa8\xd2\x05\x16harness.uploads.create\x12?\n" +
-	"\x18CAP_HARNESS_UPLOADS_LIST\x10\xcc\x1a\x1a \xa8ˑM\x80\x02\x9a\xaf\xa8\xd2\x05\x14harness.uploads.list\x127\n" +
+	"\x18CAP_HARNESS_UPLOADS_LIST\x10\xcc\x1a\x1a \xa8ˑM\x80\x02\x9a\xaf\xa8\xd2\x05\x14harness.uploads.list\x12?\n" +
+	"\x18CAP_HARNESS_REPORTS_READ\x10\xcd\x1a\x1a \xa8ˑM\x97\x02\x9a\xaf\xa8\xd2\x05\x14harness.reports.read\x127\n" +
 	"\x14CAP_ENTITLEMENTS_GET\x10\x83\x19\x1a\x1c\xa8ˑM\xfc\x01\x9a\xaf\xa8\xd2\x05\x10entitlements.get\"\x06\b\xad\x1b\x10\xad\x1b\"\x06\b\xb0\x1b\x10\xb0\x1b\"\x06\b\xc1\f\x10\xc1\f\"\x06\b\xc2\f\x10\xc2\f\"\x06\b\xd1\x0e\x10\xd1\x0e\"\x06\b\xd2\x0e\x10\xd2\x0e\"\x06\b\xd4\x0e\x10\xd4\x0e\"\x06\b\xd5\x0e\x10\xd5\x0e\"\x06\b\xd6\x0e\x10\xd6\x0e\"\x06\b\xd7\x0e\x10\xd7\x0e\"\x06\b\xd8\x0e\x10\xd8\x0e\"\x06\b\xd9\x0e\x10\xd9\x0e\"\x04\b\x01\x10\x01:8\n" +
 	"\x04name\x12!.google.protobuf.EnumValueOptions\x18\xf3\x85\xa5Z \x01(\tR\x04name:6\n" +
 	"\x03bit\x12!.google.protobuf.EnumValueOptions\x18\xb5\x99\xd2\t \x01(\rR\x03bit:I\n" +

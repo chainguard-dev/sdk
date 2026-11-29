@@ -433,3 +433,25 @@ func TestSortCaps(t *testing.T) {
 		})
 	}
 }
+
+// Only Owners can fetch reports, and neither the hunt nor the upload bundle
+// carries the report cap: reading findings is a separate grant.
+func TestHarnessReportCaps(t *testing.T) {
+	want := []Capability{Capability_CAP_HARNESS_REPORTS_READ}
+	if diff := cmp.Diff(want, HarnessReportCaps); diff != "" {
+		t.Errorf("HarnessReportCaps (-want, +got): %s", diff)
+	}
+	if !slices.Contains(OwnerCaps, Capability_CAP_HARNESS_REPORTS_READ) {
+		t.Error("OwnerCaps must include CAP_HARNESS_REPORTS_READ")
+	}
+	for name, caps := range map[string][]Capability{
+		"ViewerCaps":        ViewerCaps,
+		"EditorCaps":        EditorCaps,
+		"HarnessHuntCaps":   HarnessHuntCaps,
+		"HarnessUploadCaps": HarnessUploadCaps,
+	} {
+		if slices.Contains(caps, Capability_CAP_HARNESS_REPORTS_READ) {
+			t.Errorf("%s must not include CAP_HARNESS_REPORTS_READ", name)
+		}
+	}
+}

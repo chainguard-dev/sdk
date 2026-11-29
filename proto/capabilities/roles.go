@@ -291,6 +291,9 @@ var (
 		// Owners can upload their own source for the harness and read the
 		// org's uploads; grantable independently like HarnessHuntCaps.
 		HarnessUploadCaps,
+		// Owners can fetch a hunt's released report set. Only Owners hold it
+		// by default, since the set carries the hunt's findings.
+		HarnessReportCaps,
 	)
 
 	RegistryRepoAdminCaps = SortCaps(RegistryEditorCaps)
@@ -787,6 +790,12 @@ var (
 	HarnessUploadCaps = SortCaps([]Capability{
 		Capability_CAP_HARNESS_UPLOADS_CREATE,
 		Capability_CAP_HARNESS_UPLOADS_LIST,
+	})
+
+	// HarnessReportCaps is the capability set for fetching a hunt's released
+	// report set. It is customer-facing and included in OwnerCaps only.
+	HarnessReportCaps = SortCaps([]Capability{
+		Capability_CAP_HARNESS_REPORTS_READ,
 	})
 )
 

@@ -766,9 +766,22 @@ enum Capability {
     (bit) = 256
   ];
 
+  // Baddie Hunter harness reports (the Reports API,
+  // chainguard.platform.harness.v1alpha2): fetching a hunt's released report
+  // set. Customer-facing and held by Owners. It is separate from the hunt caps
+  // because a hunt's findings are more sensitive than its status.
+  //
+  // It returns ciphertext only: the report key comes back wrapped to the
+  // customer's report public key, and Chainguard does not hold the matching
+  // private key.
+  CAP_HARNESS_REPORTS_READ = 3405 [
+    (name) = "harness.reports.read",
+    (bit) = 279
+  ];
+
   // Reading an organization's plan and effective product limits.
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 279
+  // next bit: 280
 }
