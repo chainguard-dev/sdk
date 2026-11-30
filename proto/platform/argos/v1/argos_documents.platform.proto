@@ -435,5 +435,8 @@ message ArgosDocumentPatchStats {
   // by_status counts identifiers keyed by PatchStatus name (see
   // argos_osv.platform.proto), PATCH_STATUS_UNSPECIFIED included, so its
   // values sum to fix_available + no_fix.
-  map<string, int64> by_status = 3;
+  //
+  // Deprecated: PatchStatus is set at mint and never updated, so these counts
+  // are wrong. Use fix_available and no_fix.
+  map<string, int64> by_status = 3 [deprecated = true];
 }

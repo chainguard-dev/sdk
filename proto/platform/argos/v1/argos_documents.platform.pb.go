@@ -1291,6 +1291,11 @@ type ArgosDocumentPatchStats struct {
 	// by_status counts identifiers keyed by PatchStatus name (see
 	// argos_osv.platform.proto), PATCH_STATUS_UNSPECIFIED included, so its
 	// values sum to fix_available + no_fix.
+	//
+	// Deprecated: PatchStatus is set at mint and never updated, so these counts
+	// are wrong. Use fix_available and no_fix.
+	//
+	// Deprecated: Marked as deprecated in argos_documents.platform.proto.
 	ByStatus      map[string]int64 `protobuf:"bytes,3,rep,name=by_status,json=byStatus,proto3" json:"by_status,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1340,6 +1345,7 @@ func (x *ArgosDocumentPatchStats) GetNoFix() int64 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in argos_documents.platform.proto.
 func (x *ArgosDocumentPatchStats) GetByStatus() map[string]int64 {
 	if x != nil {
 		return x.ByStatus
@@ -1464,11 +1470,11 @@ const file_argos_documents_platform_proto_rawDesc = "" +
 	"\tduplicate\x18\x02 \x01(\x03R\tduplicate\x12\x1e\n" +
 	"\n" +
 	"unresolved\x18\x03 \x01(\x03R\n" +
-	"unresolved\"\xf1\x01\n" +
+	"unresolved\"\xf5\x01\n" +
 	"\x17ArgosDocumentPatchStats\x12#\n" +
 	"\rfix_available\x18\x01 \x01(\x03R\ffixAvailable\x12\x15\n" +
-	"\x06no_fix\x18\x02 \x01(\x03R\x05noFix\x12]\n" +
-	"\tby_status\x18\x03 \x03(\v2@.chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntryR\bbyStatus\x1a;\n" +
+	"\x06no_fix\x18\x02 \x01(\x03R\x05noFix\x12a\n" +
+	"\tby_status\x18\x03 \x03(\v2@.chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntryB\x02\x18\x01R\bbyStatus\x1a;\n" +
 	"\rByStatusEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x012\xa7\a\n" +
