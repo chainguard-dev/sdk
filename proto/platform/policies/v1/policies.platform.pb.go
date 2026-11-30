@@ -1335,9 +1335,13 @@ type Decision struct {
 	Reason string `protobuf:"bytes,8,opt,name=reason,proto3" json:"reason,omitempty"`
 	// The day the artifact was pulled and evaluated against this policy.
 	PulledOn *date.Date `protobuf:"bytes,9,opt,name=pulled_on,json=pulledOn,proto3" json:"pulled_on,omitempty"`
-	// The artifact this decision applies to: a manifest digest
-	// ("sha256:...") for container policies or a PURL
-	// ("pkg:npm/left-pad@1.3.0") for library policies.
+	// The artifact this decision applies to. For container policies it is
+	// the repository path and manifest digest ("acme.com/nginx@sha256:...").
+	// The path includes any registry subdomain folder
+	// ("acme.com/skills/pdf@sha256:..." for skills.cgr.dev/acme.com/pdf) and
+	// is the repository UIDP when the pull named the repository by UIDP.
+	// Decisions recorded before this form hold a bare digest ("sha256:...").
+	// For library policies it is a PURL ("pkg:npm/left-pad@1.3.0").
 	ArtifactId string `protobuf:"bytes,10,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
 	// The versioned resource type of the evaluated artifact, the
 	// supported_resource_type of the evaluated policy, such as

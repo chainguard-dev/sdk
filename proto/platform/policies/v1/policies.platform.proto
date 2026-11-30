@@ -555,9 +555,13 @@ message Decision {
   // The day the artifact was pulled and evaluated against this policy.
   google.type.Date pulled_on = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // The artifact this decision applies to: a manifest digest
-  // ("sha256:...") for container policies or a PURL
-  // ("pkg:npm/left-pad@1.3.0") for library policies.
+  // The artifact this decision applies to. For container policies it is
+  // the repository path and manifest digest ("acme.com/nginx@sha256:...").
+  // The path includes any registry subdomain folder
+  // ("acme.com/skills/pdf@sha256:..." for skills.cgr.dev/acme.com/pdf) and
+  // is the repository UIDP when the pull named the repository by UIDP.
+  // Decisions recorded before this form hold a bare digest ("sha256:...").
+  // For library policies it is a PURL ("pkg:npm/left-pad@1.3.0").
   string artifact_id = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The versioned resource type of the evaluated artifact, the
