@@ -18,7 +18,6 @@ SPDX-License-Identifier: Apache-2.0
 //     and policies.BindingsClient interfaces
 //   - Configurable responses based on request matching using protocmp
 //   - Support for error simulation in test scenarios
-//   - Zero external dependencies beyond the Policies proto definitions
 //
 // # Usage
 //
