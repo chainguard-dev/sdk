@@ -448,9 +448,12 @@ type CreateUploadRequest struct {
 	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	// envelope_size is the exact size in bytes of the sealed object the client
 	// will upload. The envelope's framing is fixed, so the client knows it before
-	// it starts sealing. WriteUpload refuses bytes past it.
+	// it starts sealing. WriteUpload refuses bytes past it. The formula is in
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	EnvelopeSize int64 `protobuf:"varint,2,opt,name=envelope_size,json=envelopeSize,proto3" json:"envelope_size,omitempty"`
-	// bundle_size is the size in bytes of the plaintext bundle.
+	// bundle_size is the size in bytes of the plaintext bundle, the
+	// harness-source-v1alpha1 bundle specified in
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	BundleSize int64 `protobuf:"varint,3,opt,name=bundle_size,json=bundleSize,proto3" json:"bundle_size,omitempty"`
 	// bundle_sha256 is the sha256 of the plaintext bundle, as
 	// "sha256:<64-hex>". The server never sees the plaintext, so it cannot
@@ -711,7 +714,8 @@ type CompleteUploadRequest struct {
 	// it wrote them, an unsigned 32-bit value. The client seals while it uploads
 	// and the ciphertext is randomized, so the checksum is known only at the end.
 	// The server compares it with the CRC32C storage computed for the stored
-	// object.
+	// object. See
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	EnvelopeCrc32C int64 `protobuf:"varint,3,opt,name=envelope_crc32c,json=envelopeCrc32c,proto3" json:"envelope_crc32c,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache

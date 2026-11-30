@@ -28,6 +28,10 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // this API. CreateUpload records the upload, WriteUpload carries the sealed
 // bytes in parts, and CompleteUpload verifies the stored object. The server
 // never holds plaintext and never holds the key that opens it.
+//
+// The bundle format, the sealing envelope, and how to compute envelope_size
+// and envelope_crc32c are specified, with test vectors, in
+// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 service Uploads {
   // GetOrgPublicKey returns the public half of the organization's harness key,
   // "harness-org-<uidp>" from the harness keyring. The client wraps the fresh
@@ -61,6 +65,9 @@ service Uploads {
   // the largest part WriteUpload accepts for it. The upload starts at
   // UPLOAD_STATUS_PENDING and reaches UPLOAD_STATUS_READY only once
   // CompleteUpload has verified the stored object.
+  //
+  // The sizes and digest it takes are defined in
+  // https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
   //
   // Every call records a new upload, even for an identical bundle.
   rpc CreateUpload(CreateUploadRequest) returns (CreateUploadResponse) {
@@ -110,6 +117,9 @@ service Uploads {
   //
   // The last part ends exactly at envelope_size, and storing it finalizes the
   // object.
+  //
+  // The parts are the stream envelope specified in
+  // https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
   //
   // Storage can keep less of a part than was sent, so committed_size can stop
   // short of the part's end. Continue from committed_size. Retrying a part
@@ -297,10 +307,13 @@ message CreateUploadRequest {
 
   // envelope_size is the exact size in bytes of the sealed object the client
   // will upload. The envelope's framing is fixed, so the client knows it before
-  // it starts sealing. WriteUpload refuses bytes past it.
+  // it starts sealing. WriteUpload refuses bytes past it. The formula is in
+  // https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
   int64 envelope_size = 2 [(google.api.field_behavior) = REQUIRED];
 
-  // bundle_size is the size in bytes of the plaintext bundle.
+  // bundle_size is the size in bytes of the plaintext bundle, the
+  // harness-source-v1alpha1 bundle specified in
+  // https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
   int64 bundle_size = 3 [(google.api.field_behavior) = REQUIRED];
 
   // bundle_sha256 is the sha256 of the plaintext bundle, as
@@ -365,7 +378,8 @@ message CompleteUploadRequest {
   // it wrote them, an unsigned 32-bit value. The client seals while it uploads
   // and the ciphertext is randomized, so the checksum is known only at the end.
   // The server compares it with the CRC32C storage computed for the stored
-  // object.
+  // object. See
+  // https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
   int64 envelope_crc32c = 3 [(google.api.field_behavior) = REQUIRED];
 }
 

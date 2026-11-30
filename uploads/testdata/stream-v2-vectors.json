@@ -1,0 +1,293 @@
+{
+  "crc32c_check": {
+    "crc32c": 3808858755,
+    "input_hex": "313233343536373839"
+  },
+  "description": "Conformance vectors for the v2 stream sealing envelope. See harness/upload-format.md in chainguard.dev/sdk. Hex fields are lowercase. key_version is the header's uint64; the decimal string a reader passes to its unwrap step is its base-10 form. wrapped_key_hex is an opaque blob, not a real RSA-OAEP ciphertext: RSA-OAEP is randomized, so a reader test hands it to an unwrap stub that returns dek_hex. A vector has plaintext_hex, or plaintext_pattern_length N meaning N bytes where byte i is i mod 256; large vectors give envelope_sha256 instead of envelope_hex. envelope_crc32c is the unsigned CRC-32C (Castagnoli) of the whole envelope. A stream vector with test_only set uses a chunk size other than the 1048576 every writer must use: it exercises a reader's chunk framing, and no conforming writer emits it. sealed_size_vectors give the envelope size for an RSA modulus of modulus_bytes bytes and a plaintext of plaintext_size bytes at the 1 MiB production chunk size. reject_vectors are envelopes a reader must refuse, either while parsing the header or before it reaches the end of the stream, under the same DEK. They are built from the three chunks vector, so they carry its 16-byte chunk size and are reader tests only.",
+  "reject_vectors": [
+    {
+      "name": "header only, no final chunk",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f62"
+    },
+    {
+      "name": "final chunk missing",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5"
+    },
+    {
+      "name": "chunks reordered",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a56cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d062a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "one byte appended",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c5892800"
+    },
+    {
+      "name": "last byte removed",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c589"
+    },
+    {
+      "name": "tag bit flipped",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58929"
+    },
+    {
+      "name": "nonce prefix byte flipped",
+      "envelope_hex": "4347555302a1a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "key version changed",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000080010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "bad magic",
+      "envelope_hex": "5847555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "version 1",
+      "envelope_hex": "4347555301a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "chunk size zero",
+      "note": "A reader test only: a writer always writes chunk size 1048576.",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000000000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "chunk size over 16 MiB",
+      "note": "A reader test only: a writer always writes chunk size 1048576.",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60100000100000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "key version zero",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000000010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "wrapped key length zero",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070000777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "wrapped key length over 2048",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070801777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928"
+    },
+    {
+      "name": "truncated header",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000"
+    }
+  ],
+  "sealed_size_vectors": [
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 0,
+      "envelope_size": 298
+    },
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 1,
+      "envelope_size": 299
+    },
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 1048575,
+      "envelope_size": 1048873
+    },
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 1048576,
+      "envelope_size": 1048874
+    },
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 1048577,
+      "envelope_size": 1048891
+    },
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 2097152,
+      "envelope_size": 2097466
+    },
+    {
+      "modulus_bytes": 256,
+      "plaintext_size": 3145733,
+      "envelope_size": 3146079
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 0,
+      "envelope_size": 426
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 1,
+      "envelope_size": 427
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 1048575,
+      "envelope_size": 1049001
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 1048576,
+      "envelope_size": 1049002
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 1048577,
+      "envelope_size": 1049019
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 2097152,
+      "envelope_size": 2097594
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 3145733,
+      "envelope_size": 3146207
+    },
+    {
+      "modulus_bytes": 384,
+      "plaintext_size": 56951760,
+      "envelope_size": 56953050
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 0,
+      "envelope_size": 554
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 1,
+      "envelope_size": 555
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 1048575,
+      "envelope_size": 1049129
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 1048576,
+      "envelope_size": 1049130
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 1048577,
+      "envelope_size": 1049147
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 2097152,
+      "envelope_size": 2097722
+    },
+    {
+      "modulus_bytes": 512,
+      "plaintext_size": 3145733,
+      "envelope_size": 3146335
+    }
+  ],
+  "stream_vectors": [
+    {
+      "name": "empty",
+      "description": "An empty payload is one final chunk holding only its 16-byte tag.",
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 1048576,
+      "key_version": 7,
+      "wrapped_key_hex": "777261707065642d64656b2d626c6f62",
+      "plaintext_hex": "",
+      "header_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000070010777261707065642d64656b2d626c6f62",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000070010777261707065642d64656b2d626c6f627fcc8f4f74ad37a78dc471f63fda06c7",
+      "envelope_sha256": "e166cdc2c92e05f4e923d01ff181ed8cb4a01d39960d3abf9b36b189a7dad88e",
+      "envelope_size": 58,
+      "envelope_crc32c": 3817280429
+    },
+    {
+      "name": "single chunk",
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 1048576,
+      "key_version": 7,
+      "wrapped_key_hex": "777261707065642d64656b2d626c6f62",
+      "plaintext_hex": "436861696e677561726420656e76656c6f7065207632206b6e6f776e2d616e7377657220766563746f72",
+      "header_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000070010777261707065642d64656b2d626c6f62",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000070010777261707065642d64656b2d626c6f6234092877d66195a17101f84aa1f8de34687b4ec9b4d05c7ddde47722613e93c98e5f0f3e1ecaf71f1c473e512c46eb7f72d2310001631e86e7e3",
+      "envelope_sha256": "78b09902ec21227f85c5adee5883605a591f4ca90e8715b781b9708f9243d90e",
+      "envelope_size": 100,
+      "envelope_crc32c": 2493997731
+    },
+    {
+      "name": "three chunks",
+      "description": "Two full chunks sealed non-final, then a short final one. Uses a 16-byte chunk size so the vector stays small.",
+      "test_only": true,
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 16,
+      "key_version": 7,
+      "wrapped_key_hex": "777261707065642d64656b2d626c6f62",
+      "plaintext_hex": "666f727479206279746573206f6620706c61696e74657874206f76657220313642206368756e6b",
+      "header_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f62",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f626cbe6eddef7427441846b7a0f666761b8e82df8d0e7cc324be389876b1f6d0623d837ea9f9598efbc0e2c811bf029f066cf1a3a46ecd95c8ca0422da55eed1a5a38de28683807486739dfee90f1c0f1338a6cec8c58928",
+      "envelope_sha256": "ad6667411a2aeaeccb69357b672693cbd9f335a2c0c82ef4ab844c32d24fa559",
+      "envelope_size": 129,
+      "envelope_crc32c": 283166578
+    },
+    {
+      "name": "exact multiple of the chunk size",
+      "description": "Ends on a full chunk sealed final, with no empty chunk after it.",
+      "test_only": true,
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 16,
+      "key_version": 7,
+      "wrapped_key_hex": "777261707065642d64656b2d626c6f62",
+      "plaintext_hex": "7468697274792d74776f2062797465732c2074776f2066756c6c206368756e6b",
+      "header_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f62",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60000001000000000000000070010777261707065642d64656b2d626c6f627eb975dbe22d68491b4ce4e2e07433182a91d57199405baa3239d4680edd83f7c526b49e6f0afd4ad833c1d43709c720ac62835408af53e327441e901b29f15b",
+      "envelope_sha256": "2e6fb381dc6be5b7a4272a8a799f787c1f556bf405ed6f5c3fddf9c619f7bddf",
+      "envelope_size": 106,
+      "envelope_crc32c": 3726096636
+    },
+    {
+      "name": "rsa-3072 sized wrapped key",
+      "description": "A 384-byte wrapped key, the width an RSA-3072 OAEP ciphertext has. The bytes are opaque, not a real wrapped key.",
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 1048576,
+      "key_version": 1,
+      "wrapped_key_hex": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+      "plaintext_hex": "68656c6c6f2c206861726e657373",
+      "header_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000010180fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+      "envelope_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000010180fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281801f042572d72ac0a86217b64abcfd0e2db9e6bd8e78c4352624e16eb825df",
+      "envelope_sha256": "b3177dc0643eb3bced7de3feb3a6283b9301b6df67f34550a42b37f939bb113f",
+      "envelope_size": 440,
+      "envelope_crc32c": 1120816975
+    },
+    {
+      "name": "one full production chunk",
+      "description": "Exactly one 1 MiB chunk, sealed final.",
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 1048576,
+      "key_version": 1,
+      "wrapped_key_hex": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+      "plaintext_pattern_length": 1048576,
+      "header_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000010180fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+      "envelope_sha256": "893d27eca18544ba7b3d8299d87979263d14b729b3a9e3294e945610f3403f4e",
+      "envelope_size": 1049002,
+      "envelope_crc32c": 3040751754
+    },
+    {
+      "name": "two production chunks and one byte",
+      "description": "Two full 1 MiB chunks sealed non-final, then a 1-byte final chunk.",
+      "dek_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+      "nonce_prefix_hex": "a0a1a2a3a4a5a6",
+      "chunk_size": 1048576,
+      "key_version": 1,
+      "wrapped_key_hex": "fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+      "plaintext_pattern_length": 2097153,
+      "header_hex": "4347555302a0a1a2a3a4a5a60010000000000000000000010180fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a898887868584838281807f7e7d7c7b7a797877767574737271706f6e6d6c6b6a696867666564636261605f5e5d5c5b5a595857565554535251504f4e4d4c4b4a494847464544434241403f3e3d3c3b3a393837363534333231302f2e2d2c2b2a292827262524232221201f1e1d1c1b1a191817161514131211100f0e0d0c0b0a09080706050403020100fffefdfcfbfaf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdbdad9d8d7d6d5d4d3d2d1d0cfcecdcccbcac9c8c7c6c5c4c3c2c1c0bfbebdbcbbbab9b8b7b6b5b4b3b2b1b0afaeadacabaaa9a8a7a6a5a4a3a2a1a09f9e9d9c9b9a999897969594939291908f8e8d8c8b8a89888786858483828180",
+      "envelope_sha256": "702483a48acd9d4549bf0f590af0cdc27f3d5e7de08ba10e97307e2134576ac6",
+      "envelope_size": 2097611,
+      "envelope_crc32c": 381642549
+    }
+  ]
+}

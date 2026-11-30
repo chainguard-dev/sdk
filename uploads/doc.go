@@ -44,4 +44,7 @@ SPDX-License-Identifier: Apache-2.0
 // a cap is the point — 2^32 chunks of 1 MiB is 2^48 AES blocks under
 // one DEK, which still sits inside AES-GCM's bounds for deterministic
 // nonces, while an uncapped counter does not.
+//
+// For clients in other languages, harness/upload-format.md in this module
+// specifies the v2 stream byte for byte, with vectors in testdata.
 package uploads

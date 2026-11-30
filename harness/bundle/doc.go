@@ -159,4 +159,7 @@ SPDX-License-Identifier: Apache-2.0
 //
 // A rejection is an [Error] carrying a stable [Reason] the caller can branch on
 // and surface.
+//
+// For clients in other languages, harness/upload-format.md in this module
+// specifies the format byte for byte, with vectors in testdata.
 package bundle

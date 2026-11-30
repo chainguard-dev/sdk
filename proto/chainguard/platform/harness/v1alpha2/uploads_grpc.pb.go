@@ -44,6 +44,10 @@ const (
 // this API. CreateUpload records the upload, WriteUpload carries the sealed
 // bytes in parts, and CompleteUpload verifies the stored object. The server
 // never holds plaintext and never holds the key that opens it.
+//
+// The bundle format, the sealing envelope, and how to compute envelope_size
+// and envelope_crc32c are specified, with test vectors, in
+// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 type UploadsClient interface {
 	// GetOrgPublicKey returns the public half of the organization's harness key,
 	// "harness-org-<uidp>" from the harness keyring. The client wraps the fresh
@@ -58,6 +62,9 @@ type UploadsClient interface {
 	// the largest part WriteUpload accepts for it. The upload starts at
 	// UPLOAD_STATUS_PENDING and reaches UPLOAD_STATUS_READY only once
 	// CompleteUpload has verified the stored object.
+	//
+	// The sizes and digest it takes are defined in
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	//
 	// Every call records a new upload, even for an identical bundle.
 	CreateUpload(ctx context.Context, in *CreateUploadRequest, opts ...grpc.CallOption) (*CreateUploadResponse, error)
@@ -82,6 +89,9 @@ type UploadsClient interface {
 	//
 	// The last part ends exactly at envelope_size, and storing it finalizes the
 	// object.
+	//
+	// The parts are the stream envelope specified in
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	//
 	// Storage can keep less of a part than was sent, so committed_size can stop
 	// short of the part's end. Continue from committed_size. Retrying a part
@@ -189,6 +199,10 @@ func (c *uploadsClient) ListUploads(ctx context.Context, in *ListUploadsRequest,
 // this API. CreateUpload records the upload, WriteUpload carries the sealed
 // bytes in parts, and CompleteUpload verifies the stored object. The server
 // never holds plaintext and never holds the key that opens it.
+//
+// The bundle format, the sealing envelope, and how to compute envelope_size
+// and envelope_crc32c are specified, with test vectors, in
+// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 type UploadsServer interface {
 	// GetOrgPublicKey returns the public half of the organization's harness key,
 	// "harness-org-<uidp>" from the harness keyring. The client wraps the fresh
@@ -203,6 +217,9 @@ type UploadsServer interface {
 	// the largest part WriteUpload accepts for it. The upload starts at
 	// UPLOAD_STATUS_PENDING and reaches UPLOAD_STATUS_READY only once
 	// CompleteUpload has verified the stored object.
+	//
+	// The sizes and digest it takes are defined in
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	//
 	// Every call records a new upload, even for an identical bundle.
 	CreateUpload(context.Context, *CreateUploadRequest) (*CreateUploadResponse, error)
@@ -227,6 +244,9 @@ type UploadsServer interface {
 	//
 	// The last part ends exactly at envelope_size, and storing it finalizes the
 	// object.
+	//
+	// The parts are the stream envelope specified in
+	// https://github.com/chainguard-dev/sdk/blob/main/harness/upload-format.md
 	//
 	// Storage can keep less of a part than was sent, so committed_size can stop
 	// short of the part's end. Continue from committed_size. Retrying a part
