@@ -5,7 +5,10 @@ SPDX-License-Identifier: Apache-2.0
 
 package registry
 
-import "chainguard.dev/sdk/civil"
+import (
+	"chainguard.dev/sdk/civil"
+	"chainguard.dev/sdk/events/policies"
+)
 
 const (
 	// PulledEventType is the cloudevents event type for registry pulls
@@ -103,22 +106,8 @@ type PullEvent struct {
 	PolicyResults []PolicyCheckResult `json:"policy_results,omitempty"`
 }
 
-// PolicyCheckResult describes the outcome of a single policy evaluation.
-type PolicyCheckResult struct {
-	// PolicyID is the UIDP of the policy that was evaluated.
-	PolicyID string `json:"policy_id"`
-	// PolicyName is the human-readable name of the policy.
-	PolicyName string `json:"policy_name"`
-	// Mode is the policy binding mode ("POLICY_MODE_ENFORCED" or "POLICY_MODE_DRY_RUN").
-	Mode string `json:"mode"`
-	// Result is the evaluation outcome ("RESULT_ALLOWED", "RESULT_DENIED", or "RESULT_ERROR").
-	Result string `json:"result"`
-	// Reasons carries the per-denial strings a policy's `reasons` rule
-	// emitted, in the order the policy declared them. Empty on ALLOW,
-	// on RESULT_ERROR, and on policies that don't declare a `reasons`
-	// rule.
-	Reasons []string `json:"reasons,omitempty"`
-}
+// PolicyCheckResult is an alias of [policies.CheckResult].
+type PolicyCheckResult = policies.CheckResult
 
 // PushEvent describes an item being pushed to the registry.
 type PushEvent struct {
