@@ -65,6 +65,10 @@ message ListOrgVulnsRequest {
   // or that were fixed at it. It requires package_name, and total_count is
   // unset when it is given.
   string version = 3;
+  // page_token is the next_page_token of the previous page. Send the same
+  // filters, order and cgp_id_prefix on every page. Under has_fix,
+  // disclosed, ecosystem, package_name, version, an embargo bound or an
+  // order, a token from a page with other values is InvalidArgument.
   string page_token = 4;
   int32 page_size = 5;
   // updated_since restricts results to CGP IDs bound to documents last updated
@@ -82,8 +86,7 @@ message ListOrgVulnsRequest {
   // embargo_ends_after keeps records whose public embargo end is at or after
   // it, rounded up to the microsecond. With embargo_ends_before it forms the
   // window [after, before); alone it is a lower bound. A record without an
-  // embargo end never matches. Send the same bounds on every page: a
-  // page_token is valid only for the bounds it was minted under.
+  // embargo end never matches.
   google.protobuf.Timestamp embargo_ends_after = 12
       [(google.api.field_behavior) = OPTIONAL];
   // embargo_ends_before keeps records whose public embargo end is before it,
@@ -97,16 +100,11 @@ message ListOrgVulnsRequest {
   VulnOrderBy order_by = 10 [(google.api.field_behavior) = OPTIONAL];
   // cgp_id_prefix keeps records whose CGP ID starts with it, compared
   // ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
-  // Send the same prefix on every page. With another filter or an order_by, a
-  // page_token is valid only for the prefix it was minted under, compared
-  // ignoring case.
   string cgp_id_prefix = 14 [(google.api.field_behavior) = OPTIONAL];
   // disclosed keeps records whose served database_specific.disclosure status
   // is DISCLOSED (true) or any other status (false); unset keeps both. Like
   // has_fix it is a yes/no predicate, not the status: a new status lands on
-  // one side, and a filter on the status itself would be its own field. Send
-  // the same value on every page: a page_token is valid only for the value
-  // it was minted under.
+  // one side, and a filter on the status itself would be its own field.
   optional bool disclosed = 18 [(google.api.field_behavior) = OPTIONAL];
 }
 

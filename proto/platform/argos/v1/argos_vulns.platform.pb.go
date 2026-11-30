@@ -175,7 +175,11 @@ type ListOrgVulnsRequest struct {
 	// version keeps records whose affected range for package_name contains it,
 	// or that were fixed at it. It requires package_name, and total_count is
 	// unset when it is given.
-	Version   string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	// page_token is the next_page_token of the previous page. Send the same
+	// filters, order and cgp_id_prefix on every page. Under has_fix,
+	// disclosed, ecosystem, package_name, version, an embargo bound or an
+	// order, a token from a page with other values is InvalidArgument.
 	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	PageSize  int32  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// updated_since restricts results to CGP IDs bound to documents last updated
@@ -193,8 +197,7 @@ type ListOrgVulnsRequest struct {
 	// embargo_ends_after keeps records whose public embargo end is at or after
 	// it, rounded up to the microsecond. With embargo_ends_before it forms the
 	// window [after, before); alone it is a lower bound. A record without an
-	// embargo end never matches. Send the same bounds on every page: a
-	// page_token is valid only for the bounds it was minted under.
+	// embargo end never matches.
 	EmbargoEndsAfter *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=embargo_ends_after,json=embargoEndsAfter,proto3" json:"embargo_ends_after,omitempty"`
 	// embargo_ends_before keeps records whose public embargo end is before it,
 	// rounded up to the microsecond; with embargo_ends_after it must still be
@@ -206,16 +209,11 @@ type ListOrgVulnsRequest struct {
 	OrderBy VulnOrderBy `protobuf:"varint,10,opt,name=order_by,json=orderBy,proto3,enum=chainguard.platform.argos.VulnOrderBy" json:"order_by,omitempty"`
 	// cgp_id_prefix keeps records whose CGP ID starts with it, compared
 	// ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
-	// Send the same prefix on every page. With another filter or an order_by, a
-	// page_token is valid only for the prefix it was minted under, compared
-	// ignoring case.
 	CgpIdPrefix string `protobuf:"bytes,14,opt,name=cgp_id_prefix,json=cgpIdPrefix,proto3" json:"cgp_id_prefix,omitempty"`
 	// disclosed keeps records whose served database_specific.disclosure status
 	// is DISCLOSED (true) or any other status (false); unset keeps both. Like
 	// has_fix it is a yes/no predicate, not the status: a new status lands on
-	// one side, and a filter on the status itself would be its own field. Send
-	// the same value on every page: a page_token is valid only for the value
-	// it was minted under.
+	// one side, and a filter on the status itself would be its own field.
 	Disclosed     *bool `protobuf:"varint,18,opt,name=disclosed,proto3,oneof" json:"disclosed,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
