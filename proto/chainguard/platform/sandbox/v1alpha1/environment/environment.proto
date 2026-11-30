@@ -1,0 +1,192 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package chainguard.platform.sandbox.v1alpha1.environment;
+
+import "google/protobuf/duration.proto";
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/environment;environmentv1alpha1";
+
+// An
+// [Environment][chainguard.platform.sandbox.v1alpha1.environment.Environment]
+// declares the guest an action runs in, entirely as content: its Chainguard
+// (apk) package set, the environment exported to the action command, its
+// egress allowlist, and the startup-gated services the runtime brings up
+// before the command runs.
+//
+// The serialized message is stored in the platform's content store
+// and referenced from an action's `environment_digest`; that digest is the
+// *environment fingerprint*. Because the fingerprint is part of the `Action`,
+// the action digest is a pure function of environment ⊕ change, which is what
+// makes results cacheable, verdicts verifiable, and scheduling
+// environment-affine (a worker that has realized an environment once keeps it
+// warm, keyed by this digest).
+//
+// Like every content-addressed message, an `Environment` MUST be
+// canonicalized before upload so that logically identical environments share
+// a digest. The canonicalization requirements are stated on each field.
+message Environment {
+  // Packages installed in the guest on top of the runtime's base set, by apk
+  // world entry (e.g. "go", "curl=8.7.1-r0"). Install order is not
+  // significant: entries MUST be sorted lexicographically and MUST be
+  // deduplicated.
+  repeated string packages = 1;
+
+  // The locked package closure the packages resolve to: every apk installed
+  // in the guest (the transitive closure of `packages` over the base set),
+  // pre-resolved so a worker can realize the rootfs with no index fetch and
+  // no dependency resolution (closure replay). Entries MUST be sorted
+  // lexicographically by name and MUST be deduplicated.
+  //
+  // When present, the lock — not `packages` — is the rootfs identity: two
+  // environments with the same lock realize bit-identical filesystems even if
+  // resolved at different times. Producers SHOULD populate it (the
+  // environment compiler resolves `packages` into it); an environment without
+  // a lock leaves resolution to the worker and weakens the reproducibility of
+  // everything keyed on the fingerprint.
+  repeated LockedPackage lock = 2;
+
+  // Variables exported into the action command's environment (not the
+  // runtime's own setup/capture commands). This carries the env a build tool
+  // needs that is not credential delivery — minted credentials are injected
+  // by the platform's credential proxy, never through the environment.
+  // Entries MUST be sorted lexicographically by name, and names MUST NOT be
+  // repeated.
+  repeated EnvironmentVariable command_environment = 3;
+
+  // Whether the guest has any network reachability at all. The default
+  // (unspecified) is NO network: a hermetic guest whose only inputs are the
+  // input root and the realized environment. This default-deny posture is
+  // deliberate — see `egress_allow`.
+  NetworkMode network = 4;
+
+  // Narrows egress to specific destinations. Honored only when `network` is
+  // NETWORK_MODE_EXTERNAL: with it set, the guest may reach only the listed
+  // destinations (and resolve the listed hostnames); every other destination
+  // is denied, and the platform's mandatory deny floor (cloud metadata and
+  // credential endpoints, loopback, private infrastructure ranges) still
+  // applies. An empty list under NETWORK_MODE_EXTERNAL grants the full public
+  // internet minus that floor. Each entry is a DNS-name pattern
+  // ("registry.terraform.io", "*.example.com") or an IPv4 CIDR/address
+  // ("203.0.113.0/24", "203.0.113.5"). Setting it without
+  // NETWORK_MODE_EXTERNAL is a spec error. Entries MUST be sorted
+  // lexicographically and MUST be deduplicated.
+  repeated string egress_allow = 5;
+
+  // Daemons the runtime launches in the guest and waits for before the
+  // action command runs (e.g. dockerd). They are part of the environment
+  // fingerprint and die with the guest. Entries MUST be sorted
+  // lexicographically by name, and names MUST NOT be repeated.
+  repeated Service services = 6;
+
+  // Guest architecture constraint in OCI form ("amd64" or "arm64"). Empty
+  // leaves architecture to placement; it does not identify the realized host.
+  // APK aliases such as "x86_64" MUST be normalized before fingerprinting.
+  string arch = 7;
+
+  KernelModules kernel_modules = 8;
+}
+
+// A single environment variable (a sorted repeated field rather than a map,
+// so the serialized form is canonical and digest-stable).
+message EnvironmentVariable {
+  string name = 1;
+  string value = 2;
+}
+
+// One entry of a locked package closure: an exact, content-identified apk.
+message LockedPackage {
+  // The package name, e.g. "go".
+  string name = 1;
+
+  // The exact resolved version, e.g. "1.26.5-r0".
+  string version = 2;
+
+  // The digest of the apk file itself, in "<function>:<hex>" form
+  // (e.g. "sha256:24985cf0..."), so realization can verify — or fetch by
+  // content — without trusting a repository index.
+  string digest = 3;
+}
+
+// NetworkMode is the guest's network reachability class.
+enum NetworkMode {
+  // Treated as NETWORK_MODE_OFF: hermetic by default.
+  NETWORK_MODE_UNSPECIFIED = 0;
+
+  // No guest network. The action sees only its input root and the realized
+  // environment.
+  NETWORK_MODE_OFF = 1;
+
+  // The guest may originate connections, subject to `egress_allow` and the
+  // platform's mandatory deny floor. All guest egress is recorded.
+  NETWORK_MODE_EXTERNAL = 2;
+}
+
+// Service is a declarative, startup-gated background dependency: the runtime
+// starts `command` detached, polls `ready` until it passes or `start_timeout`
+// elapses, and — once ready — treats the service as required: if its process
+// dies while the action runs, the action fails with the service's log
+// attached. Nothing is restarted.
+message Service {
+  // A name for the service, unique within the environment, used in logs and
+  // failure attribution.
+  string name = 1;
+
+  // Additional packages this service needs, over the environment's own set.
+  // Entries MUST be sorted lexicographically and MUST be deduplicated.
+  repeated string packages = 2;
+
+  // The argv to start the service with.
+  repeated string command = 3;
+
+  // The argv of the readiness probe: run repeatedly until it exits 0.
+  repeated string ready = 4;
+
+  // How long to wait for `ready` to pass before failing the action. The
+  // server applies a default when unset.
+  google.protobuf.Duration start_timeout = 5;
+}
+
+// KernelModuleLoader selects how requested modules are loaded.
+enum KernelModuleLoader {
+  KERNEL_MODULE_LOADER_UNSPECIFIED = 0;
+  KERNEL_MODULE_LOADER_PLATFORM = 1;
+}
+
+// KernelModules records requested roots, without resolving backend defaults.
+message KernelModules {
+  // Canonical names: 1–55 ASCII letters, digits or underscores.
+  map<string, KernelModuleConfig> modules = 1;
+  // Unspecified delegates to the backend and retains a distinct identity.
+  KernelModuleLoader loader = 2;
+}
+
+message KernelModuleConfig {
+  // Literal printable ASCII, at most 4096 bytes; interpreted by the backend.
+  string params = 1;
+}
+
+// KernelModuleOverrides applies create-time edits to the selected environment.
+message KernelModuleOverrides {
+  map<string, KernelModuleOverride> modules = 1;
+  optional KernelModuleLoader loader = 2;
+}
+
+message KernelModuleOverride {
+  // Absent preserves inherited parameters; an empty string clears them.
+  optional string params = 1;
+}

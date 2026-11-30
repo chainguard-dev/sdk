@@ -67,6 +67,25 @@ and, if it declared any, its package interests. The service exposes four RPCs:
 
 Records are returned in [OSV schema](https://ossf.github.io/osv-schema/) format.
 
+## Sandbox Platform Services
+
+The `proto/chainguard/platform/sandbox/v1alpha1/` packages are the API of
+Chainguard's sandbox platform: develop sessions (`chainctl develop`) and
+Checks runs. They are alpha and may change incompatibly.
+
+| Package | Contents |
+|---------|----------|
+| `session` | The `Sessions` service: develop sessions, their attach and exec streams, questions, and linked-account flows |
+| `workflowrun` | The `Workflows` and `WorkflowRuns` services: workflow documents, runs, job logs, events, and exec trees |
+| `workflow` | The CI configuration format (`Workflow`, `Job`, `Step`) |
+| `verdict` | The result contract a finished run reports |
+| `environment` | The content-addressed environment a guest boots |
+| `digest` | The content address the other packages reference blobs by |
+| `question` | Questions a session asks its owner, and their answers |
+
+Each service is also reachable over HTTP/JSON at the paths its
+`google.api.http` annotations name.
+
 ## Breaking Changes
 
 While we make every effort to maintain backward compatibility and avoid breaking changes, we cannot guarantee that future updates to this SDK will be entirely non-breaking. As our platform evolves and new features are added, some modifications to the API surface may be necessary. We recommend pinning to specific versions in production environments and thoroughly testing updates before deployment.

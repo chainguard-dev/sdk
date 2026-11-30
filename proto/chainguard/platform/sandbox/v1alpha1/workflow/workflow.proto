@@ -1,0 +1,708 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+// Fully qualified doc links in this file run past the line limit and cannot
+// be wrapped.
+// protolint:disable MAX_LINE_LENGTH
+
+package chainguard.platform.sandbox.v1alpha1.workflow;
+
+import "chainguard/platform/sandbox/v1alpha1/environment/environment.proto";
+import "google/protobuf/duration.proto";
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/workflow;workflowv1alpha1";
+
+// This is the single config surface: the workflow.v1 authored contract. A
+// Workflow is the immutable, content-addressed config a
+// [WorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun]
+// executes (by `workflow_digest`); the run's status mirrors it grain for grain
+// (Workflow/Job/Step config, WorkflowRun/JobRun/StepRun status). The
+// [WorkflowRuns][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns]
+// control plane lowers each job to work on the execution substrate, executes
+// the DAG respecting `needs`, and folds the results into a signed
+// [Verdict][chainguard.platform.sandbox.v1alpha1.verdict.Verdict].
+//
+// So this format is deliberately unfrozen (v1, expected to grow); the frozen
+// contract is the execution layer plus the run control plane, and nothing here
+// reaches the execution wire.
+//
+// There is NO expression language on this surface. No `${{ }}` markers, no
+// CEL, no interpolation into `cmd:` or anywhere else: the injection class does
+// not exist rather than being linted for. Selection uses changed-path gates
+// and explicit foreach instances, either declared literally or produced by a
+// planner task. Computed selection does not authorize required merge coverage.
+// GitHub's `if:`/`strategy:` shapes decompose into check folding, `when:`
+// change gates, and `trigger:` trigger classes; an engine MAY use CEL as an
+// internal lowering IR, but no CEL text is ever authored, stored, or evaluated
+// from this message. Instance values reach a command only as environment
+// variables and the working directory — never substituted into argv, not even
+// as a typed placeholder; the expansion is rendered by `cg ci explain`, never
+// authored.
+//
+// The change under test is supplied by the platform, never named by the
+// config: the workspace is an argument to the run, materialized host-side.
+// [JobInput][.JobInput] mounts *additional* trees (a fixtures repo, another
+// job's tree [Output][.Output]); nothing a config declares can substitute the
+// tree under test.
+//
+// A git checkout is scoped at fetch (git archive over the requested paths),
+// not fetched whole and pruned, so the fetch is keyed on (commit, paths): a
+// scoped instance depends only on its subset, and an unchanged subset is a
+// cache hit while a sibling changes. Refs resolve to immutable commits before
+// they become cache keys. Content-addressing holds at the node boundary:
+// inside a job the steps share a mutable workspace; only what crosses a job
+// boundary is hashed.
+
+// Workflow is one authored pipeline: a set of jobs forming a DAG through
+// `needs`.
+message Workflow {
+  string name = 1;
+
+  // Jobs keyed by name (unique). Edges are carried by Job.needs, not map
+  // order.
+  map<string, Job> jobs = 2;
+
+  // Default class name for jobs that do not select their own class.
+  // An empty name selects "default" when resource_classes is present,
+  // otherwise the platform default.
+  string resources = 3;
+
+  // Computed planners keyed by resolved identity: <workflow file>#<local
+  // name>. Authors reference local names; the parser qualifies them before
+  // lowering. Each required planner runs before check dispatch.
+  map<string, Plan> plans = 4;
+
+  // Repository resource definitions, pinned as part of the workflow digest.
+  // Empty preserves the platform menu (the default, medium, large, and
+  // xlarge). A menu defining "default" replaces it; any other adds to it,
+  // reusing no platform name.
+  map<string, ResourceClass> resource_classes = 5;
+
+  // Set exactly when resources is "auto": the default's knob and arch pin.
+  AutoResources auto_resources = 6;
+}
+
+// AutoResources is an authored `resources: auto`, beside a resources field
+// set to "auto". The shape the engine chooses for it is an output-only
+// record; only these authored inputs are in the workflow digest.
+message AutoResources {
+  // Required: unspecified is refused, so each authored choice has one
+  // stored form and one digest.
+  AutoKnob knob = 1;
+
+  // Omitted leaves the architecture to the engine.
+  Platform platform = 2;
+}
+
+// AutoKnob trades wall time against cost: auto picks the shape that
+// minimizes wall time x cost^k, with k 2 (lean), 1 (balanced), 0.5 (fast),
+// or 0.25 (max).
+enum AutoKnob {
+  AUTO_KNOB_UNSPECIFIED = 0;
+  AUTO_KNOB_LEAN = 1;
+  AUTO_KNOB_BALANCED = 2;
+  AUTO_KNOB_FAST = 3;
+  AUTO_KNOB_MAX = 4;
+}
+
+// ResourceClass specifies a guest's CPU, memory, and scratch disk allocation.
+// Memory and disk use positive integer Mi or Gi units; empty uses backend
+// defaults.
+message ResourceClass {
+  int32 cpus = 1;
+  string memory = 2;
+  string disk = 3;
+  // Omitted leaves placement to the backend.
+  // Class names do not constrain placement.
+  Platform platform = 4;
+}
+
+// Platform constrains execution, independently of the artifacts a job builds.
+message Platform {
+  string os = 1;
+  string architecture = 2;
+  string variant = 3;
+  string os_version = 4;
+  repeated string os_features = 5;
+}
+
+// Plan computes explicit foreach instances in an ordinary early DAG task.
+// Its declaration has no needs, credentials, or job-output dependencies.
+// It writes an array or named arrays to the platform-provided CG_PLAN path.
+message Plan {
+  Environment environment = 1;
+  repeated string cmd = 2;
+
+  // Workspace-relative scope of the declaring workflow file.
+  string working_directory = 3;
+
+  // Same explicit network policy as a Job. Hermetic unless declared.
+  NetworkMode network = 4;
+  repeated string egress = 5;
+  EgressViolation egress_policy = 6;
+
+  // Ordinary captured trees, retained on the planner attempt like Job outputs.
+  map<string, Output> outputs = 7;
+}
+
+// Job is one node of the workflow DAG. A job runs its steps as a single action
+// per instance; a job with a `foreach` runs once per selected instance.
+message Job {
+  // Field 2 held `condition` (a CEL gate, GitHub's `if:`) and field 3 held
+  // `strategy` (a CEL matrix). Both are retired with the authored expression
+  // language: outcome gating is the implicit "run iff every need succeeded"
+  // plus check folding, and fan-out is `foreach`. The numbers and names are
+  // reserved so a signed wire slot is never reinterpreted with a new
+  // meaning. Reservation is compile-time only — proto.Unmarshal still
+  // accepts these slots as unknown fields, reading the job as if it had no
+  // gate and no matrix — so the workflow store refuses any document that
+  // carries unknown wire fields rather than serving an old job with its
+  // gate or fan-out silently dropped.
+  reserved 2, 3;
+  reserved "condition", "strategy", "on";
+
+  // Ordering edges: the jobs this one runs after, by name. Empty means a root
+  // job. Edges are structure only — the implicit gate is "run iff every need
+  // succeeded" — so the DAG stays statically analyzable (evaluation order,
+  // cycle detection).
+  repeated string needs = 1;
+
+  // The guest the job's steps run in. Lowers to a content-addressed runtime
+  // Environment; its digest is part of every action's identity.
+  Environment environment = 4;
+
+  // Steps run in this workspace-relative directory (empty = the root). A
+  // literal path; no interpolation. Authored as `workdir:`; an instance
+  // entry's `workdir:` replaces it for that instance (see Foreach.Instance).
+  string working_directory = 5;
+
+  // Trees mounted into the workspace before the steps run: each places a
+  // fetched asset or an upstream job's tree output at a path. These are
+  // *additional* trees only — the change under test is ambient, materialized
+  // by the platform, and never declared here.
+  repeated JobInput inputs = 6;
+
+  // The steps, run in order as one action (each step is executed directly; the
+  // driver stops at the first failure unless a later step opts out).
+  repeated Step steps = 7;
+
+  // Values projected for downstream jobs, keyed by name. Each is a captured
+  // tree, or a reserved step-output reference (see Output). A tree input from
+  // a foreach job collects the selected instances beneath separate
+  // directories.
+  map<string, Output> outputs = 8;
+
+  // The fan-out surface: the literal instance list, planned sealed. See
+  // Foreach. Composes with `when` — whether, then how many.
+  Foreach foreach = 9;
+
+  // Per-check environment variables, exported into the step commands. Literal
+  // values; no interpolation. They are part of *this check's* cache key, NOT
+  // the environment digest — the cheap alternative to forking the environment
+  // for a one-variable tweak. Authored as `vars:` (the field name stays for
+  // wire compatibility). An instance entry's `vars:` merge over these,
+  // instance wins (see Foreach.Instance).
+  map<string, string> variables = 10;
+
+  // Wall-clock bound for the whole job; the substrate default applies when
+  // absent.
+  google.protobuf.Duration timeout = 11;
+
+  // Which runs seed this job. Unspecified is presubmit.
+  Trigger trigger = 12;
+
+  // Network reachability for this job's steps; default (unspecified) is OFF —
+  // a hermetic guest. Network posture lives on the job, not the environment:
+  // egress is a property of a command, not a rootfs, and it must not fork
+  // environment identity (two jobs with the same packages share one
+  // environment digest whatever they may reach).
+  NetworkMode network = 13;
+
+  // Egress allowlist, honored only under NETWORK_MODE_EXTERNAL: DNS-name
+  // patterns ("proxy.golang.org", "*.example.com") or IPv4 CIDRs/addresses.
+  // The mandatory deny floor (cloud metadata, loopback, private ranges)
+  // always applies.
+  repeated string egress = 14;
+
+  // What a forbidden egress does: tear the guest down (default) or refuse the
+  // connection and keep running.
+  EgressViolation egress_policy = 15;
+
+  // Class name from Workflow.resource_classes, or the platform menu when
+  // no definitions are supplied. Empty inherits Workflow.resources.
+  // Authored selection resolves check → file → workflow default.
+  string resources = 16;
+
+  // The change gate: the job is instantiated iff any changed path matches,
+  // else it records the explicit `not_instantiated` outcome (green for
+  // gating). Absent means always instantiated. Composes with `foreach` —
+  // `when` decides whether, `foreach` decides how many.
+  When when = 17;
+
+  // At most this many of the job's instances execute at once within a run.
+  // It lowers concurrency below the pool and per-run budget ceilings, never
+  // raises them, and bounds one run only — cross-run limiting is declined.
+  // Zero means unbounded (up to those ceilings); the parser refuses it on a
+  // job with no `foreach` (nothing to bound).
+  int32 parallelism = 18;
+
+  // Named workload identity requested by this job. Admission must authorize
+  // it.
+  string identity = 19;
+
+  // The guest account the job's steps run as. Empty (or "root") runs them as
+  // root, the default. Any other value is a portable user name the guest
+  // rootfs build provisions as an unprivileged account (a fixed uid/gid, home
+  // under /home), so steps see ordinary permission enforcement. The platform
+  // still provisions the workspace, inputs, and identity files, and hands
+  // their locations to this account before the first step.
+  string user = 20;
+
+  // A read-only GitHub installation token for the change's repository,
+  // exposed to the job's steps as GITHUB_TOKEN when organization policy
+  // enables it; otherwise the job runs without it. Unspecified requests no
+  // token. Authored as `github-token:`.
+  GitHubTokenAccess github_token = 21;
+
+  // Legacy policy encoding, read only when policy is unspecified.
+  // Writers use policy.
+  bool advisory = 22;
+
+  // Supported triggers for a shared check. When empty, use trigger.
+  // Mutually exclusive with a non-default trigger field.
+  repeated Trigger triggers = 23;
+
+  // The caches the job's environment names (authored as
+  // `environment: caches:`). It lives on the job, not the Environment,
+  // so that turning a cache on never forks environment identity. Absent
+  // mounts no cache. Which pools the job reads or writes is decided at
+  // provisioning from the run's trust record, never from this field.
+  Caches caches = 24;
+
+  // Context bindings authored in the mapping form of `vars:`, by variable
+  // name. A name is either here or in variables, never in both. The engine
+  // resolves each against the run's recorded event context, as it does a
+  // `${{ context.<field> }}` value in variables. An instance entry's vars
+  // and bindings replace a job binding of the same name.
+  map<string, Binding> bindings = 25;
+
+  // Gives the job's guest the CPU's virtualization extensions, so its steps
+  // can run KVM VMs of their own (microvm InstanceSpec.NestedVirt). The
+  // executor refuses it unless the run's instance is on the deployment's
+  // nested-virt allowlist and the run is at trust ring 1 or 2. A guest placed
+  // on a host that cannot nest (an arm64 guest on the Cloud Hypervisor
+  // backend) fails to start. Authored as `nested-virt: true`.
+  bool nested_virt = 26;
+
+  // Set exactly when resources is "auto". A job that inherits
+  // Workflow.resources inherits Workflow.auto_resources with it.
+  AutoResources auto_resources = 27;
+
+  // Five-field UTC cron expression. Only jobs supporting CRON may set it.
+  // Without a schedule a cron job runs only as a dependency.
+  string schedule = 28;
+
+  // Reporting and blocking policy, resolved by the planner. A change cannot
+  // weaken a base check's blocking policy before merge. Synthesized jobs
+  // carry their check's policy. Not part of any action digest.
+  CheckPolicy policy = 29;
+}
+
+// How a check contributes to the run verdict and appears on the forge.
+enum CheckPolicy {
+  // Read advisory for compatibility; otherwise blocking.
+  CHECK_POLICY_UNSPECIFIED = 0;
+  CHECK_POLICY_BLOCKING = 1;
+  // Report the real conclusion without deciding the run verdict.
+  CHECK_POLICY_ADVISORY = 2;
+  // Report a neutral conclusion without deciding the run verdict. The
+  // recorded execution outcome remains unchanged.
+  CHECK_POLICY_NEUTRAL = 3;
+}
+
+// Binding passes a field of the run's recorded event context
+// (workflowrun.v1.Context) to a job's steps as an environment variable.
+// Authored as a `vars:` mapping, `{context: <path>, match: [<entry>, ...]}`.
+message Binding {
+  // The field's path, starting with `context.`, as in a
+  // `${{ context.<field> }}` binding. The authored `context:` key omits the
+  // `context.` prefix.
+  string path = 1;
+
+  // The list items to keep, in authored order. An entry ending in `*`
+  // matches every item that starts with the text before the `*`; any other
+  // entry matches one item exactly. Matching is case-sensitive. Empty passes
+  // the whole field. Entries apply only to a list of strings.
+  repeated string matches = 2;
+}
+
+// Caches is an environment's `caches:` key.
+message Caches {
+  // Built-in cache types turned on, sorted: gobuild, gomod, python, node.
+  // The platform chooses each one's paths and variables.
+  repeated string builtins = 1;
+
+  // Author-chosen directories, in authored order.
+  repeated CacheDirectory directories = 2;
+
+  // The built-in types that name a pool of their own (`gobuild: {key: e2e,
+  // size: 32Gi}`), by type. A type in builtins and absent here mounts the
+  // run's default pool for that type.
+  map<string, KeyedCache> keyed = 3;
+}
+
+// KeyedCache is a built-in type's own pool within the run's trust policy
+// pool: the key narrows the pool key, never widens which rings read it.
+message KeyedCache {
+  // Lowercase letters, digits and inner dashes, at most 32 characters.
+  string key = 1;
+
+  // The pool's byte cap, as authored (the parser fills its default). The
+  // controller caps it again at the deployment's pool size.
+  int64 size_bytes = 2;
+}
+
+// CacheDirectory is one `directory` cache.
+message CacheDirectory {
+  // Absolute, or "~/" relative to the home of the user the steps run as.
+  string path = 1;
+
+  // Repository-relative tree files whose contents partition the cache's
+  // entries.
+  repeated string keys = 2;
+}
+
+// When is the change gate: data-only plan-time predicates. The planner
+// evaluates it against the base...head changed-path set and the run's
+// recorded event context — no guest, no author code — so the gate is
+// independently recomputable and a change can never select its own tests.
+// Zero matches is the explicit `not_instantiated` outcome, never a silent
+// absence. Every predicate present must hold.
+message When {
+  // Field 2 is held for `unchanged` (reserved by name in the schema): the
+  // complement gate, admitted as a deliberate typed addition if it earns its
+  // way in. Never reused.
+  reserved 2;
+  reserved "unchanged";
+
+  // Path globs, matched against the change's paths: any match instantiates.
+  // `/`-separated; `*` never crosses a separator; a bare `**` segment matches
+  // zero or more segments. A malformed pattern fails the plan, never silently
+  // non-matches.
+  repeated string changed = 1;
+
+  // The check runs only when this run's requested set names it (a PR label
+  // `ci/run:<check>`); otherwise it records the explicit `not_instantiated`
+  // outcome. Authored as `when: {requested: true}`. Exclusive with
+  // `changed`. Valid on a job's gate only, never on a foreach entry.
+  bool requested = 3;
+
+  // A CEL predicate over the run's recorded event context
+  // (`context`, a workflowrun.v1.Context) and the change's paths
+  // (`changed(list<string>)`, the `changed` glob semantics). It must yield a
+  // bool; it is type-checked when the document is parsed and evaluated only
+  // by the planner. An evaluation error — a field selected through an unset
+  // message, a cost overrun, a run with no recorded context — fails the
+  // plan, never reads as false. Composes with `changed` by AND; a request
+  // satisfies `changed` but never `expr`. Exclusive with `requested`.
+  // Authored as `when: {expr: <CEL>}`.
+  string expr = 4;
+
+  // `label` is named for the authored key, as `changed` is.
+  // protolint:disable REPEATED_FIELD_NAMES_PLURALIZED
+
+  // Pull request labels the check requires: every listed label must be on the
+  // pull request, and while one is missing the check concludes
+  // `action_required` without running its commands. A request never
+  // satisfies it. Composes with `changed` and `expr` by AND; exclusive with
+  // `requested`. Presubmit only, and valid on a job's gate only, never on a
+  // foreach entry. Authored as `when: {label: [<name>, ...]}`.
+  repeated string label = 5;
+}
+
+// Foreach selects literal instances or a planner output list. Each selected
+// instance runs the same job command with its admitted overrides. An explicit
+// empty list produces a visible not_instantiated result. List order does not
+// promise dispatch or completion order. Computed selection does not authorize
+// required merge coverage.
+message Foreach {
+  reserved 1, 2, 3;
+  reserved "paths", "matrix", "rule";
+
+  // Instance is shared by literal foreach entries and decoded planner output.
+  // Values are never substituted into command or script text.
+  message Instance {
+    // The instance's name; the planned job is `<check>/<name>`. The parser
+    // defaults an absent name to the entry's variable values joined, and
+    // refuses duplicates after defaulting.
+    string name = 1;
+
+    // The entry's own gate (absent = always instantiated); composes with the
+    // job's `when` — whether, then how many.
+    When when = 2;
+
+    // Merged over the job's variables, instance wins. Authored as `vars:`.
+    map<string, string> vars = 3;
+
+    // Replaces the job's working directory for this instance: the exec-form
+    // way to parameterize — the same argv, byte-identical, run per module
+    // directory with no shell anywhere.
+    string workdir = 4;
+
+    // Overrides the job's resource class when nonempty.
+    string resources = 5;
+
+    // Overrides the job timeout when present.
+    google.protobuf.Duration timeout = 6;
+
+    // Replaces the job's egress list with a subset. Absent inherits the job;
+    // present with no egress is hermetic. Violation disposition is inherited.
+    Network network = 7;
+
+    message Network {
+      // DNS patterns and IPv4 addresses/CIDRs, each covered by one job entry.
+      // Keep the same field name as the job's allowlist.
+      // protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED
+      repeated string egress = 1;
+    }
+
+    // Context bindings authored in the mapping form of the entry's `vars:`,
+    // by variable name. A name is either here or in vars, never in both.
+    // Merged over the job's variables and bindings, instance wins.
+    map<string, Binding> bindings = 8;
+
+    // Set exactly when resources is "auto"; replaces the job's with it.
+    AutoResources auto_resources = 9;
+  }
+
+  // The literal instance list; every entry is one invocation.
+  repeated Instance entries = 4;
+
+  // Resolved key in Workflow.plans, mutually exclusive with entries. Authored
+  // as foreach: plans.<local name>, scoped to the declaring workflow file.
+  // An empty reference is invalid; it is not an empty literal selection.
+  optional string plan = 5;
+
+  // Named output list. Empty selects the planner's array output.
+  string group = 6;
+}
+
+// Trigger classes select checks and their dependencies for one run.
+enum Trigger {
+  // Unspecified is presubmit, the default.
+  TRIGGER_UNSPECIFIED = 0;
+
+  TRIGGER_PRESUBMIT = 1;
+
+  TRIGGER_POSTSUBMIT = 2;
+
+  TRIGGER_CRON = 3;
+
+  // A push to a merge queue's temporary branch, gh-readonly-queue/<base>/...:
+  // the base branch merged with the queued pull requests ahead of it, a
+  // revision that is neither a pull request's head nor landed.
+  TRIGGER_MERGE_QUEUE = 4;
+}
+
+// Environment declares the guest a job runs in — nouns only. It is the
+// authoring (unfrozen) form: an environment compiler resolves it to the
+// frozen, content-addressed runtime
+// [Environment][chainguard.platform.sandbox.v1alpha1.environment.Environment]
+// (whose digest is the environment fingerprint carried on every action),
+// pinning packages to locked versions. Every key here is data, fully captured
+// by the environment digest, so the substrate owns memoization of any prefix
+// of it.
+message Environment {
+  // Fields 3–5 held `network`, `egress`, and `egress_policy`. Network posture
+  // moved to Job: egress is a property of a command, not a rootfs, and it
+  // must not fork environment identity. The numbers and names are reserved,
+  // never reused.
+  reserved 3, 4, 5;
+  reserved "network", "egress", "egress_policy";
+
+  // apk packages installed on top of the base set (e.g. "go-1.26", "curl").
+  repeated string packages = 1;
+
+  // Variables exported into the step command's environment. Literal values;
+  // no interpolation. Unlike Job.variables these are hashed into the
+  // environment digest. Authored as `vars:` (the field name stays for wire
+  // compatibility).
+  map<string, string> variables = 2;
+
+  // Digest-resolved base image: the escape hatch and the weakest provenance
+  // tier. Mutually exclusive with packages (the authored parser refuses
+  // both). Like every Environment field it is data hashed into the
+  // environment digest, never a knob the substrate reads past.
+  string image = 6;
+
+  // Supported architectures. The microVM executor refuses this list; use
+  // a resource class to pin architecture. An unpinned class allows any host.
+  repeated string arch = 7;
+
+  // FIPS stack selection.
+  bool fips = 8;
+
+  // Explicit job-owned services, started and checked before commands run.
+  repeated Service services = 9;
+
+  chainguard.platform.sandbox.v1alpha1.environment.KernelModules kernel_modules = 10;
+}
+
+// Service is a resolved job-owned service. The authoring loader resolves local
+// references, validates inputs, and binds defaults and supplied values into
+// vars. Packages and static exports are compiled into the enclosing
+// Environment. API callers supply this execution configuration and the
+// environment directly.
+message Service {
+  string name = 1;
+
+  // Foreground wrapper emitting a ready marker and daemon logs, exiting
+  // nonzero on failure. It is never restarted automatically.
+  repeated string cmd = 2;
+
+  // Time allowed for the wrapper to emit its ready marker; default 1m.
+  string timeout = 3;
+
+  // Literal overrides for the wrapper's inherited job environment.
+  map<string, string> vars = 4;
+
+  // Working directory for cmd: workspace-relative or an absolute guest path.
+  // Empty uses the same working directory as the job's steps.
+  string workdir = 5;
+}
+
+enum NetworkMode {
+  NETWORK_MODE_UNSPECIFIED = 0; // treated as OFF (hermetic)
+  NETWORK_MODE_OFF = 1;
+  NETWORK_MODE_EXTERNAL = 2;
+}
+
+enum EgressViolation {
+  EGRESS_VIOLATION_UNSPECIFIED = 0; // treated as DENY
+  EGRESS_VIOLATION_DESTROY = 1;     // fail-closed: a forbidden egress tears the guest down
+  EGRESS_VIOLATION_DENY = 2;        // refuse the connection; the guest keeps running
+}
+
+// GitHubTokenAccess is the scope of the GitHub token a job requests.
+enum GitHubTokenAccess {
+  // No token.
+  GITHUB_TOKEN_ACCESS_UNSPECIFIED = 0;
+
+  // Read-only access to the change's repository.
+  GITHUB_TOKEN_ACCESS_READ = 1;
+}
+
+// JobInput places *additional* content into a job's workspace: a git checkout,
+// a pinned dataplane-api revision, or another job's tree output. Exact
+// destinations are unique within a job. Git inputs may deliberately
+// layer at nested destinations; any overlap involving a dataplane input is
+// rejected because its tar extraction must not be redirected through another
+// source's symlink. The change under test needs no input — it is ambient.
+message JobInput {
+  // Where the source lands, strictly beneath the ambient workspace root and
+  // unique per job. Empty would overlay the change under test and is refused.
+  string path = 1;
+
+  // Set by fanout expansion on per-instance tree inputs. The path is one
+  // immediate child of this workspace-relative, read-only collection root.
+  // Not an authored field.
+  string collection_path = 5;
+
+  oneof source {
+    // A git checkout, fetched into the workspace as a content-addressed tree.
+    Git git = 2;
+
+    // Another job's tree output, mounted whole: a "<job>.<output>" reference
+    // to a tree Output — plain data flow, cross-job artifact passing. A
+    // reference, never an expression.
+    string tree = 3;
+
+    // A pinned revision from an operator-configured dataplane-api source.
+    Dataplane dataplane = 4;
+  }
+}
+
+// Git is a checkout resolved to an immutable commit on the front-end: a ref
+// resolves to a commit at admission, so the same ref yields the same content,
+// and the planner never rewrites a declared ref to make a run make sense. The
+// fetch is a networked action keyed on the commit (and paths); the job that
+// mounts it declares network: external and an egress allowlist for the host.
+message Git {
+  // Remote URL (https://…, git@…).
+  string repo = 1;
+
+  // Branch/tag/commit; resolved to an immutable commit on the front-end before
+  // it becomes the cache key. Empty = HEAD.
+  string ref = 2;
+
+  // Repo-relative subtree to fetch (empty = the whole repo).
+  string subdir = 3;
+
+  // Scope the checkout to a subset of repo-relative paths (empty = the whole
+  // tree). Fetched directly (git archive over these paths), so the fetch
+  // action is keyed on just that subset: a scoped instance depends only on it,
+  // and an unchanged subset is a cache hit while a sibling changes. Literal
+  // paths; no expressions.
+  repeated string paths = 4;
+}
+
+// Dataplane is a repository tree served by dataplane-api. The workflow names a
+// logical source configured by the Sandbox operator rather than supplying an
+// endpoint: the reconciler attaches its own identity token to the endpoint, so
+// letting workflow input choose that URL would cross the control-plane trust
+// boundary. The configured source also allowlists the run-owning groups that
+// may read it.
+message Dataplane {
+  // Logical source name from the deployment's RUNS_DATAPLANE_SOURCES
+  // configuration.
+  string source = 1;
+
+  // Opaque immutable commit id returned by dataplane-api. A branch name is not
+  // sufficient: replay may fetch again and must observe the exact same tree.
+  string revision = 2;
+}
+
+// Output is a value a job projects for downstream jobs: a tree captured from
+// the workspace (an artifact), or a reserved scalar step-output reference. A
+// tree is read by a downstream JobInput.
+message Output {
+  oneof value {
+    // Reserved: a reference to a step's scalar output (e.g. "<step
+    // id>.<key>"). The reference grammar and its consumption semantics arrive
+    // with the parser and planner; no expression language will be layered on
+    // it. Until then producers SHOULD NOT set it and consumers MUST fail
+    // closed on it.
+    string expression = 1;
+
+    // A workspace-relative directory captured into CAS as a tree, so a
+    // downstream job can mount it. Content-addressed, so an unchanged output
+    // is a cache hit.
+    string path = 2;
+  }
+}
+
+// Step is one unit of a job's command: an argv vector the executor execs
+// directly, with no shell. There is no shell form in the spec; a step that
+// wants shell features is an explicit `cmd: [sh, -c, ...]`. `uses:`
+// (registered step blocks) is reserved.
+message Step {
+  string id = 1;   // makes the step addressable in logs/UI
+  string name = 2;
+  reserved 3, 4;
+  reserved "run", "args";
+  repeated string cmd = 5;  // argv authored as a list; cmd[0] is the program.
+}

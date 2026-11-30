@@ -1,0 +1,305 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.sandbox.v1alpha1.question;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+// protolint:disable MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/question;questionv1alpha1";
+// protolint:enable MAX_LINE_LENGTH
+
+// A Question is something an agent asks while it works, for a person or a
+// peer model to answer. The agent waits on it (`Sessions.WatchQuestion`)
+// and resumes with the answer.
+//
+// A question moves through one transition only: it is created OPEN, and
+// leaves OPEN exactly once, to ANSWERED (AnswerQuestion), DISMISSED
+// (DismissQuestion), or EXPIRED (its expire_time passed with no answer).
+// The first answer wins; a later one is refused FAILED_PRECONDITION and
+// nothing is overwritten, so the waiting agent sees the answer that was
+// recorded, never a race between two.
+message Question {
+  option (google.api.resource) = {
+    type: "sandbox.chainguard.dev/Question"
+    pattern: "instances/{instance}/sessions/{session}/questions/{question}"
+    pattern: "instances/{instance}/runs/{run}/questions/{question}"
+    // protolint:disable:next MAX_LINE_LENGTH
+    pattern: "instances/{instance}/runs/{run}/checkReviews/{check_review}/questions/{question}"
+    singular: "question"
+    plural: "questions"
+  };
+
+  // Where a question is sent to be answered.
+  enum Route {
+    // Unset: the server treats it as HUMAN.
+    ROUTE_UNSPECIFIED = 0;
+    // A person answers.
+    HUMAN = 1;
+    // A peer model answers. Its answer is advisory.
+    MODEL = 2;
+    // A peer model answers first. A person may still answer while the
+    // question stays open.
+    AUTO = 3;
+  }
+
+  // The question's lifecycle state.
+  enum State {
+    // Never set on a stored question.
+    STATE_UNSPECIFIED = 0;
+    // Waiting for an answer.
+    OPEN = 1;
+    // Answered; `answer` is set.
+    ANSWERED = 2;
+    // `expire_time` passed with no answer.
+    EXPIRED = 3;
+    // Closed without an answer; `answer.kind` is DISMISS.
+    DISMISSED = 4;
+  }
+
+  // Output only. The resource name, `{parent}/questions/{question}`, where
+  // `{question}` is the question ID the server assigns.
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. What the question is about: a session
+  // (`instances/{instance}/sessions/{session}`), a run
+  // (`instances/{instance}/runs/{run}`), or a check review of a run. Set from
+  // the request's parent.
+  string parent = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The verified subject that asked. For a delegated token (a
+  // session's guest acting for its owner) it is the guest's own subject, so
+  // an agent's question is told apart from its owner's.
+  string asked_by = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Required. The question, at most 16 KiB.
+  string text = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. What the answerer needs to know to answer: what the agent was
+  // doing and what it already tried. At most 64 KiB.
+  string context = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Evidence for the answerer: log excerpts and diffs. At most 16,
+  // and at most 1 MiB of excerpts and patches together.
+  repeated Attachment attachments = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Who answers. Unset is HUMAN.
+  Route route = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Output only. The lifecycle state.
+  State state = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Optional. The subject the asker would like to answer, for display and
+  // routing. It grants nothing: who may answer is decided by the parent
+  // (for a session, its owner).
+  string assignee = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. When an unanswered question expires. Unset, the server sets
+  // it the session's snapshot lease (5 days by default) after `create_time`,
+  // the longest a stopped session's snapshot is kept for an answer to
+  // resume. It must be in the future and no later than that.
+  google.protobuf.Timestamp expire_time = 10
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Output only. When the question was asked.
+  google.protobuf.Timestamp create_time = 11
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The answer, set when `state` is ANSWERED or DISMISSED.
+  Answer answer = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. When the question left OPEN. Unset while it is OPEN.
+  google.protobuf.Timestamp close_time = 13
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Evidence attached to a question.
+message Attachment {
+  oneof kind {
+    // An excerpt of a job's log.
+    LogRef log = 1;
+    // A change, as a unified diff.
+    Diff diff = 2;
+  }
+}
+
+// A range of one job's log, with the lines it covers quoted. The quote is
+// what the answerer reads; the range lets a client open the full log there.
+message LogRef {
+  // Optional. The workflow run whose job wrote the log, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`.
+  string workflow_run = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Optional. The job's name within the run.
+  string job = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Optional. The log stream, for example `stdout` or `stderr`.
+  string stream = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Optional. The byte range `[start_offset, end_offset)` of the stream the
+  // excerpt covers.
+  int64 start_offset = 4 [(google.api.field_behavior) = OPTIONAL];
+  int64 end_offset = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Required. The quoted lines, at most 64 KiB.
+  string excerpt = 6 [(google.api.field_behavior) = REQUIRED];
+}
+
+// A change, as a unified diff.
+message Diff {
+  // Optional. A short label for the diff, for example the paths it touches.
+  string description = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Required. The unified diff, at most 256 KiB.
+  string patch = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// An answer to a question. It is written once and never changed.
+message Answer {
+  // What the answer tells the agent to do.
+  enum Kind {
+    // Never set on a stored answer.
+    KIND_UNSPECIFIED = 0;
+    // A reply in `text`; the agent decides what to do with it.
+    REPLY = 1;
+    // Go ahead with what the agent proposed.
+    APPROVE = 2;
+    // Change what the agent proposed, as `text` says.
+    REQUEST_CHANGES = 3;
+    // The question was closed without an answer (DismissQuestion).
+    DISMISS = 4;
+  }
+
+  // Who answered.
+  enum AnswererType {
+    // Never set on a stored answer.
+    ANSWERER_TYPE_UNSPECIFIED = 0;
+    // A person.
+    HUMAN = 1;
+    // A peer model. Its answer is advisory.
+    MODEL = 2;
+  }
+
+  // Required. What the answer tells the agent to do.
+  Kind kind = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The answer, at most 16 KiB. Required for REPLY and
+  // REQUEST_CHANGES.
+  string text = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Output only. The verified subject that answered.
+  string answerer = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Whether a person or a model answered.
+  AnswererType answerer_type = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The model that answered, when `answerer_type` is MODEL.
+  string model = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. When the answer was recorded.
+  google.protobuf.Timestamp create_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request message for `Sessions.CreateQuestion`.
+message CreateQuestionRequest {
+  // Required. What the question is about. Only a session
+  // (`instances/{instance}/sessions/{session}`) is served today; a run or
+  // check review parent is refused UNIMPLEMENTED. A session holds at most
+  // 32 OPEN questions and keeps at most 256 in all, closed ones included;
+  // another is refused RESOURCE_EXHAUSTED. Deleting the session deletes its
+  // questions.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Question"
+    }
+  ];
+
+  // Required. The question. Output-only fields are ignored.
+  Question question = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request message for `Sessions.GetQuestion`.
+message GetQuestionRequest {
+  // Required. The question's resource name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/Question"
+    }
+  ];
+}
+
+// The request message for `Sessions.ListQuestions`.
+message ListQuestionsRequest {
+  // Required. A session, to list its questions, or an instance
+  // (`instances/{instance}`), to list the questions on every session the
+  // caller may see there.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Question"
+    }
+  ];
+
+  // Optional. Maximum number of questions to return: 25 when unset, 100 at
+  // most.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token from a previous call. All other request fields
+  // must match the call that produced the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Only questions in this state. Unset lists every state.
+  Question.State state = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response message for `Sessions.ListQuestions`.
+message ListQuestionsResponse {
+  // The questions, newest first, without their `context` and
+  // `attachments`, which GetQuestion returns.
+  repeated Question questions = 1;
+
+  // A token to retrieve the next page, or empty if there are no more.
+  string next_page_token = 2;
+}
+
+// The request message for `Sessions.AnswerQuestion`.
+message AnswerQuestionRequest {
+  // Required. The question to answer.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/Question"
+    }
+  ];
+
+  // Required. The answer. `kind` must not be DISMISS (use DismissQuestion);
+  // output-only fields are ignored.
+  Answer answer = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request message for `Sessions.DismissQuestion`.
+message DismissQuestionRequest {
+  // Required. The question to dismiss.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/Question"
+    }
+  ];
+
+  // Optional. Why, at most 16 KiB. Recorded as the answer's text.
+  string reason = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for `Sessions.WatchQuestion`.
+message WatchQuestionRequest {
+  // Required. The question to watch.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/Question"
+    }
+  ];
+}

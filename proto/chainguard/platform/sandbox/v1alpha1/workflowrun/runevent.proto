@@ -1,0 +1,123 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.sandbox.v1alpha1.workflowrun;
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/workflowrun;workflowrunv1alpha1";
+
+import "google/api/field_behavior.proto";
+import "google/protobuf/struct.proto";
+import "google/protobuf/timestamp.proto";
+
+// RunEvent records one observation in a Run or WorkflowRun. Starts and
+// finishes are separate records so clients can observe work before it
+// completes. Events are diagnostic observations; they never decide the run's
+// verdict. Producers serialize these messages as ProtoJSON records in
+// independently owned events streams.
+message RunEvent {
+  // Retired inline output chunks.
+  reserved 12;
+  reserved "output";
+
+  enum Kind {
+    // Retired inline output chunks.
+    reserved 6;
+    reserved "OUTPUT";
+
+    // No kind specified; rejected when appending an event.
+    KIND_UNSPECIFIED = 0;
+
+    // An activity began at occurred_at. Emitted when it starts so readers
+    // can display it while it is still in progress.
+    STARTED = 1;
+
+    // An activity ended at occurred_at. Attributes record its outcome,
+    // such as success, failure, or cancellation.
+    FINISHED = 2;
+
+    // Intermediate progress, such as bytes fetched or the current phase.
+    // Updates the activity's displayed progress without ending it.
+    PROGRESS = 3;
+
+    // Context such as a diagnostic message or an artifact reference.
+    // Does not change the activity's lifecycle state.
+    ANNOTATION = 4;
+
+    // A recording condition, such as a gap or reported loss. Describes
+    // the recorded history, not whether the activity succeeded or failed.
+    RECORDING_STATUS = 5;
+  }
+
+  // Producer inputs.
+
+  // Tenant-scoped Run or WorkflowRun resource name.
+  string run = 1;
+
+  // Identity of one observation, stable across delivery retries.
+  string event_id = 2;
+
+  // Identity of one producer instance; stable across delivery retries.
+  string producer_id = 3;
+
+  // Record number from this producer instance; retries reuse the same number.
+  uint64 producer_sequence = 4;
+
+  // Producer's wall-clock timestamp for the observation.
+  google.protobuf.Timestamp occurred_at = 5;
+
+  // Activity this event belongs to, shared by its start, progress, and finish.
+  string activity_id = 6;
+
+  // Containing activity, when present.
+  optional string parent_activity_id = 7;
+
+  // Logical workflow/job/step/command reference from the architecture,
+  // when available; distinct from this activity occurrence.
+  optional string definition_id = 8;
+
+  Kind kind = 9;
+
+  // Human-readable progress or diagnostic text, when useful.
+  // Clients must not parse this text to determine activity state.
+  optional string message = 10;
+
+  // Bounded details such as job, attempt, phase, outcome, or byte count.
+  google.protobuf.Struct attributes = 11;
+
+  // Where the observation came from; does not grant append authority.
+  Provenance provenance = 14;
+
+  // Job name and attempt number from JobAttempt; unset outside attempts.
+  string job = 15;
+  int32 attempt = 16;
+
+  // Raw-log byte position at a step STARTED or FINISHED boundary. Set only
+  // when the position is known; zero is a valid position. Paired boundaries
+  // delimit a half-open range read through GetJobLog for this run/job/attempt.
+  // Counts masked combined output, including background-service bytes.
+  optional uint64 log_offset = 17;
+
+  enum Provenance {
+    PROVENANCE_UNSPECIFIED = 0;
+    // Observed by the platform executor.
+    EXECUTOR = 1;
+    // Reported by the guest kernel or guest agent.
+    GUESTD = 2;
+    // Reported by a cooperating tool in the guest.
+    TOOL = 3;
+    // Derived from other observations, such as a byte classifier.
+    INFERRED = 4;
+    // Observed by a platform control-plane component.
+    PLATFORM = 5;
+  }
+
+  // Service outputs.
+
+  // Time when the service received the event.
+  google.protobuf.Timestamp received_at = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+}

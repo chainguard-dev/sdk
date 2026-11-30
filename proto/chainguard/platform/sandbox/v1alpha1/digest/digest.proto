@@ -1,0 +1,42 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package chainguard.platform.sandbox.v1alpha1.digest;
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/digest;digestv1alpha1";
+
+// A Digest is the content address every sandbox API references blobs by: the
+// hash of a blob's canonical (deterministic) serialization, paired with the
+// blob's size in bytes.
+//
+// The size rides along with the hash on purpose: a consumer can validate a
+// fetched blob's length before hashing it, and reject a digest whose claimed
+// size disagrees with the bytes without doing any cryptography. A digest is
+// only meaningful alongside the canonicalization rules of the message it
+// addresses — logically identical content MUST serialize to identical bytes,
+// so it shares a digest (see, e.g., the canonicalization requirements on
+// [Environment][chainguard.platform.sandbox.v1alpha1.environment.Environment]
+// and the single serialization chokepoints exported next to each addressed
+// message).
+message Digest {
+  // The SHA-256 hash, as a lowercase hexadecimal string, padded with leading
+  // zeroes up to the hash length (64 characters).
+  string hash = 1;
+
+  // The size of the blob, in bytes.
+  int64 size_bytes = 2;
+}

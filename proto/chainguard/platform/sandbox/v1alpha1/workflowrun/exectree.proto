@@ -1,0 +1,332 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package chainguard.platform.sandbox.v1alpha1.workflowrun;
+
+import "google/protobuf/timestamp.proto";
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/workflowrun;workflowrunv1alpha1";
+
+// This file is the schema of record for the exec tree's columnar encoding.
+// The guestd writes it (chainguard.dev/microvm/exectree, wire.go), the host
+// reads it from the guest and stores it, and GetExecTree returns it. Every
+// producer and every reader of guest bytes uses the hand-written encoder and
+// bounded decoder in chainguard.dev/microvm/exectree; the code generated from
+// this file serves only the typed GetExecTree response.
+//
+// A tree is a set of columns over its spans, in the order the spans opened.
+// Every per-span column holds either exactly span_count entries or none, and
+// an absent column means every span has that column's default. Repeated
+// scalars are packed; a reader rejects an unpacked one.
+//
+// Evolution. Readers and writers of this schema are deployed at different
+// times: guestd ships in the microVM agent image ahead of the engine that
+// reads its trees, the engine writes documents an older API server may
+// serve, and a CLI reads whatever server it talks to. So the schema changes
+// only by adding fields, and every reader skips a field it does not know,
+// in any message, as proto3 does. The hand decoders stay strict on
+// everything else and skipping allocates nothing, so a guest gains no room
+// by sending unknown fields. The rules:
+//
+//   - Add a field under a new number. Never renumber a field, change its
+//     type, packing or meaning, or reuse the number or name of one that was
+//     removed: reserve both.
+//   - A reader that ignores the field must still read the rest correctly;
+//     the field may only add detail. A change the existing fields cannot be
+//     read correctly without is a new message, not a new field.
+//   - Never add an enum value or a SpanFlag bit. A reader refuses an unknown
+//     one as out of range, and cannot know whether ignoring it is safe; add
+//     a field instead.
+//   - A new field's bytes count against the existing bounds (a tree's 8 MiB,
+//     a document's envelope).
+//
+// The compact columns (start_delta_us onward) are the one exception to the
+// second rule: each carries what per-span columns carry, more cheaply, and
+// a reader takes the compact field wherever it is present. A guestd writes
+// them in place of the per-span columns, so a reader that does not know
+// them reads a tree as having no times, no exit statuses and no CPU times.
+// A reader still decodes the per-span columns from a tree that carries
+// them.
+//
+// exectreedoc's TestSchemaEvolution pins every field, enum value and
+// reservation here, so a change fails until the pin and the hand encoder and
+// decoders (chainguard.dev/microvm/exectree wire.go, exectreedoc) agree with
+// it. A removed field's pin becomes the pins of its reserved number and
+// name, and those never go.
+
+// The exec tree of one command.
+message ExecTree {
+  // How the tree was observed.
+  Mechanism mechanism = 1;
+
+  // The guest's wall clock when the command started. Every span's start is an
+  // offset from it.
+  google.protobuf.Timestamp start = 2;
+
+  // The distinct span names, referenced by name_index. At most 2 MiB of name
+  // bytes in total; a guestd shortens names past that and records an
+  // incomplete reason.
+  repeated string names = 3;
+
+  // How many spans the tree holds, at most 262,144. A tree is at most 8 MiB
+  // encoded.
+  uint32 span_count = 4;
+
+  // Per span: its index minus its parent's index, or 0 for a span with no
+  // parent (the command's own first span, or a span whose parent was never
+  // observed, SPAN_FLAG_PARENT_UNKNOWN).
+  repeated uint32 parent_distance = 5 [packed = true];
+
+  // Per span: its pid minus the previous span's pid (the first span's is its
+  // pid).
+  repeated sint64 pid_delta = 6 [packed = true];
+
+  // Per span: the index of its name in names.
+  repeated uint32 name_index = 7 [packed = true];
+
+  // Per span: its start offset from the tree's start minus the previous
+  // span's, in nanoseconds (the first span's is its offset). start_delta_us
+  // replaces it where present.
+  repeated sint64 start_delta_ns = 8 [packed = true];
+
+  // Per span: its end minus its start, in nanoseconds; 0 for a span that has
+  // not ended. duration_us replaces it where present.
+  repeated uint64 duration_ns = 9 [packed = true];
+
+  // Per span: its exit code, for a span with SPAN_FLAG_EXITED. The
+  // exit-status rows replace it and exit_signal where present.
+  repeated uint32 exit_code = 10 [packed = true];
+
+  // Per span: the signal that killed it, for a span with SPAN_FLAG_EXITED.
+  repeated uint32 exit_signal = 11 [packed = true];
+
+  // Per span: a bitwise OR of SpanFlag values.
+  repeated uint32 flags = 12 [packed = true];
+
+  // The output ranges of every span, ordered by span and then as the span
+  // lists them. Each output column holds exactly as many entries as the
+  // others, or none (all default).
+  //
+  // Per range: its span's index minus the previous range's span's index (the
+  // first range's is its span's index).
+  repeated uint32 output_span_delta = 13 [packed = true];
+  // Per range: its stream.
+  repeated Stream output_stream = 14 [packed = true];
+  // Per range: its offset minus the end (offset plus length) of the previous
+  // range on the same stream (the first range on a stream: its offset).
+  repeated sint64 output_offset_delta = 15 [packed = true];
+  // Per range: its length in bytes.
+  repeated uint64 output_length = 16 [packed = true];
+
+  // Set when the tree knows it is missing something; unset means every event
+  // was delivered and every span reconciled.
+  Incomplete incomplete = 17;
+
+  // How attributing the command's output to spans came out, per stream, when
+  // it was asked for.
+  OutputAttribution output = 18;
+
+  // The columns below are named for one entry, as the ones above are.
+  // protolint:disable REPEATED_FIELD_NAMES_PLURALIZED
+
+  // The distinct working directories, referenced by dir_index. Each is at
+  // most 4096 bytes (PATH_MAX; a longer one is cut and ends with "…"), and
+  // all of them at most 1 MiB; a guestd drops every directory past that and
+  // records an incomplete reason. A directory is absolute as the process saw
+  // it, or relative to the step's workspace once the host has stored it so.
+  repeated string dirs = 19;
+
+  // The directory rows: the spans whose working directory differs from
+  // their parent span's, in span order. A span with no row has its parent's
+  // directory, or none (unknown) when it has no parent. A tree with no rows
+  // records no directories. The two columns hold equally many entries, or
+  // one is absent (all default).
+  //
+  // Per row: its span's index minus the previous row's (the first row's is
+  // its span's index). Every row after the first is past the one before.
+  repeated uint32 dir_span_delta = 20 [packed = true];
+  // Per row: 0 for an unknown directory, k for dirs[k-1].
+  repeated uint32 dir_index = 21 [packed = true];
+
+  // Per span: the user CPU time its process used over its whole life, every
+  // image and thread but not its children, in milliseconds plus one; 0 for
+  // unknown. Only a span with SPAN_FLAG_EXITED and not SPAN_FLAG_UNOBSERVED
+  // carries one, and it carries both CPU columns or neither. The exited-CPU
+  // columns replace both where present.
+  repeated uint64 cpu_user_ms = 22 [packed = true];
+  // Per span: the system time, as cpu_user_ms.
+  repeated uint64 cpu_system_ms = 23 [packed = true];
+
+  // The collapsed rows: one per aggregate span, a span standing for finished
+  // sibling processes that ran the same program and ended the same way, with
+  // everything below them, folded at the span cap. The span's own columns
+  // are its first process's. Every collapsed column holds as many entries as
+  // the others, or none (all default).
+  //
+  // Per row: its span's index minus the previous row's (the first row's is
+  // its span's index). Every row after the first is past the one before, and
+  // its span has ended.
+  repeated uint32 collapsed_span_delta = 24 [packed = true];
+  // Per row: how many processes the span stands for, at least 1.
+  repeated uint64 collapsed_processes = 25 [packed = true];
+  // Per row: how many spans were folded into it, at least the processes.
+  repeated uint64 collapsed_spans = 26 [packed = true];
+  // Per row: the processes' total wall time, in nanoseconds.
+  repeated uint64 collapsed_wall_ns = 27 [packed = true];
+  // Per row: the total CPU time of every process folded into it, in
+  // milliseconds plus one; 0 for unknown, which any one of them without a
+  // CPU time makes it. Both or neither. This column is the user time.
+  repeated uint64 collapsed_cpu_user_ms = 28 [packed = true];
+  // Per row: the system time, as collapsed_cpu_user_ms.
+  repeated uint64 collapsed_cpu_system_ms = 29 [packed = true];
+
+  // The compact columns, which replace the per-span columns they name where
+  // present (see Evolution above).
+  //
+  // Per span: start_delta_ns in microseconds. A span's start rounds down to
+  // the microsecond before the delta is taken.
+  repeated sint64 start_delta_us = 30 [packed = true];
+  // Per span: duration_ns in microseconds, from its start rounded down to
+  // its end rounded up (rounded down within a microsecond of the largest
+  // int64 nanoseconds); 0 for a span that has not ended.
+  repeated uint64 duration_us = 31 [packed = true];
+
+  // The exit-status rows: the spans with SPAN_FLAG_EXITED whose exit code or
+  // signal is not 0, in span order. Every other span's code and signal are
+  // 0. The three columns hold equally many entries, or one is absent (all
+  // default), and a row holds a code or a signal.
+  //
+  // Per row: its span's index minus the previous row's (the first row's is
+  // its span's index). Every row after the first is past the one before.
+  repeated uint32 exit_status_span_delta = 32 [packed = true];
+  // Per row: the exit code, as exit_code.
+  repeated uint32 exit_status_code = 33 [packed = true];
+  // Per row: the signal, as exit_signal.
+  repeated uint32 exit_status_signal = 34 [packed = true];
+
+  // The exited-CPU columns: one entry per span with SPAN_FLAG_EXITED and not
+  // SPAN_FLAG_UNOBSERVED, in span order, as cpu_user_ms and cpu_system_ms
+  // hold it (milliseconds plus one, 0 for unknown, both or neither). The two
+  // columns hold exactly as many entries as there are such spans, or none.
+  repeated uint64 exited_cpu_user_ms = 35 [packed = true];
+  // Per entry: the system time, as exited_cpu_user_ms.
+  repeated uint64 exited_cpu_system_ms = 36 [packed = true];
+
+  // protolint:enable REPEATED_FIELD_NAMES_PLURALIZED
+}
+
+// How a tree was observed.
+enum Mechanism {
+  // No mechanism recorded.
+  MECHANISM_UNSPECIFIED = 0;
+  // The kernel's sched_process tracepoints, filtered to the command's cgroup.
+  MECHANISM_EBPF = 1;
+  // The netlink proc connector.
+  MECHANISM_PROC_CONNECTOR = 2;
+  // A guest with no cgroup of its own; no tree is recorded.
+  MECHANISM_PROCESS_GROUP = 3;
+  // A tree was asked for and no tracer could start.
+  MECHANISM_NONE = 4;
+}
+
+// A command output stream.
+enum Stream {
+  // The command's standard output.
+  STREAM_STDOUT = 0;
+  // The command's standard error.
+  STREAM_STDERR = 1;
+}
+
+// The bits of ExecTree.flags.
+enum SpanFlag {
+  // No flag.
+  SPAN_FLAG_UNSPECIFIED = 0;
+  // A forked process that has not exec'd; its name is its parent's.
+  SPAN_FLAG_INHERITED = 1;
+  // A span its process closed by exec'ing.
+  SPAN_FLAG_REPLACED = 2;
+  // A process found alive at a deadline that no event opened a span for.
+  SPAN_FLAG_UNTRACKED = 4;
+  // A span open when the command's deadline fired.
+  SPAN_FLAG_RUNNING_AT_DEADLINE = 8;
+  // A span whose parent the tree never saw.
+  SPAN_FLAG_PARENT_UNKNOWN = 16;
+  // A span whose process ended; exit_code and exit_signal hold how.
+  SPAN_FLAG_EXITED = 32;
+  // An exited span whose exit was inferred rather than observed.
+  SPAN_FLAG_UNOBSERVED = 64;
+}
+
+// What a tree is missing.
+message Incomplete {
+  // Kernel events that never reached the tree.
+  uint64 lost_events = 1;
+  // Each kind of gap, once, in the order first seen.
+  repeated string reasons = 2;
+}
+
+// How a tree's output attribution came out, per stream.
+message OutputAttribution {
+  // One entry per attributed stream.
+  repeated StreamAttribution streams = 1;
+}
+
+// One stream's output attribution.
+message StreamAttribution {
+  // The stream.
+  Stream stream = 1;
+  // The bytes the reader received on the stream.
+  int64 read = 2;
+  // The bytes the recorded writes account for.
+  int64 attributed = 3;
+  // Every byte read is on exactly one span. When false, no span carries a
+  // range on this stream, and reason says why.
+  bool exact = 4;
+  // Why the stream is not exact.
+  string reason = 5;
+}
+
+// One step's exec-tree document, as the host stores it (zstd-compressed) and
+// GetExecTree returns it.
+message ExecTreeDocument {
+  // The step's zero-based position within its job.
+  int32 step = 1;
+  // The step's label, at most 4096 bytes. Tenant-controlled.
+  string step_name = 2;
+  // The step's status as the host recorded it.
+  string status = 3;
+  // The step's failure candidate, inferred from its tree, when the step
+  // failed and the tree names one.
+  InferredFailure inferred_failure = 4;
+  // The step's exec tree.
+  ExecTree tree = 5;
+}
+
+// A step's failure candidate, inferred from its exec tree. It is an inference
+// from a guest-attested tree, never the step's outcome.
+message InferredFailure {
+  // The candidate's index in the document's tree.
+  uint32 span = 1;
+  // The candidate's program name.
+  string program = 2;
+  // The candidate is a forked process that had not exec'd.
+  bool forked = 3;
+  // The candidate's exit code.
+  int32 exit_code = 4;
+  // The signal that killed the candidate, or 0.
+  int32 signal = 5;
+}

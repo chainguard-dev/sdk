@@ -1,0 +1,517 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+// Fully qualified doc links in this file run past the line limit and cannot
+// be wrapped.
+// protolint:disable MAX_LINE_LENGTH
+
+package chainguard.platform.sandbox.v1alpha1.verdict;
+
+import "chainguard/platform/sandbox/v1alpha1/digest/digest.proto";
+import "chainguard/platform/sandbox/v1alpha1/workflow/workflow.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/verdict;verdictv1alpha1";
+
+// A [Verdict][chainguard.platform.sandbox.v1alpha1.verdict.Verdict] is the
+// signed-result contract of the sandbox platform:
+//
+//	run_ci(workflow digest, change digest) → signed per-job results
+//
+// It binds at two grains, both load-bearing. At the run grain it carries the
+// `workflow_digest` and the `input_digest` plus the folded outcome: the "this
+// workflow passed on these bytes" claim. At the job grain each [JobResult]
+// carries the job's action digest, a pure function of environment ⊕ input,
+// which is the grain where hermeticity is enforced and the cache key a
+// verifier uses for bit-identical rerun (flake adjudication). The per-job
+// breakdown cannot collapse into the run outcome: gate policy is per-job
+// (required vs advisory), and a matrix job's resolved set is a runtime result
+// the inputs do not determine.
+//
+// A verdict is intended to travel as the predicate of an in-toto statement
+// inside a DSSE envelope, signed by the hosted platform's signing identity.
+// The statement's subject is the `input_digest` — the content that ran — and
+// the workflow and per-job action digests ride the predicate. The change's
+// human-facing labels (repository, revision, the proposing pull request) are
+// deliberately not in the verdict: they are caller-asserted, never a content
+// fact, so they live as unsigned context on the WorkflowRun
+// (`source_context`), not on the signed result. Only hosted runs mint
+// gate-accepted verdicts — a local run can produce a `Verdict` message, but
+// no trusted identity will sign it.
+//
+// Verification ships as an importable library over this message (verify the
+// envelope, check the signing identity, evaluate policy over the predicate),
+// consumed by merge gates and any other result validator — never embedded in
+// gate code.
+message Verdict {
+  // Field 1 is retired. It held `environment_digest`, a digest of the runtime
+  // Environment, in the prior schema. This model has no run-wide environment
+  // (environment is per-job, folded into each JobResult's `action_digest`),
+  // and silently reusing a signed wire slot for a different value would let a
+  // valid signature satisfy policy for the wrong identity. The number and name
+  // are reserved, never reused, so a verifier reading field 1 on a new verdict
+  // gets nothing and fails closed.
+  reserved 1;
+  reserved "environment_digest";
+
+  // Field 2 is retired. It held `change`, a message bundling the content
+  // identity (`input_root_digest`) with caller-asserted labels (`repository`,
+  // `revision`). Those labels never belonged on a signed result — they are not
+  // content facts and a verifier must not trust them — so they moved to the
+  // WorkflowRun's unsigned `source_context`, and the content identity is now
+  // carried directly as `input_digest` (field 8). The number and name are
+  // reserved, never reused, so a valid signature can never resolve field 2 to
+  // a different value than it once meant.
+  reserved 2;
+  reserved "change";
+
+  // The folded outcome across `jobs`: PASSED only if every job passed.
+  Outcome outcome = 3;
+
+  // Per-job results, one per authored check. A fanned-out check (foreach)
+  // contributes ONE entry under its authored name — the folded check-level
+  // result (all instances pass ∧ (instantiated ∨ explicit not_instantiated)) —
+  // with the per-instance breakdown nested in
+  // [JobResult.instances][chainguard.platform.sandbox.v1alpha1.verdict.JobResult.instances].
+  // Order is not significant; producers SHOULD sort by `name`.
+  repeated JobResult jobs = 4;
+
+  // When the run was accepted and when its last job completed.
+  google.protobuf.Timestamp started = 5;
+  google.protobuf.Timestamp completed = 6;
+
+  // The content digest of the workflow this run executed — the run's config
+  // identity, the same value as
+  // [WorkflowRun.workflow_digest][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.workflow_digest].
+  // Together with `input_digest` it is the run-level content identity: which
+  // pipeline, on which bytes. It is a fresh field number, never field 1, so it
+  // can never be read as the retired environment digest.
+  //
+  // REQUIRED, and a verifier MUST reject a verdict missing it: it is the only
+  // thing binding a signed verdict to the workflow that was authorized, so an
+  // absent value must be a verification failure, never a pass.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest workflow_digest = 7
+      [(google.api.field_behavior) = REQUIRED];
+
+  // The digest of the root input tree that actually executed — the content
+  // identity of the change and the verdict's in-toto subject. Together with
+  // `workflow_digest` it is the run-level content identity: which pipeline, on
+  // which bytes.
+  //
+  // This is the only thing binding the verdict to what was tested, and it is a
+  // content digest, not a caller-asserted label: the change's `repository` and
+  // `revision` are deliberately absent (they are unsigned context on the
+  // WorkflowRun's `source_context`), so a verifier MUST check `input_digest`
+  // against the tree of the commit it cares about rather than trust any such
+  // label.
+  //
+  // REQUIRED, and a verifier MUST reject a verdict missing it. It is a fresh
+  // field number, never field 1 or the retired field 2, so it can never be
+  // read as the retired environment digest or change.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 8
+      [(google.api.field_behavior) = REQUIRED];
+
+  // The digest of the resolved authored configuration that governed this
+  // run — the document set at the change's revision, parsed and resolved,
+  // with foreach unevaluated and refs as authored (language version and locks
+  // included). It is a pure function of the tree at the revision, distinct
+  // from both `input_digest` (the bytes under test) and `workflow_digest`
+  // (the per-change expanded plan the engine executed): which *rules*
+  // applied, not which bytes or which plan. The config-digest field the
+  // workflow.v1 schema commits to; set from the run's `config_digest`.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest config_digest = 9;
+
+  // The planner's marks, copied from the run so they reach the signed record:
+  // `config_delta` (the change edits the authored config surface),
+  // `evidence_delta` (it edits the evidence judging it — check bodies,
+  // environments, planners, locks), and `base_selection` (the base document
+  // set's selection baseline on config-delta runs, "<n>:<sha256>" per check).
+  // A judge or a human reads a green earned under self-modified config or
+  // evidence correctly because of these; the trust tier has no field yet and
+  // is deliberately not invented here. Computed selections that are unknown
+  // before execution are omitted from base_selection; their absence does not
+  // establish empty selection or equivalent coverage.
+  bool config_delta = 10;
+  bool evidence_delta = 11;
+  map<string, string> base_selection = 12;
+
+  // The run's capability decisions, copied from the run so they reach the
+  // signed record (see the trusted run surface design): the base revision
+  // each check's capabilities were measured against, the mode they were
+  // planned under, and every check whose capabilities differ from the base's.
+  // A reader can tell from them which checks ran with capabilities their base
+  // does not grant, and how each increase was granted.
+  // `capability_classifier` is the version of the rules that decided
+  // `check_capabilities`: 1 is the first.
+  string trusted_revision = 13;
+  CapabilityPinning capability_pinning = 14;
+  repeated CheckCapabilities check_capabilities = 15;
+  int32 capability_classifier = 16;
+}
+
+// CapabilityPinning is the mode a run's capability decisions were planned
+// under. A run planned before capability decisions were recorded has none.
+enum CapabilityPinning {
+  // Planned before capability decisions were recorded: the run carries no
+  // `check_capabilities` and no `trusted_revision`, and a re-plan of it
+  // records none either.
+  CAPABILITY_PINNING_UNSPECIFIED = 0;
+
+  // Decisions are recorded and nothing is held: every check runs with the
+  // head's capabilities, as before.
+  CAPABILITY_PINNING_OFF = 1;
+
+  // As OFF, and the checks that would be held are logged and counted.
+  CAPABILITY_PINNING_SHADOW = 2;
+
+  // A check with an increase the change was not granted is held.
+  CAPABILITY_PINNING_ENFORCE = 3;
+}
+
+// CheckCapabilities is one check whose capabilities at the change's head
+// differ from its capabilities at the trusted revision, or which the trusted
+// revision does not declare.
+message CheckCapabilities {
+  // The check's name.
+  string check = 1;
+
+  // SHA-256 over the check's capability fields at the trusted revision and at
+  // the head, in a canonical encoding, as "sha256:<hex>". The base digest is
+  // empty for a check the trusted revision does not declare.
+  string base_capabilities_digest = 2;
+  string head_capabilities_digest = 3;
+
+  // The capability fields the head increases over the base, sorted by
+  // field. Empty when the head only narrows or removes capabilities.
+  repeated CapabilityIncrease increases = 4;
+
+  // Whether any increase is GRANT_NONE: under CAPABILITY_PINNING_ENFORCE the
+  // check is held. Under OFF and SHADOW it ran anyway.
+  bool held = 5;
+}
+
+// CapabilityIncrease is one capability field a check's head grows over its
+// base, and how the increase was granted.
+message CapabilityIncrease {
+  // How an increase was granted.
+  enum Grant {
+    // Not decided at plan time: a credential, which is authorized when it is
+    // issued.
+    GRANT_UNSPECIFIED = 0;
+
+    // Not granted.
+    GRANT_NONE = 1;
+
+    // Granted because the change's author meets the required ring.
+    GRANT_AUTHOR = 2;
+
+    // Granted because an eligible approval of the change's head meets the
+    // required ring.
+    GRANT_APPROVAL = 3;
+  }
+
+  // The capability field: a job field such as "resources", "egress",
+  // "environment" or "identity".
+  string field = 1;
+
+  // The ring that grants the increase ("1" for any ring-1 subring, or
+  // "1.<subring>"); empty when it is decided at issuance.
+  string required_ring = 2;
+
+  Grant granted_by = 3;
+}
+
+// Outcome classifies a job (or a whole run). It is the shared vocabulary the
+// status tree also uses (WorkflowRun/JobRun/StepRun `outcome`).
+enum Outcome {
+  OUTCOME_UNSPECIFIED = 0;
+
+  // Ran to completion and succeeded.
+  OUTCOME_PASSED = 1;
+
+  // Ran to completion and failed (non-zero exit).
+  OUTCOME_FAILED = 2;
+
+  // Could not be run to completion (infrastructure error, timeout, missing
+  // inputs). Distinct from FAILED so policy can retry or adjudicate rather
+  // than reject.
+  OUTCOME_ERRORED = 3;
+
+  // Did not run because a producer it depends on did not pass: the
+  // structural `needs:` gate — including the edge a `from:` data reference
+  // infers — found a failed or errored need, so the consumer was never
+  // executed. NOT green (unlike NOT_INSTANTIATED): the run is already red
+  // through the producer, and the consumer's result must never hide that nor
+  // read as a success of its own. It carries no failure class — the
+  // producer's result carries the fault. Zero-instance change detection is
+  // NOT this outcome; that is NOT_INSTANTIATED.
+  OUTCOME_DEPENDENCY_FAILED = 4;
+
+  // A foreach selected zero instances (or a from-referenced producer was
+  // itself not instantiated), decided at plan time. An explicit outcome,
+  // never an absence, and GREEN for gating and required-check purposes —
+  // distinct from DEPENDENCY_FAILED, which always has a failed or errored
+  // dependency.
+  OUTCOME_NOT_INSTANTIATED = 5;
+
+  // Stopped on purpose before it could run to completion: a caller cancelled
+  // the run. Distinct from ERRORED, the retryable class — a cancellation is a
+  // decision, and policy must not re-run it. It is the run's outcome, never a
+  // signed verdict's: a cancelled run mints no verdict.
+  OUTCOME_CANCELLED = 6;
+}
+
+// FailureClass is the failure taxonomy: whose fault a non-passed result is,
+// so triage starts with the right owner and burn-in parity stats can exclude
+// infra flakes. It rides per-job results; failures that occur before a
+// verdict exists (a refused document set, an unlowerable workflow) surface
+// on the run's error status instead, carried as the gRPC code the refusing
+// seam chose (InvalidArgument = config-class).
+enum FailureClass {
+  // No classification: the job did not fail (passed, skipped, or
+  // not_instantiated).
+  FAILURE_CLASS_UNSPECIFIED = 0;
+
+  // The platform's fault: guest boot, workspace/input checkout, or substrate
+  // loss. Also the fail-closed default where classification is genuinely
+  // ambiguous — the platform never blames the user's check for its own error.
+  FAILURE_CLASS_INFRA = 1;
+
+  // The check's fault: the authored command ran to completion and exited
+  // nonzero.
+  FAILURE_CLASS_CHECK = 2;
+
+  // The configuration's fault: the authored document set was refused
+  // (parse/admission/lowering). Deterministic — the same documents refuse the
+  // same way until their author edits them.
+  FAILURE_CLASS_CONFIG = 3;
+
+  // A sealed fan-out rule's fault. Rule evaluation is refusal-only today
+  // (the sealed evaluator does not exist yet), so this class is reserved for
+  // when rule execution can fail a planned run.
+  FAILURE_CLASS_RULE = 4;
+
+  // The declared network policy's fault: the guest reached for a destination
+  // the job's `egress` list does not allow and the enforcing disposition tore
+  // the instance down, so the command never ran to a result. Distinct from
+  // CHECK, which requires the command to have exited on its own, and from
+  // INFRA, which is the platform failing: here the platform enforced exactly
+  // what the author declared, and the fix is in the job's own document. The
+  // destination is in
+  // [JobRun.egress][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.egress],
+  // which is where triage starts for this class.
+  FAILURE_CLASS_POLICY = 5;
+
+  // The job's own declared `timeout` ran out, so the command never ran to a
+  // result. Distinct from CHECK, which requires the command to have exited on
+  // its own, and from INFRA, which is the platform failing: here the platform
+  // enforced exactly the bound the author declared, and the fix is in the
+  // job's own document — raise the bound, or make the check fit it. Triage
+  // starts from the job's log, which is truncated at whatever the timeout
+  // interrupted.
+  FAILURE_CLASS_TIMEOUT = 6;
+}
+
+// CacheKeyClass is the cache-key class a check earned: what its result may
+// be keyed on for memoization and rebase survival. The design's end state
+// observes history access through the scratch-overlaid `.git` source view —
+// a check that reads only the tree earns TREE (memoization survives
+// rebases); one observed reading history earns COMMIT (a commit hash
+// Merkle-covers the entire history). Until access is observed, producers
+// record the honest conservative answer: COMMIT.
+enum CacheKeyClass {
+  CACHE_KEY_CLASS_UNSPECIFIED = 0;
+
+  // Reserved until observed-access classing exists — no producer may claim
+  // TREE unobserved.
+  CACHE_KEY_CLASS_TREE = 1;
+
+  // Keyed on the commit digest (exact, since a commit hash Merkle-covers
+  // the history), and the conservative class when history presence is not
+  // observed.
+  CACHE_KEY_CLASS_COMMIT = 2;
+}
+
+// JobResult is one job's signed summary: enough for a verifier to apply
+// policy, and content-addressed pointers into the CAS for everything else. It
+// is the verdict-grade projection of a
+// [JobRun][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun]; steps do
+// not appear (they carry no content-addressed identity).
+message JobResult {
+  // The job's name within the run, unique. For a matrix job the leg's
+  // combination is encoded in the name (as with GitHub's per-leg checks); the
+  // combination's content is bound by `action_digest`.
+  string name = 1;
+
+  // The digest of the action this job compiled to. Because the action closes
+  // over both the environment and the input tree, this digest alone
+  // identifies *what ran, in what, on what* — it is the cache key a verifier
+  // can use for bit-identical rerun (flake adjudication).
+  chainguard.platform.sandbox.v1alpha1.digest.Digest action_digest = 2;
+
+  // How the job concluded.
+  Outcome outcome = 3;
+
+  // The command's exit code. Meaningful only when `outcome` is PASSED or
+  // FAILED.
+  int32 exit_code = 4;
+
+  // True if this result was served from the action cache rather than
+  // executed by this run.
+  bool cached = 5;
+
+  // The digest of the job's serialized full result, for verifiers that
+  // need more than this bounded summary (output digests, stdout/stderr,
+  // execution metadata).
+  chainguard.platform.sandbox.v1alpha1.digest.Digest action_result_digest = 6;
+
+  // The worker that executed the job (empty when `cached`).
+  string worker = 7;
+
+  // Measured resource consumption (empty when `cached`).
+  ExecutionUsage usage = 8;
+
+  // Queue/execution timings for this job.
+  google.protobuf.Timestamp queued = 9;
+  google.protobuf.Timestamp started = 10;
+  google.protobuf.Timestamp completed = 11;
+
+  // The per-instance breakdown when this result folds a fanned-out check:
+  // one entry per instance, named `check[instance]` (the render the schema
+  // commits to; the executing plan's job names use `/`, a check-name-grammar
+  // separator). Instances do not nest further, and the folded fields above
+  // (`outcome`, `failure`) are derived from them: all pass → PASSED; any
+  // instance FAILED → FAILED; else any ERRORED → ERRORED. Empty for a check
+  // that runs as itself.
+  repeated JobResult instances = 12;
+
+  // Whose fault a non-passed outcome is. Set when `outcome` is FAILED or
+  // ERRORED; UNSPECIFIED otherwise.
+  FailureClass failure = 13;
+
+  // The cache-key class this job earned. Producers that materialize the
+  // workspace without observing history access record COMMIT (the
+  // conservative exact class); TREE arrives with the observed-access
+  // object-store mount. Unset when the job did not execute against a
+  // materialized workspace (skipped, not_instantiated, errored before
+  // execution, or no workspace).
+  CacheKeyClass cache_key_class = 14;
+
+  // The content digest (`sha256:<hex>`) of the job's raw combined
+  // stdout/stderr log, the same value as the status tree's
+  // [JobRun.log_digest][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.log_digest],
+  // fetched through `WorkflowRuns.GetJobLog` within the run's instance. It is
+  // deliberately distinct from `action_result_digest`: that names a
+  // *serialized full result* — a structured record whose canonical form is
+  // unspecified and which the microVM executor does not produce — whereas this
+  // names plain bytes with no structure to canonicalize. Binding the log here
+  // lets a verifier check that the log it was shown is the one the signed
+  // verdict saw; empty when the executor stored no log.
+  string log_digest = 15;
+
+  // Legacy policy encoding, read only when policy is unspecified.
+  // Writers use policy.
+  bool advisory = 16;
+
+  // The trust-scoped caches the job was decided to mount, in path order:
+  // what each mount read and what its attempt promoted. Empty when the job
+  // mounted none; `cache_reason` then says why, if the job named any.
+  repeated CacheMount caches = 17;
+
+  // Why a job that names caches in its environment mounted none (no trust
+  // record, a ring in no pool, a skip_cache_lookup rerun, a kill switch).
+  // Empty when the job named no cache or mounted one.
+  string cache_reason = 18;
+
+  // Copied from the executed plan. The outcome records what happened even
+  // when this policy excludes the check from FoldOutcome.
+  chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy policy = 19;
+}
+
+// CacheMount is one trust-scoped cache a job's attempt mounted, as the
+// controller pinned it and whether its promotion was queued.
+message CacheMount {
+  // The guest directory the cache was mounted at, and its type (gobuild,
+  // gomod, python, node, directory).
+  string path = 1;
+  string type = 2;
+
+  // The trust policy's pool, its generation, and the pool key the
+  // attempt read and, when `write` is set, promoted into.
+  string pool = 3;
+  int64 generation = 4;
+  string pool_key = 5;
+
+  // The sha256 digests of the pool generation's manifests the attempt was
+  // pinned to, and of its seed pool's beneath it. Empty for an empty pool.
+  repeated string manifests = 6;
+  string seed_pool_key = 7;
+  repeated string seed_manifests = 8;
+
+  // The attempt was allowed to promote its writes into the pool.
+  bool write = 9;
+
+  // The backend mounted the cache. A backend that serves no cache views
+  // mounts none; the guest then saw an ordinary directory.
+  bool mounted = 10;
+
+  reserved 11, 12, 13;
+  reserved "promoted", "conflicts", "refused";
+
+  // Why the cache was not mounted, or why its writes were not queued for
+  // promotion.
+  string reason = 14;
+
+  // The attempt passed and its writes were queued for promotion, and
+  // nothing more: promotion runs after the verdict and never changes it.
+  // Whether it landed, was skipped because its job's promotion by another
+  // attempt landed first, or failed, and what it added, the controller
+  // logs ("cache promoted", "cache promotion skipped", "cache promotion
+  // failed") and counts (sandbox_cache_promotion_failures_total,
+  // sandbox_cache_promotions_skipped_total and the sandbox_cache_*
+  // metrics).
+  bool promotion_queued = 15;
+
+  // The author's `key:` for the cache's pool, empty for the run's default
+  // pool of the type.
+  string key = 16;
+
+  // The byte cap compaction holds the pool to: a keyed pool's authored
+  // size capped at the deployment's pool size, or the deployment's pool
+  // size. Unset when the cache was not pinned.
+  int64 size_bytes = 17;
+
+  // The region whose store holds the pool: the repository's home, which
+  // differs from where the attempt ran when it spilled. Empty is the
+  // default cluster's store.
+  string home = 18;
+}
+
+// ExecutionUsage is a job's measured resource consumption — the typed
+// per-action cost the verdict carries so metering and policy share one
+// schema with the runner that measured it.
+message ExecutionUsage {
+  // Consumed CPU time in milliseconds — a duration, not a millicore rate.
+  int64 cpu_time_millis = 1;
+
+  // Peak resident memory in bytes.
+  int64 peak_memory_bytes = 2;
+
+  // Peak scratch-disk consumption in bytes.
+  int64 scratch_disk_bytes = 3;
+}

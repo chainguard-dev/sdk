@@ -1,0 +1,3696 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+// Fully qualified doc links in this file run past the line limit and cannot
+// be wrapped.
+// protolint:disable MAX_LINE_LENGTH
+
+package chainguard.platform.sandbox.v1alpha1.workflowrun;
+
+import "chainguard/platform/sandbox/v1alpha1/digest/digest.proto";
+import "chainguard/platform/sandbox/v1alpha1/verdict/verdict.proto";
+import "chainguard/platform/sandbox/v1alpha1/workflow/workflow.proto";
+import "chainguard/platform/sandbox/v1alpha1/workflowrun/exectree.proto";
+import "chainguard/platform/sandbox/v1alpha1/workflowrun/runevent.proto";
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/longrunning/operations.proto";
+import "google/protobuf/duration.proto";
+import "google/protobuf/timestamp.proto";
+import "google/rpc/status.proto";
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/workflowrun;workflowrunv1alpha1";
+
+// Workflows is the instance-scoped store for workflow config documents. A
+// document is content-addressed and keyed *within its instance*
+// (`instances/{instance}/workflows/sha256/{hash}`), so the tenancy boundary is
+// structural: a digest created in one instance dereferences nothing in another
+// — not even to reveal that a document exists. This is the store a
+// [WorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun]'s
+// `workflow_digest` references, resolved within that run's own instance.
+service Workflows {
+  // Stores a workflow document under `parent`'s instance and returns its
+  // content digest — the value a WorkflowRun's `workflow_digest` references.
+  // The id is content-derived (AIP-133 user-specified ids do not apply): the
+  // digest is computed server-side over the document's deterministic
+  // serialization, so creation is idempotent — storing the same document
+  // twice under the same instance returns the same digest. Storing it under a
+  // different instance is a distinct object (identical bytes are deliberately
+  // duplicated across instances; that duplication is the boundary working).
+  rpc CreateWorkflow(CreateWorkflowRequest) returns (CreateWorkflowResponse) {
+    option (google.api.http) = {
+      post: "/v1/{parent=instances/*}/workflows"
+      body: "workflow"
+    };
+    option (google.api.method_signature) = "parent,workflow";
+  }
+
+  // Fetches a workflow document stored under `parent`'s instance by its
+  // content digest — the read surface UIs and tooling render run
+  // configuration from. Resolution is scoped to `parent`'s instance, so a
+  // digest learned in one tenant dereferences nothing in another, not even to
+  // reveal existence. The server MUST re-hash the stored bytes and serve only
+  // an exact match against the requested digest, so a bucket writer that
+  // pre-seeds a same-sized object under a digest-shaped key gets NOT_FOUND,
+  // never execution of forged content.
+  rpc GetWorkflow(GetWorkflowRequest)
+      returns (chainguard.platform.sandbox.v1alpha1.workflow.Workflow) {
+    option (google.api.http) = {
+      get: "/v1/{parent=instances/*}/workflows/{digest.hash}"
+    };
+    option (google.api.method_signature) = "parent,digest";
+  }
+}
+
+// WorkflowRuns is the hosted run control plane. Given a
+// [Workflow][chainguard.platform.sandbox.v1alpha1.workflow.Workflow] in the
+// CAS (named by digest) and a change, it executes the workflow's job DAG and
+// folds the results into one signed
+// [Verdict][chainguard.platform.sandbox.v1alpha1.verdict.Verdict].
+//
+// Config and status are two mirrored trees. Config is Workflow -> Job ->
+// Step (immutable, content-addressed). Status is WorkflowRun -> JobRun ->
+// StepRun (this file). Every status message names its config counterpart,
+// and nothing is both config and status.
+//
+// The DAG lives here, above the execution layer: a WorkflowRun resolves each
+// job into work on the execution substrate respecting `needs` edges, and
+// everything a run adds — ordering, matrix fan-out, verdict folding, tenancy
+// quotas — composes over that substrate. A job whose action digest already
+// has a cache entry is served from the cache, so an unchanged job in an
+// unchanged environment is instant.
+//
+// The service follows resource-oriented design (https://aip.dev): a
+// [WorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun]
+// is a resource under its instance — the tenancy boundary — created with
+// `CreateWorkflowRun`, read with `GetWorkflowRun`, enumerated with
+// `ListWorkflowRuns`, and stopped with `CancelWorkflowRun`. A run is never
+// deleted: its record is the evidence a gate verified. Servers also expose the
+// standard [google.longrunning.Operations][google.longrunning.Operations]
+// service for polling and waiting on the operations `CreateWorkflowRun`
+// returns.
+service WorkflowRuns {
+  // Executes a run of the workflow named by the request's `workflow_digest`,
+  // against the input tree named by its `input_digest`.
+  //
+  // The caller MUST first upload everything the run closes over — the
+  // [Workflow][chainguard.platform.sandbox.v1alpha1.workflow.Workflow] and
+  // every job's environment and inputs — into the platform's content store.
+  //
+  // Callers that need to recover an ambiguous create response MUST persist
+  // a `workflow_run_id` before submitting and reuse it on retries. After
+  // request validation, a duplicate id within the instance returns
+  // ALREADY_EXISTS without changing or re-enqueuing the existing run.
+  // Recover it with GetWorkflowRun and verify its creation inputs before
+  // treating it as the requested execution. A retry that fails validation
+  // does not prove that the original request was not accepted.
+  //
+  // A run created for a pull request supersedes that pull request's active
+  // run: creation and the cancellation request commit atomically through the
+  // same durable path as
+  // [CancelWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelWorkflowRun].
+  // Concurrent creates for one pull request are serialized, so only the latest
+  // remains active. A caller that lacks `sandbox.run.cancel` may create when
+  // there is no run to supersede; otherwise the whole request fails with
+  // PERMISSION_DENIED. A run that names no pull request supersedes nothing.
+  //
+  // The returned [Operation][google.longrunning.Operation] tracks the request;
+  // the
+  // [WorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun]
+  // is the durable record. While executing, the operation carries progress in
+  // [OperationMetadata][chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata].
+  // If the run reaches DONE, the operation resolves with the terminal
+  // `WorkflowRun` — verdict and attestation included — as its response. If the
+  // run errors, the operation's [error][google.longrunning.Operation.error] is
+  // set to the same status as
+  // [WorkflowRun.error][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.error];
+  // because a failed operation carries no response, the terminal `WorkflowRun`
+  // is retrieved with `GetWorkflowRun`. Servers MAY expire completed
+  // operations; the `WorkflowRun` and its verdict remain.
+  rpc CreateWorkflowRun(CreateWorkflowRunRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/v1/{parent=instances/*}/workflowRuns"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,workflow_digest,input_digest";
+    option (google.longrunning.operation_info) = {
+      response_type: "WorkflowRun"
+      metadata_type: "OperationMetadata"
+    };
+  }
+
+  // Gets a run: its live status tree (jobs and their steps) while executing,
+  // and its verdict and attestation once terminal. This is the only way to
+  // read run status; JobRun and StepRun are embedded, not separately
+  // addressable.
+  rpc GetWorkflowRun(GetWorkflowRunRequest) returns (WorkflowRun) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/workflowRuns/*}"
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}"
+      }
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflows/*/attempts/*}"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists runs in an instance, most recently created first; or, under a
+  // Run, the Run's WorkflowRuns ordered by workflow, skipped ones included:
+  // each workflow's highest attempt (WorkflowRun.attempt); or, under one
+  // workflow of a Run, every attempt of it, oldest first.
+  rpc ListWorkflowRuns(ListWorkflowRunsRequest)
+      returns (ListWorkflowRunsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=instances/*}/workflowRuns"
+      additional_bindings {
+        get: "/v1/{parent=instances/*/runs/*}/workflowRuns"
+      }
+      additional_bindings {
+        get: "/v1/{parent=instances/*/runs/*/workflows/*}/attempts"
+      }
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Summarizes a bounded sample of the newest runs in an instance. The
+  // aggregation happens server-side because listed runs carry their complete
+  // status trees and are too large to transfer merely to count them.
+  rpc GetWorkflowRunStats(GetWorkflowRunStatsRequest)
+      returns (WorkflowRunStats) {
+    option (google.api.http) = {
+      get: "/v1/{parent=instances/*}/workflowRuns:stats"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Creates a [Run][chainguard.platform.sandbox.v1alpha1.workflowrun.Run] and
+  // one WorkflowRun per workflow it names, atomically: either the Run and
+  // every child are stored and enqueued, or none is.
+  //
+  // A Run created for a pull request supersedes that pull request's active
+  // Run and every active WorkflowRun of the pull request, including ones
+  // created outside a Run, under the same rules as CreateWorkflowRun: the
+  // caller needs `sandbox.run.cancel` when there is anything to supersede.
+  // A Run's own children never supersede one another.
+  //
+  // Unlike CreateWorkflowRun this returns the Run itself, not an operation:
+  // the Run is a grouping whose status is folded from its children, which
+  // are polled with GetWorkflowRun or through GetRun.
+  //
+  // A duplicate `run_id` within the instance returns ALREADY_EXISTS without
+  // creating, changing, or re-enqueuing anything.
+  rpc CreateRun(CreateRunRequest) returns (Run) {
+    option (google.api.http) = {
+      post: "/v1/{parent=instances/*}/runs"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,input_digest,workflow_runs";
+  }
+
+  // Gets a Run, with its phase and outcome folded from its children. The
+  // children themselves are paged with ListWorkflowRuns under the Run.
+  rpc GetRun(GetRunRequest) returns (Run) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/runs/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists an instance's Runs, newest first, optionally narrowed to one
+  // repository, revision, ref, or trigger class. Filters combine with AND.
+  rpc ListRuns(ListRunsRequest) returns (ListRunsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=instances/*}/runs"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Stops a Run: requests cancellation of every child WorkflowRun still
+  // QUEUED or RUNNING, as CancelWorkflowRun does for one, and records the
+  // Run's `cancel_time`, in one atomic step.
+  // It takes CancelWorkflowRun's authorization.
+  //
+  // The call returns the Run once the intent is recorded, not once its
+  // children have stopped; their reconcilers write each terminal record.
+  // `cancel_time` is monotonic: re-cancelling a Run that is still stopping
+  // returns it with the original `cancel_time`. FAILED_PRECONDITION when
+  // every child is already DONE (a Run whose every workflow was skipped
+  // included).
+  rpc CancelRun(CancelRunRequest) returns (Run) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*/runs/*}:cancel"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Plans a commit's committed `.chainguard/` and creates a Run of it. The
+  // platform reads the repository's authored config at `revision` under the
+  // instance's own GitHub association, the access its Runs' workspace
+  // checkouts use, so the caller supplies no config and the call grants no
+  // read the instance lacks. The tree is planned as a presubmit with no
+  // event context and no pull request; the plan is stored and the Run is
+  // created as CreateRun creates one.
+  //
+  // The Run carries no `context` and names no pull request, so it is never
+  // a pull request's checks or a commit's platform verdict: it is advisory.
+  // It takes CreateRun's authorization.
+  //
+  // INVALID_ARGUMENT, with a google.rpc.BadRequest detail, when the config
+  // is refused, when a selected check's `when.expr` reads `context` (a
+  // commit plan has no trigger, labels or pull request to read), or when a
+  // requested or selected check names nothing. FAILED_PRECONDITION when the
+  // repository is not opted in or has no presubmit checks, or when the
+  // instance has not linked the repository's organization. NOT_FOUND when
+  // the commit is not on GitHub. UNIMPLEMENTED when the deployment plans no
+  // commits. ALREADY_EXISTS for a duplicate `run_id`. RESOURCE_EXHAUSTED
+  // when the instance has too many outstanding runs or plans in flight.
+  rpc PlanRun(PlanRunRequest) returns (Run) {
+    option (google.api.http) = {
+      post: "/v1/{parent=instances/*}/runs:plan"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent,repository,revision";
+  }
+
+  // Reruns a finished Run the platform created.
+  //
+  // A postsubmit or cron rerun keeps the original revision and ref,
+  // recorded first-parent diff, pinned plan and context, with cache lookups
+  // skipped, and returns it. The new Run names the original in `rerun_of`.
+  // The original is read from the store, so nothing about the new Run comes
+  // from the caller but its id.
+  //
+  // For a pull request's Run it creates no Run and returns the original:
+  // it asks the GitHub reconciler to rerun the pull request's checks at the
+  // head the Run ran, as GitHub's Re-run does. The pull request and head
+  // come from the stored Run. The reconciler creates the fresh Run, keeping
+  // the requested set and skipping cache lookups, only while the pull
+  // request is still open at that head; its check names the caller.
+  //
+  // A pull request's WorkflowRun created outside a Run, as the GitHub
+  // reconciler creates one for a repository it does not create Runs for, is
+  // rerun the same way as a pull request's Run, and answered as a Run
+  // carrying its name and fields.
+  //
+  // FAILED_PRECONDITION unless the trigger is POSTSUBMIT or CRON and it
+  // names no pull or merge request, or is PRESUBMIT and it names a GitHub
+  // pull request, while the Run is not DONE, and for a postsubmit Run that
+  // is not the newest postsubmit Run of its repository and ref. Both triggers
+  // must match the latest recorded cron and postsubmit revisions
+  // for the instance, repository, and ref. Older cron occurrences at that
+  // SHA qualify.
+  // INVALID_ARGUMENT for a
+  // `run_id` on a pull request's Run. UNIMPLEMENTED for a pull request's
+  // Run when the deployment does not reach the GitHub reconciler. It takes
+  // CreateRun's authorization.
+  rpc RerunRun(RerunRunRequest) returns (Run) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*/runs/*}:rerun"
+      body: "*"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Reruns one finished WorkflowRun of a Run as a new attempt in the same
+  // Run, leaving the Run's other WorkflowRuns and their results as they are.
+  //
+  // The new attempt executes the same workflow at the same revision, with
+  // the same plan, context and digests, under the caller's current limits,
+  // with cache lookups skipped. It is the workflow's next `attempt`, so it
+  // takes the original's place among
+  // the Run's WorkflowRuns, which is RUNNING again until the attempt
+  // finishes and then folds its outcome from it. The original is left as it
+  // was. Nothing about the attempt comes from the caller but its id.
+  //
+  // FAILED_PRECONDITION unless the WorkflowRun belongs to a Run, is DONE, was
+  // not skipped, and is its workflow's highest attempt, and its Run was not
+  // cancelled, is not a postsubmit or cron Run (rerun whole with RerunRun),
+  // and is still the newest of its pull request. RESOURCE_EXHAUSTED when the
+  // Run was finished and the instance holds its limit of outstanding runs. It
+  // takes CreateRun's authorization.
+  rpc RerunWorkflowRun(RerunWorkflowRunRequest) returns (WorkflowRun) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*/runs/*/workflowRuns/*}:rerun"
+      body: "*"
+      additional_bindings {
+        post: "/v1/{name=instances/*/runs/*/workflows/*/attempts/*}:rerun"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+
+
+
+
+
+  // Reports what stops the platform from running an instance's checks on a
+  // GitHub repository, for a client that found no Run where it expected
+  // one. It reads, and changes nothing. The checks run in this order:
+  // the instance's Checks entitlement and accepted terms; the repository's
+  // owner linked to the instance; that owner's installation of the GitHub
+  // App suspended, removed, or not yet granted the permissions and events
+  // the App requests; the repository among the installation's; and checks
+  // configured on its default branch. A finding that leaves nothing more
+  // to read ends the list. No findings means none of these stops it.
+  //
+  // It takes guardener.association.list on the instance, the capability
+  // that lists the instance's linked GitHub accounts, since the findings
+  // describe those accounts' installations. UNAVAILABLE when a read the
+  // diagnosis needs fails.
+  rpc DiagnoseRepository(DiagnoseRepositoryRequest)
+      returns (DiagnoseRepositoryResponse) {
+    option (google.api.http) = {
+      get: "/v1/{parent=instances/*}/runs:diagnoseRepository"
+    };
+    option (google.api.method_signature) = "parent,owner,repo";
+  }
+
+  // Stops a run: the one way to abandon work in flight.
+  //
+  // The call returns once the intent is recorded
+  // ([cancel_time][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.cancel_time]),
+  // not once the run has stopped — so the returned `WorkflowRun` is still
+  // QUEUED or RUNNING, with `cancel_time` set. The reconciler executing the
+  // run tears down its guests and writes the terminal record (DONE, with
+  // outcome
+  // [CANCELLED][chainguard.platform.sandbox.v1alpha1.verdict.Outcome.OUTCOME_CANCELLED]),
+  // within seconds; a caller that needs to see that polls `GetWorkflowRun`. A
+  // cancelled run produces no verdict and no attestation: it was stopped
+  // before it could judge anything, and a gate that treats a missing verdict
+  // as green would read a cancellation as a pass.
+  //
+  // Cancellation is not a phase — it flags a run in any non-terminal phase —
+  // and it is monotonic: `cancel_time` is never cleared, so re-cancelling a
+  // run that is still stopping returns the same run with the original
+  // `cancel_time` rather than restamping it. FAILED_PRECONDITION when the run
+  // is already DONE: a finished run's record is evidence, and cancelling
+  // cannot rewrite how it ended.
+  //
+  // There is no cancel at job grain. JobRun is embedded in its run rather
+  // than separately addressable, so a run is the smallest thing with a name
+  // to cancel.
+  rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (WorkflowRun) {
+    option (google.api.http) = {
+      post: "/v1/{name=instances/*/workflowRuns/*}:cancel"
+      body: "*"
+      additional_bindings {
+        post: "/v1/{name=instances/*/runs/*/workflowRuns/*}:cancel"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+
+
+
+  // Fetches one bounded chunk of a job's combined stdout/stderr log. A
+  // finished job's log is the sealed blob its
+  // [JobRun.log_digest][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.log_digest]
+  // names; until that digest lands, a deployment with a live-log service
+  // serves the job's live stream
+  // ([JobRun.log][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.log])
+  // instead, which the control plane reads as the tenant's service principal —
+  // the caller needs only the capability that reads the run. Both are resolved
+  // from the run's own row within its instance, never from the caller, so a
+  // name learned in one tenant dereferences nothing in another. A read path
+  // for humans and for the migrator's repair loop, not a verdict input: the
+  // log is observability, and the server does not sign it.
+  //
+  // Callers page with `offset` until `next_offset` is zero. A live log
+  // (`live` in the response) is followed the same way as a cursor loop, with
+  // `wait_seconds` bounding how long each read waits for more output; the
+  // response's `next_offset` stays non-zero until the stream ends. NOT_FOUND
+  // when the run or job does not exist, the job has no log yet (it has not
+  // started, or the deployment neither stores nor streams logs), or a live
+  // stream aged out of the log service's window before its sealed copy
+  // landed. Unlike JobRun and StepRun, which are read only through
+  // GetWorkflowRun, this is a custom method on the run rather than a
+  // sub-resource: a job log has no identity of its own.
+  rpc GetJobLog(GetJobLogRequest) returns (GetJobLogResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/workflowRuns/*}:jobLog"
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:jobLog"
+      }
+    };
+    option (google.api.method_signature) = "name,job";
+  }
+
+  // Derives presentation annotations without changing stored log bytes.
+  // Uses the same run-read permission and attempt selection as GetJobLog.
+  rpc GetJobLogAnnotations(GetJobLogAnnotationsRequest)
+      returns (GetJobLogAnnotationsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/workflowRuns/*}:jobLogAnnotations"
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:jobLogAnnotations"
+      }
+    };
+    option (google.api.method_signature) = "name,job,attempt";
+  }
+
+  // Reads one attempt's structured events, using the same permission as
+  // GetWorkflowRun. The service decodes the live or archived event stream;
+  // callers need neither Loggie credentials nor its storage format.
+  // Starts are returned while their activities are still running.
+  rpc ReadJobEvents(ReadJobEventsRequest) returns (ReadJobEventsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/workflowRuns/*}:readJobEvents"
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:readJobEvents"
+      }
+    };
+    option (google.api.method_signature) = "name,job";
+  }
+
+  // Combines attempt event streams within a Run or WorkflowRun. Stream
+  // ownership comes from stored resource records, not event payloads.
+  rpc ReadRunEvents(ReadRunEventsRequest) returns (ReadRunEventsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/runs/*}:readRunEvents"
+      additional_bindings {
+        get: "/v1/{name=instances/*/workflowRuns/*}:readRunEvents"
+      }
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:readRunEvents"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists one job's attempts, oldest first: every time the platform tried to
+  // produce the job's result, including an action cache hit (an attempt that
+  // did not execute) and the attempts an environmental failure retried past.
+  // The run's embedded
+  // [JobRun.current_attempt][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.current_attempt]
+  // is the last entry; this is how a reader pages the rest, so
+  // `GetWorkflowRun` stays one bounded payload however many times a job was
+  // retried. Like `GetJobLog`, a custom method on the run rather than a
+  // sub-resource list: job names may contain `/`, so a job has no resource
+  // name of its own. Resolved within the run's instance, and readable with the
+  // capability that reads the run. NOT_FOUND when the run does not exist or
+  // the job is not part of it, as for `GetJobLog`, so a misspelled job name is
+  // never mistaken for a job that was not attempted; a job of the run with no
+  // recorded attempts yet answers an empty list.
+  rpc ListJobAttempts(ListJobAttemptsRequest)
+      returns (ListJobAttemptsResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/workflowRuns/*}:jobAttempts"
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:jobAttempts"
+      }
+    };
+    option (google.api.method_signature) = "name,job";
+  }
+
+  // Gets one step's exec tree: the document the engine stored when the step
+  // ended (see
+  // [StepRun.exec_tree][chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.exec_tree]),
+  // read by the digest the step's record holds, within the run's instance, and
+  // decoded and validated as an
+  // [ExecTreeDocument][chainguard.platform.sandbox.v1alpha1.workflowrun.ExecTreeDocument].
+  // Like `GetJobLog`, a custom method on the run, readable with the capability
+  // that reads the run; nothing about where the tree lives is taken from the
+  // caller, only which recorded step to read. NOT_FOUND when the run, job,
+  // attempt, or step does not exist, when the step has no tree recorded (the
+  // deployment does not record exec trees, the step did not run, timed out, or
+  // its write has not finished), or when the stored document is gone (trees
+  // expire); FAILED_PRECONDITION when the step's tree could not be stored;
+  // INTERNAL when the stored document does not match its digest or does not
+  // decode; UNIMPLEMENTED when the deployment reads no exec trees. A store
+  // that cannot be reached is UNAVAILABLE, never NOT_FOUND.
+  rpc GetExecTree(GetExecTreeRequest) returns (GetExecTreeResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=instances/*/workflowRuns/*}:execTree"
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:execTree"
+      }
+    };
+    option (google.api.method_signature) = "name,job,step";
+  }
+}
+
+// Phase is the lifecycle position of a run at any grain — WorkflowRun,
+// JobRun, or StepRun. It is orthogonal to
+// [outcome][chainguard.platform.sandbox.v1alpha1.verdict.Outcome]: phase says
+// whether work is still moving, outcome (valid once DONE) says how it ended.
+enum Phase {
+  PHASE_UNSPECIFIED = 0;
+
+  // Accepted or ready, not yet started. For a JobRun, its `needs` are not
+  // all satisfied, or no worker has picked it up. (The action cache lookup
+  // that precedes execution is fast and folded into this phase rather than
+  // surfaced as its own.)
+  QUEUED = 1;
+
+  // Running: at least one child has started (WorkflowRun), the action is
+  // executing (JobRun), or the step's script is running (StepRun).
+  RUNNING = 2;
+
+  // Finished. The `outcome` is now meaningful.
+  DONE = 3;
+}
+
+// A WorkflowRun is one execution of a workflow's job DAG against a change: the
+// inputs it was created with (which workflow, which input tree), the live
+// status tree while it executes, and — once terminal — the folded
+// [Verdict][chainguard.platform.sandbox.v1alpha1.verdict.Verdict] with its
+// signed attestation.
+//
+// It is an output-only resource: a caller never constructs one, but creates a
+// run through
+// [CreateWorkflowRunRequest][chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest]
+// and reads the WorkflowRun back. The create inputs (`workflow_digest`,
+// `input_digest`, `skip_cache_lookup`, `source_context`) are echoed here as
+// output-only fields; the rest is status the run accrues as it executes.
+//
+// It embeds its whole status tree (JobRuns, each embedding its StepRuns);
+// `GetWorkflowRun` is the only status read. A WorkflowRun outlives the
+// operation that created it: `phase`/`outcome`/`error` mirror the
+// operation's `done`/`error` while that operation exists, but the operation
+// is a transient view the server MAY expire, while the WorkflowRun is the
+// durable, addressable record.
+message WorkflowRun {
+  option (google.api.resource) = {
+    type: "sandbox.chainguard.dev/WorkflowRun"
+    pattern: "instances/{instance}/runs/{run}/workflowRuns/{workflow_run}"
+    pattern: "instances/{instance}/workflowRuns/{workflow_run}"
+    singular: "workflowRun"
+    plural: "workflowRuns"
+  };
+
+  // Output only. The resource name. A run created by CreateRun is named under
+  // its Run, `instances/{instance}/runs/{run}/workflowRuns/{workflow_run}`;
+  // one created by CreateWorkflowRun, and every run stored before Runs
+  // existed, is `instances/{instance}/workflowRuns/{workflow_run}`. The
+  // `workflow_run` id is unique within the instance in either form. The
+  // server generates the id unless the create request supplies one.
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The digest of the
+  // [Workflow][chainguard.platform.sandbox.v1alpha1.workflow.Workflow] this
+  // run executes — the only config identity a run carries, set from the
+  // [CreateWorkflowRunRequest][chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest].
+  // It is resolved through the
+  // [Workflows][chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows]
+  // store *within this run's own instance* (the segment of `name`), so a
+  // digest stored under another tenant is never dereferenced here.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest workflow_digest = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Field 3 is retired. It held `change`, a
+  // [verdict.Change][chainguard.platform.sandbox.v1alpha1.verdict] that
+  // bundled this run's `input_digest` with the change's
+  // `repository`/`revision` labels. The content identity is now `input_digest`
+  // (field 15) and the labels are in `source_context`; the number and name are
+  // reserved, never reused.
+  reserved 3;
+  reserved "change";
+
+  // Output only. The digest of the root input tree the run executed — the
+  // content identity of the change under test, set from the
+  // [CreateWorkflowRunRequest][chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest]
+  // and carried into the signed verdict as its subject. The change's
+  // `repository`/`revision` labels are not here; they are unsigned context in
+  // `source_context`. A verifier binds a result to a commit by checking
+  // `input_digest` against that commit's tree, never by trusting a label (see
+  // [Verdict.input_digest][chainguard.platform.sandbox.v1alpha1.verdict.Verdict.input_digest]).
+  chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 15
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Whether this run bypasses cache reads, set from the
+  // [CreateWorkflowRunRequest][chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest].
+  // When true, every job executes even when its action digest has a cache
+  // entry. It bypasses cache reads only; it does not by itself suppress cache
+  // writes, so to keep a rerun from poisoning the shared cache the lowering
+  // MUST also set the action's `do_not_cache` on every lowered action. The
+  // bit-identical rerun knob flake adjudication uses.
+  bool skip_cache_lookup = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The change's context labels — repository, revision, and the
+  // proposing pull/merge request — set from the
+  // [CreateWorkflowRunRequest][chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest].
+  // Provenance for humans and integrations, never part of the verdict.
+  // Superseded by `context`, whose change fields always match it.
+  SourceContext source_context = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Server-derived authority for a dataplane primary workspace. Execution
+  // rechecks the producer's current source grant.
+  SourceAdmission source_admission = 38
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. True when the change itself edits the authored config
+  // surface: any changed path in the change's base...head diff lives under a
+  // `.chainguard/` directory. set from the
+  // [CreateWorkflowRunRequest][chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest]
+  // as recorded by the planner ("the config-delta mark"); on such runs the
+  // planner also evaluates the base document set's selection and blocks on
+  // narrowing — a change cannot deselect itself. False on runs planned without
+  // a base (a direct submission has no diff to classify). Carried into the
+  // signed verdict.
+  bool config_delta = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. True when the diff touches the evidence judging the change —
+  // a `checks:` body, environment content (packages, image, variables, arch,
+  // fips), a planner declaration or reference, or a `.lock` file. Evidence
+  // still resolves at head (a PR must be able to exercise the check it edits);
+  // this mark is what lets a judge or a human read the resulting green
+  // correctly: it was earned under self-modified evidence. Always false when
+  // `config_delta` is false. Carried into the signed verdict.
+  bool evidence_delta = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. On config-delta runs only: the base document set's selection
+  // baseline, one entry per check the base set includes in a presubmit run.
+  // The key is the check name; the value is "<n>:<sha256>" where n is the
+  // base instance count and the hash is SHA-256 over the newline-joined,
+  // sorted base instance names — enough for a verifier to recompute the
+  // baseline and check the narrowing decision without carrying every instance
+  // name. Empty when the base document set could not be parsed or planned (no
+  // green existed at base to narrow) and on non-config-delta runs. Carried
+  // into the signed verdict. Computed checks whose instance lists are unknown
+  // before execution are omitted; an absent entry is not an empty selection
+  // or proof of equivalent coverage.
+  map<string, string> base_selection = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The digest of the resolved authored configuration that
+  // governed this run — the document set at the change's revision, parsed and
+  // resolved, foreach unevaluated and refs as authored. Distinct from
+  // `workflow_digest` (the expanded plan that executes) and `input_digest`
+  // (the bytes under test): which *rules* applied. Carried into the signed
+  // verdict as
+  // [Verdict.config_digest][chainguard.platform.sandbox.v1alpha1.verdict.Verdict.config_digest].
+  chainguard.platform.sandbox.v1alpha1.digest.Digest config_digest = 19
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Lifecycle position. DONE means the run produced a verdict;
+  // whether jobs passed lives in `outcome`.
+  Phase phase = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The folded outcome across `jobs`, valid once `phase` is
+  // DONE: PASSED only if every job passed; ERRORED if the run could not be
+  // executed to a verdict. Always equals `verdict.outcome`.
+  chainguard.platform.sandbox.v1alpha1.verdict.Outcome outcome = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The status tree: one JobRun per job that has been resolved
+  // (a matrix job resolves to one JobRun per combination), each embedding its
+  // StepRuns. Discovered incrementally as fan-out and conditions resolve.
+  repeated JobRun jobs = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The folded per-job verdict. Where `outcome` above is just
+  // the rolled-up enum, the verdict is the full attestable result — per-job
+  // action digests, the environment digest, timings — that a gate verifies;
+  // its own outcome equals the `outcome` field above. Set once `phase` is
+  // DONE. May be present and unsigned for local runs; only hosted-pool runs
+  // populate `attestation`.
+  chainguard.platform.sandbox.v1alpha1.verdict.Verdict verdict = 9
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The verdict as a signed DSSE envelope (an in-toto statement
+  // with `verdict` as its predicate), signed by the hosted platform's
+  // identity. Empty for local or record-only runs.
+  bytes attestation = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Why the run ERRORED (never set for job failures — those are
+  // outcomes in the verdict). A run that could not execute to a verdict
+  // carries it alone. A run that folded a verdict carries it beside the
+  // verdict when a job was rejected or no check was judged, naming that job.
+  google.rpc.Status error = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. When the run was accepted, when it started, and when it
+  // reached a terminal phase.
+  google.protobuf.Timestamp create_time = 12
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp start_time = 13
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp end_time = 14
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. When cancellation was requested, set by
+  // [CancelWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelWorkflowRun].
+  // Monotonic: once set it is never cleared, and the reconciler executing the
+  // run must carry it forward rather than drop it. This is when the stop was
+  // asked for; `end_time` is when the run actually stopped, and the gap
+  // between them is the teardown. Set on a run in any non-terminal phase —
+  // cancellation is not a phase.
+  //
+  // Read `outcome == CANCELLED` to tell whether a run was cancelled, not this
+  // field. A run cancelled while its last slice was finishing carries both
+  // `cancel_time` and the outcome the run actually reached: the stop was
+  // requested, but the work completed and was judged before the reconciler
+  // observed the request, and the verdict it folded is the honest one. So
+  // `cancel_time` on a run whose outcome is not CANCELLED means the
+  // cancellation lost the race, not that a decided run was stopped.
+  google.protobuf.Timestamp cancel_time = 20
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The authored file that declared each check, keyed by check
+  // name (a JobRun's `template`), valued by its repository-relative path,
+  // e.g. `.chainguard/ci/boilerplate.yaml`. Echoed from the create request's
+  // `check_files`. Presentation only: forges group a job's report under its
+  // file. Never part of the verdict.
+  map<string, string> check_files = 21
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The weakenings this change makes to checks its base
+  // declares that the planner did not honor on this run: a change cannot
+  // weaken its own gate, so each applies after merge. Echoed from the create
+  // request's `deferred_weakenings`. Presentation only; never part of the
+  // verdict.
+  repeated DeferredWeakening deferred_weakenings = 22
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The change and why the run happened: its trigger class and
+  // the platform event it answers, set from the CreateWorkflowRunRequest's
+  // `context` and `source_context`. The event fields are a snapshot taken at
+  // creation, never re-derived or compared: workflow identity authorization
+  // compares only the change fields, so a pull request title or label edited
+  // after creation does not change what the run may authorize. Labelling,
+  // never evidence — not part of the verdict, `input_digest`, or
+  // `config_digest`. A check reads it only through `when.expr` conditions
+  // and context bindings in its `vars:`.
+  Context context = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The
+  // [Run][chainguard.platform.sandbox.v1alpha1.workflowrun.Run] this run
+  // belongs to, `instances/{instance}/runs/{run}`: the prefix of `name` for a
+  // run created by CreateRun. Empty for a run created by CreateWorkflowRun.
+  string run = 24 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+
+  // Output only. The workflow this run executes, by name: the stem of its
+  // authored file (`go` for `.chainguard/ci/go.yaml`). Set from the Run's
+  // workflow entry; empty for a run created by CreateWorkflowRun, which
+  // executes the whole document set as one workflow.
+  string workflow = 25 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The per-run caps the run was admitted with: its
+  // organization's sandbox_checks entitlement, stamped by
+  // WorkflowRuns.CreateWorkflowRun and immutable afterwards. The engine
+  // applies each as the minimum of it and the deployment's own ceiling.
+  // Unset (or an unset field) leaves the deployment's ceiling alone.
+  RunLimits limits = 26 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The workflow had no check to execute in its Run (each
+  // excluded by trigger class or not instantiated by its gates), so this
+  // run executes nothing: it is created DONE and NOT_INSTANTIATED, never
+  // enqueued, and carries no workflow or verdict; its jobs are its checks'
+  // not-instantiated markers. It exists so a Run's
+  // WorkflowRuns list every workflow of the document set. Set only by
+  // CreateRun.
+  bool skipped = 27 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The pull request head the run is a verdict on, when
+  // [SourceContext.revision][] is a merge of that pull request rather than
+  // the head itself; empty means the revision is the head. Set from
+  // CreateWorkflowRunRequest.github_head_revision, or the Run's. Workflow
+  // identity authorization binds the merge to the open pull request through
+  // it, so it lives here rather than in `source_context`, which a server
+  // predating it would echo, unknown fields and all, from any caller.
+  string github_head_revision = 28
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. For a late-merge run, the root tree of the sandbox's merge
+  // of `github_head_revision` onto [SourceContext.base_revision][], as full
+  // lowercase hex; empty for a run of a commit, such as a postsubmit's.
+  // Workflow identity authorization denies a pull request's run without it.
+  // [SourceContext.revision][] is then a merge commit GitHub does not have,
+  // which the git mirror builds from the two parents and checks against
+  // this tree, and `input_digest` names this tree. Set from
+  // CreateWorkflowRunRequest.github_merge_tree, or the Run's. It lives
+  // outside `source_context` for the reason `github_head_revision` does.
+  string github_merge_tree = 32
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Platform recordings outside job attempts, each owned by one producer.
+  repeated EventStream event_streams = 29
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Bookkeeping the run's reporter keeps beside it, written by
+  // the platform; empty until then. The service stores it verbatim and
+  // never interprets it. It is not part of the run's record: it is not
+  // attested, it stays writable after the run is DONE, and a Run's
+  // WorkflowRuns carry none (the Run carries its own).
+  bytes reporter_state = 30 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The trust ring admission decided for the run, set from
+  // CreateWorkflowRunRequest.trust or the Run's. Empty when admission could
+  // not decide it, or the run's creator was not the platform; an empty
+  // record grants no cache. It never decides a credential. It lives here
+  // rather than in `source_context` for the reason `github_head_revision`
+  // does, and a rerun does not copy it.
+  TrustRecord trust = 31 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. How the run's checks use `context`, recorded by the planner
+  // when it planned the run, set from CreateWorkflowRunRequest.context_use
+  // or the Run's. Unset for a run planned without it, which the GitHub
+  // reconciler compares by the whole of `context`.
+  ContextUse context_use = 33 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Which attempt of its workflow in its Run this run is: 1 for
+  // the WorkflowRun the Run was created with, and one more for each rerun
+  // (WorkflowRuns.RerunWorkflowRun), which always reruns the highest. That
+  // one is what its Run lists and folds its outcome from; ListWorkflowRuns
+  // under `instances/{instance}/runs/{run}/workflows/{workflow}` lists every
+  // attempt. A Run's WorkflowRun is
+  // also named by it,
+  // `instances/{instance}/runs/{run}/workflows/{workflow}/attempts/{attempt}`,
+  // which GetWorkflowRun and RerunWorkflowRun accept. 0 for a run outside a
+  // Run.
+  int32 attempt = 34 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The shape the engine chose for each `resources: auto` job,
+  // by job name, recorded before the job's first attempt dispatches. An
+  // engine restart or a replan reuses the recorded choice rather than read
+  // the sizing estimates again. The choice is never in a digest: a model
+  // refresh changes what a later run gets, not what this one is.
+  map<string, AutoChoice> auto_choices = 35
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The execution deadline, fixed together with start_time on
+  // the first QUEUED -> RUNNING transition. Retries retain this deadline,
+  // even when the deployment's run timeout changes. Runs started before
+  // this field was introduced retain start_time plus 50 minutes.
+  google.protobuf.Timestamp execution_deadline = 36
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The sandbox spec ring the planner resolved for the run, set
+  // from CreateWorkflowRunRequest.sandbox_spec or the Run's: whether the
+  // change's opener may change what its checks consume or reach (resources,
+  // egress, environment, inputs, timeout). Recorded only for a change that
+  // edits that sandbox spec or adopts Checks, and empty otherwise. Unlike
+  // `trust`, a rerun copies it, since the rerun executes the plan this ring
+  // shaped.
+  SandboxSpecRecord sandbox_spec = 37
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The commit the run's checks' capabilities were measured
+  // against: for a pull request, [SourceContext.base_revision][], which for
+  // a late merge is the merge's first parent. Empty for a run that is not for
+  // a pull request, and for one planned before capability decisions were
+  // recorded. Workflow identity authorization denies a credential when it is
+  // not the late merge base it verified.
+  string trusted_revision = 39 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The mode the run's capability decisions were planned under.
+  // Workflow identity authorization re-plans the run under the same mode.
+  chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+      capability_pinning = 40
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Every check whose capabilities at the head differ from the
+  // trusted revision's, sorted by check, with its increases and how each was
+  // granted. Like `sandbox_spec`, a rerun copies it.
+  repeated chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+      check_capabilities = 41
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The version of the rules that decided `check_capabilities`
+  // (1 is the first), 0 when none were recorded. Workflow identity
+  // authorization compares the decisions only with a re-plan by the same
+  // version.
+  int32 capability_classifier = 42 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// AutoChoice is the guest shape the engine chose for one `resources: auto`
+// job, and why.
+message AutoChoice {
+  // vCPUs.
+  int32 cpus = 1;
+  // Memory, in bytes.
+  int64 memory_bytes = 2;
+  // Scratch disk, in bytes.
+  int64 disk_bytes = 3;
+  // The guest's /tmp, in bytes; 0 keeps the guest's default quarter of
+  // memory.
+  int64 tmp_bytes = 4;
+  // The sizing estimates' model version the choice read (Unix seconds of
+  // the learning run); 0 when it read none.
+  int64 model_version = 5;
+  // The job's authored knob.
+  chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob knob = 6;
+  // One line for people: the shape and what decided it, e.g.
+  // "8 vCPU / 16Gi (balanced; memory floor 11.2 GiB, sizes seen 8; model
+  // 2026-10-18)".
+  string explanation = 7;
+  // Set when the job ran out of memory or disk, or timed out, on this
+  // shape and the engine moved it to the organization's largest permitted
+  // guest for its one size-up retry (ATTEMPT_REASON_RESOURCE_RETRY): the
+  // shape that failed. It is recorded with the decision, so every later
+  // attempt in the run, after an engine restart too, runs on the largest
+  // guest and none is sized up again.
+  AttemptResources size_up_from = 8;
+}
+
+// TrustRecord is the trust ring admission decided for a run, from the
+// repository's default-branch trust policy.
+message TrustRecord {
+  // The ring: 0, 1 or 2.
+  int32 ring = 1;
+
+  // The ring-1 subrings the run's opener meets, sorted. Empty outside ring 1.
+  repeated string subrings = 2;
+
+  // The default-branch commit the trust policy was read at.
+  string policy_revision = 3;
+}
+
+// SandboxSpecRecord is the sandbox spec ring a pull request's plan resolved:
+// whether its opener may change what its checks consume or reach.
+message SandboxSpecRecord {
+  // The ring: 0, 1 or 2.
+  int32 ring = 1;
+
+  // The default-branch commit the trust policy was read at. Empty under the
+  // default policy.
+  string policy_revision = 2;
+
+  // Whether the default branch declares no trust section, so the ring was
+  // decided under the default policy: members of the repository owner's
+  // GitHub organization (or the owner account) reach ring 1.
+  bool default_policy = 3;
+}
+
+// Run is one trigger of a change's document set: a pull request head, a push,
+// or a re-run of either. It groups one WorkflowRun per workflow file and
+// carries what is decided over the document set as a whole rather than per
+// file: the config identity and the selection-narrowing marks, decided once
+// at plan time and copied onto every child so each child's verdict still
+// pins them.
+//
+// A Run's set of children is fixed when it is created: one WorkflowRun per
+// workflow, a `skipped` one for each workflow with no check to execute. They
+// are paged with ListWorkflowRuns under the Run. Its phase and outcome are
+// folded from them on read; the Run stores no status of its own beyond
+// `cancel_time`. A Run carries no verdict yet: each child's signed verdict
+// stands alone until a Run-level roll-up is defined.
+message Run {
+  option (google.api.resource) = {
+    type: "sandbox.chainguard.dev/Run"
+    pattern: "instances/{instance}/runs/{run}"
+    singular: "run"
+    plural: "runs"
+  };
+
+  // Output only. The resource name, `instances/{instance}/runs/{run}`. The
+  // server generates the id unless CreateRunRequest.run_id supplies one.
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The change's context labels, set from the request and
+  // copied onto every child. Superseded by `context`.
+  SourceContext source_context = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The digest of the root input tree every child executes.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The digest of the resolved authored document set as a
+  // whole: every workflow file at the change's revision. Each child's own
+  // `config_digest` names its file's part.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest config_digest = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Whether the children bypass cache reads.
+  bool skip_cache_lookup = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The planner's marks over the document set (see
+  // WorkflowRun's `config_delta`, `evidence_delta`, and `base_selection`),
+  // copied onto every child.
+  bool config_delta = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+  bool evidence_delta = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  map<string, string> base_selection = 8
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Field 9 held the children's statuses inline; they are paged with
+  // ListWorkflowRuns under the Run instead.
+  reserved 9;
+  reserved "workflow_runs";
+
+  // Output only. DONE once every child is DONE, and at creation for a Run
+  // whose every workflow is skipped.
+  Phase phase = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The children's outcomes folded, valid once `phase` is DONE:
+  // ERRORED if any child errored, else FAILED if any failed, else
+  // DEPENDENCY_FAILED if any was, else CANCELLED if any was cancelled, else
+  // PASSED (a NOT_INSTANTIATED child counts as passed). Unsigned.
+  chainguard.platform.sandbox.v1alpha1.verdict.Outcome outcome = 11
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. When the Run was created, when its last child reached a
+  // terminal phase, and when its cancellation was requested (by
+  // supersession or CancelRun). `cancel_time` is monotonic, as on WorkflowRun.
+  google.protobuf.Timestamp create_time = 12
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp end_time = 13
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+  google.protobuf.Timestamp cancel_time = 14
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The weakenings of base checks the planner deferred until
+  // after merge, across the document set.
+  repeated DeferredWeakening deferred_weakenings = 15
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Why the Run happened, as WorkflowRun.context, set from the
+  // request and copied onto every child.
+  Context context = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. As WorkflowRun.github_head_revision, set from
+  // CreateRunRequest.github_head_revision and stamped on every WorkflowRun
+  // the Run creates.
+  string github_head_revision = 17
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. As WorkflowRun.github_merge_tree, set from
+  // CreateRunRequest.github_merge_tree and stamped on every WorkflowRun the
+  // Run creates.
+  string github_merge_tree = 22 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Shared platform recordings, including observations before creation.
+  repeated EventStream event_streams = 18
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. As WorkflowRun.reporter_state, for the Run's reporter.
+  bytes reporter_state = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The Run this one reruns (WorkflowRuns.RerunRun),
+  // `instances/{instance}/runs/{run}`. Empty for a Run that is no rerun.
+  string rerun_of = 20 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+
+  // Output only. As WorkflowRun.trust, set from CreateRunRequest.trust and
+  // stamped on every WorkflowRun the Run creates.
+  TrustRecord trust = 21 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. As WorkflowRun.context_use, set from
+  // CreateRunRequest.context_use and stamped on every WorkflowRun the Run
+  // creates.
+  ContextUse context_use = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. As WorkflowRun.sandbox_spec, set from
+  // CreateRunRequest.sandbox_spec and stamped on every WorkflowRun the Run
+  // creates.
+  SandboxSpecRecord sandbox_spec = 24
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. As WorkflowRun's `trusted_revision`, `capability_pinning`,
+  // `check_capabilities` and `capability_classifier`, set from
+  // CreateRunRequest and stamped on every WorkflowRun the Run creates.
+  string trusted_revision = 25 [(google.api.field_behavior) = OUTPUT_ONLY];
+  chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+      capability_pinning = 26
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+  repeated chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+      check_capabilities = 27
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+  int32 capability_classifier = 28 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// DeferredWeakening is one weakening of a base check that applies only after
+// the change merges.
+message DeferredWeakening {
+  // The authored check the change weakens.
+  string check = 1;
+
+  // The authored key the weakening changes: `policy` (a blocking check
+  // made non-blocking; `advisory` on older records) or `when` (an automatic
+  // check made `when: {requested: true}`).
+  string key = 2;
+}
+
+// RunLimits caps what one workflow run may use. An unset field is no
+// per-run cap beyond the deployment's own ceiling.
+message RunLimits {
+  // The most guest VMs the run may hold at once.
+  optional int32 max_vms = 1;
+  // The most guest vCPUs the run's concurrent VMs may add up to.
+  optional int32 max_vcpus = 2;
+  // Guest limit captured at create from the organization's entitlement or
+  // deployment fallback. An unset limit leaves CPU/memory uncapped; the
+  // default disk ceiling still applies.
+  ResourceShapeLimit max_resource_class = 3;
+}
+
+// ResourceShapeLimit bounds the size of one guest.
+message ResourceShapeLimit {
+  // The most vCPUs one guest may request.
+  int32 cpus = 1;
+  // The most memory one guest may request, in MiB.
+  int64 memory_mib = 2;
+  // The most guest scratch disk in MiB. Unset uses the platform default
+  // of 100Gi; an explicit limit may raise or lower it. Zero allows none.
+  optional int64 disk_mib = 3;
+}
+
+// JobRun is the status of one node in the executed DAG. A plain job produces
+// one JobRun; foreach produces one per selected instance and a fold node.
+// Planners also have JobRuns.
+message JobRun {
+  // The resolved node name, unique within the run. Includes planner nodes,
+  // expanded foreach instances, and their fold nodes.
+  string name = 1;
+
+  // Lifecycle position.
+  Phase phase = 2;
+
+  // How the job ended, valid once `phase` is DONE.
+  chainguard.platform.sandbox.v1alpha1.verdict.Outcome outcome = 3;
+
+  // The exit code of the step that failed the job; meaningful only when
+  // `outcome` is FAILED. Zero means the failure carried no code.
+  int32 exit_code = 4;
+
+  // The digest of the action this job compiled to — its content identity and
+  // cache key. Set once resolved.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest action_digest = 5;
+
+  // The step statuses, in workflow order.
+  repeated StepRun steps = 6;
+
+  // Queue/execution timings for this job.
+  google.protobuf.Timestamp queued = 7;
+  google.protobuf.Timestamp started = 8;
+  google.protobuf.Timestamp completed = 9;
+
+  // The resource name of the job's live log stream on the deployment's log
+  // service, carrying the job's combined step output: readable while the
+  // job executes and after it completes, for the service's retention
+  // window. Empty when the deployment streams no logs or the job has not
+  // started, and it may change between reads — a retried job attempt
+  // streams to a fresh name.
+  string log = 10;
+
+  // The content digest (`sha256:<hex>`) of the current attempt's sealed
+  // combined stdout/stderr log. Where the attempt's log_store is WORKFLOWS it
+  // is the engine's copy: every step's output in order, each introduced by a
+  // `# step: <name>` line and cut at the executor's per-step cap. Where it is
+  // LOGGIE it is the log service's canonical copy of the attempt's stream,
+  // byte for byte its live log, with no separator lines or cap of the
+  // engine's. Fetched with
+  // [GetJobLog][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog],
+  // which resolves it within this run's instance. Set once the job is DONE and
+  // its log is sealed and stored; empty otherwise, including for a DONE job
+  // whose LOGGIE attempt is undecided because its digest never arrived.
+  string log_digest = 11;
+
+  // The egress the job's guest attempted, as recorded by the microVM host's
+  // flight recorder beside enforcement: every DNS query and outbound TCP
+  // connection, deduplicated by destination, with the verdict each received.
+  // Observational only — the declared policy was enforced exactly as
+  // declared — and unsigned. Set once the job is DONE, when the executor
+  // exposes a record; a job whose VM was suspended and resumed carries only
+  // the final slice's record.
+  EgressReport egress = 12;
+
+  // A drafted allowlist for the job's `egress` list, derived from `egress`
+  // with the microVM host's starter-policy rules: every hostname the guest
+  // resolved and was allowed to connect to, in the same string grammar the
+  // workflow's Job.egress accepts, so a migrator can copy it verbatim into
+  // the job and re-run enforcing. Direct-IP dials the guest never resolved
+  // are deliberately omitted (they pin addresses that rotate), and a
+  // truncated `egress` understates the guest's traffic, so this is a draft
+  // for review, never a policy to adopt unread.
+  repeated string suggested_egress = 13;
+
+  // Why this job ERRORED: the executor's reason for a job that could not run
+  // to a result — an input it may not fetch, a revision the remote does not
+  // have, a substrate failure it could not retry past. Never set for a job
+  // that FAILED, which is the check's own answer and needs no explaining
+  // beyond `exit_code` and the log, and never set for a job that passed.
+  //
+  // It is the per-job counterpart of
+  // [WorkflowRun.error][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.error],
+  // which answers the same question for a run that never reached a verdict at
+  // all. Without it an errored job is a bare outcome: the reason exists in the
+  // executor and has nowhere to be read.
+  //
+  // A job still unfinished when the run itself ends without a verdict (the
+  // run deadline, or another failure that decides the whole run) carries
+  // the run's code, such as DEADLINE_EXCEEDED, and a message naming the
+  // run's reason: the job did not fail, the run ended under it.
+  //
+  // Status, not text, so triage can branch on the code (PERMISSION_DENIED
+  // for a refused source, NOT_FOUND for an absent revision) rather than
+  // matching a message. Observability, not evidence: the signed verdict
+  // records the outcome and its failure class, never this.
+  google.rpc.Status error = 14;
+
+  // Dependencies in the executed DAG, as JobRun names within this run.
+  // Includes edges added by planning and foreach expansion.
+  repeated string needs = 15;
+
+  // How many attempts the scheduler has registered for this job, including
+  // one waiting to start its VM. Restored on reconciler retry so attempt
+  // numbering, and the usage ledger rows keyed by it, continue across
+  // process restarts instead of colliding with attempt 1.
+  int32 attempts = 16;
+
+  // The usage allocation registered for the job's current attempt, set when
+  // the deployment meters guest capacity. Restored on reconciler retry so an
+  // interrupted attempt's allocation is settled before the next attempt
+  // registers, rather than orphaned open.
+  string allocation_id = 17;
+
+  // Formerly the usage ownership generation.
+  reserved 21;
+  reserved "ownership_generation";
+
+  // The job's current attempt: the latest one the platform registered, which
+  // `phase`, `outcome`, `steps`, `log`, and `log_digest` above describe. Its
+  // own `steps` is left empty here because it would repeat this JobRun's.
+  // Earlier attempts are paged with
+  // [ListJobAttempts][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListJobAttempts].
+  // Unset while the job has not been attempted (queued behind its needs,
+  // skipped, or a plan-time marker) and on runs recorded before attempts were.
+  JobAttempt current_attempt = 18;
+
+  // The authored job template this node was expanded from: `go-test` for
+  // the fan-out instance `go-test/shard-26`, and `name` itself for a job that
+  // is its own template. It is the job component of the logical identity
+  // (`JobRef`) that history and trends key on; the expanded instance in
+  // `name` is an attribute, never identity, because planners move work
+  // between shards from one run to the next.
+  string template = 19;
+
+  // Output only. A label for presentation, not an identifier. Planners use
+  // `plans.<local name>`; ambiguous labels include the declaring workflow
+  // path. Clients must continue using `name` for dependencies and lookups.
+  // Empty when the label is the same as `name`, and on older records.
+  string display_name = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Legacy policy encoding, read only when policy is unspecified.
+  // Writers use policy.
+  bool advisory = 22;
+
+  // Why a NOT_INSTANTIATED job selected nothing: the plan-time reason its
+  // synthesized marker records, e.g. `not requested` for an unrequested `when:
+  // {requested: true}` check, or the `when.changed` miss. Empty for every
+  // other outcome.
+  string not_instantiated_reason = 23;
+
+  // How many of `attempts` were deferred before they decided anything:
+  // stopped by GitHub's rate limit, waiting for the git mirror to publish a
+  // late merge's workspace, or refused by a region's quota. They do not
+  // count against the job's retry bound. Restored on reconciler retry,
+  // with `not_before`, so a restart neither spends the bound on them nor
+  // redispatches before the deferral ends.
+  int32 rate_limited_attempts = 24;
+
+  // When a job GitHub's rate limit stopped may next be dispatched; unset
+  // when no rate limit holds it.
+  google.protobuf.Timestamp not_before = 25;
+
+  // When the first of the job's quota refusals in a row arrived; the job
+  // errors once they span the engine's bound. Restored on reconciler retry
+  // so a restart does not restart that bound. Unset until a quota refuses
+  // the job, and again once one of its guests starts.
+  google.protobuf.Timestamp quota_refused_since = 26;
+
+  // The resolved check policy. The outcome always records the real result.
+  chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy policy = 27;
+}
+
+// EgressReport mirrors the microVM host's egress flight record
+// (chainguard.dev/microvm/netstack.EgressReport) for one job's guest: the
+// destinations it tried to reach and what the enforcing policy did with each.
+// Query names and attributed hostnames are guest-chosen strings — escape them
+// before rendering.
+message EgressReport {
+  // One entry per distinct (query name, verdict) pair, sorted by name then
+  // verdict.
+  repeated DNSObservation dns = 1;
+
+  // One entry per distinct (destination IP, port, verdict) triple, sorted by
+  // IP, port, then verdict.
+  repeated TCPObservation tcp = 2;
+
+  // True when the recorder dropped at least one observation or hostname
+  // attribution at a cap: the report understates the guest's egress and a
+  // policy drafted from it may be incomplete.
+  bool truncated = 3;
+
+  // Requests prepared for forwarding, aggregated by origin and the source
+  // or type of credential attached.
+  repeated HTTPRequestObservation http = 4;
+
+  // One entry per mutating GitHub request the proxy restored the job's
+  // GitHub token for, in the order the responses arrived.
+  repeated GitHubWriteObservation github_writes = 5;
+}
+
+// DNSObservation is one distinct DNS query name and the verdict its lookups
+// received.
+message DNSObservation {
+  // The fully-qualified query name, lowercased, trailing dot stripped.
+  string qname = 1;
+
+  // How many queries for `qname` received `verdict`.
+  uint64 count = 2;
+
+  // The policy outcome: "allow", "deny", or "destroy".
+  string verdict = 3;
+}
+
+// TCPObservation is one distinct outbound TCP destination and the verdict
+// its connections received.
+message TCPObservation {
+  // The dotted-decimal IPv4 destination address.
+  string ip = 1;
+
+  // The TCP destination port.
+  uint32 port = 2;
+
+  // The DNS names the guest resolved this IP under before connecting
+  // (sorted); empty for direct-IP dials the guest never resolved.
+  repeated string hostnames = 3;
+
+  // How many connections to ip:port received `verdict`.
+  uint64 count = 4;
+
+  // The policy outcome: "allow", "deny", or "destroy".
+  string verdict = 5;
+}
+
+// StepRun is the status of one
+// [Step][chainguard.platform.sandbox.v1alpha1.workflow.Step] within a JobRun.
+// Steps are status and observability only: they carry no content-addressed
+// identity (inside a job the steps share a mutable workspace, so only the job
+// boundary is hashed) and never appear in the signed verdict.
+message StepRun {
+  // The step's name (or a positional label when the step is unnamed).
+  string name = 1;
+
+  // Lifecycle position.
+  Phase phase = 2;
+
+  // How the step ended, valid once `phase` is DONE. A step is
+  // DEPENDENCY_FAILED when an earlier step in the job failed.
+  chainguard.platform.sandbox.v1alpha1.verdict.Outcome outcome = 3;
+
+  // The step command's exit code; meaningful only when `outcome` is
+  // PASSED or FAILED. Zero when the failure carried no code (e.g. the guest
+  // was destroyed by network policy mid-command).
+  int32 exit_code = 4;
+
+  google.protobuf.Timestamp started = 5;
+  google.protobuf.Timestamp completed = 6;
+
+  // The authored step id (`Step.id` in the workflow); empty for an unnamed
+  // step.
+  string id = 7;
+
+  // The step's command as the executor ran it, and the working directory it
+  // ran in (empty: the guest's default).
+  repeated string argv = 8;
+  string working_directory = 9;
+
+  // The step's CPU time and peak memory: its cgroup leaf's `cpu.stat` usage
+  // and `memory.peak`, covering the step's whole process tree and nothing
+  // finer. Every step runs in its own leaf, limits or not.
+  //
+  // Both are guest-attested (guestd provenance): the guest's report,
+  // reliable against a misbehaving workload and not against a subverted
+  // guest. They describe the step and never decide it; no verdict or gate
+  // reads them. Each is absent, never zero, when the guest did not report
+  // it: on a transport that relays the exit status alone (the k8s pod
+  // bridge, until it relays the nested guest's response), on a guest with
+  // no cgroup accounting, for `memory_peak_bytes` on a kernel without
+  // `memory.peak`, and for a step that never ran.
+  google.protobuf.Duration cpu = 10;
+  optional int64 memory_peak_bytes = 11;
+
+  // The command the step's exec tree names as the likely cause of its
+  // failure: the deepest process that, level by level, was the last to exit
+  // before its parent and exited non-zero (the run trace design's rule). Set
+  // only for a failed step (FAILED, not TIMED_OUT: a timed-out step's report,
+  // tree included, is lost with its host-side deadline), when the executor
+  // records exec trees and the tree is complete enough to name one. It names
+  // the program alone, never its arguments (see InferredCommand).
+  //
+  // INFERRED, and guest-attested (guestd provenance): a non-zero exit below a
+  // step is not proof of causation, since shells and build tools absorb
+  // failures. Every rendering must label it inferred. It never decides the
+  // step's outcome, which is `outcome` and `exit_code`.
+  InferredCommand inferred_failing_command = 12;
+
+  // The step's zero-based position within its job. With `id` it forms the
+  // step component of the logical identity (`StepRef`): the authored `id`
+  // when the step has one, else this position.
+  int32 position = 13;
+
+  // True when the step has no authored `id`, so its `StepRef` falls back to
+  // `position`. A position shifts whenever a step is added above it, so
+  // history keyed on it is best-effort, and readers must flag it unstable.
+  bool ref_unstable = 14;
+
+  // Where the step's exec tree is: the whole tree, passed or failed, as one
+  // stored document that
+  // [GetExecTree][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetExecTree]
+  // reads. Unset when the executor does not record exec trees, the step
+  // reported none (it did not run, or it timed out), or its document's write
+  // has not finished yet; a step that has finished may gain it shortly after.
+  // Guest-attested observability: it never decides the step.
+  StepExecTree exec_tree = 15;
+
+  // Which bytes of the attempt's log say why the step failed. Set by the
+  // executor when a FAILED step, or a step killed at the task's timeout,
+  // ends and it knows where the step's bytes landed in the log. Unset for
+  // every other step, including one that errored on the platform
+  // (JobRun.error says why). It names log ranges and quotes nothing: read
+  // them with GetJobLog. Guest-attested (the exec tree and the test events
+  // are the guest's account) and INFERRED (the choice is a rule, not a
+  // fact). It never decides the step.
+  StepFailure failure = 16;
+
+  // Output only. The step's memory working set: the most anon + shmem +
+  // kernel memory its cgroup leaf held at any sample, which leaves out the
+  // page cache that `memory_peak_bytes` counts. `guest_working_set_peak_bytes`
+  // is the same figure for the whole guest while the step ran, so it covers
+  // services, guestd and the kernel as well. Both are sampled, so a spike
+  // shorter than the sampling interval can be missed.
+  //
+  // Guest-attested, with the caveats of `cpu`: they describe the step, never
+  // decide it, and each is absent, never zero, when the guest did not report
+  // it.
+  optional int64 working_set_peak_bytes = 17 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+  optional int64 guest_working_set_peak_bytes = 18 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Output only. Whether the kernel OOM-killed a process in the step's leaf
+  // or anywhere else in the guest while the step ran. Guest-attested; false
+  // when the guest did not report it.
+  bool oom_killed = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Whether the guest classed the step's failure as running out
+  // of scratch or `/tmp` space. Guest-attested and inferred from free space
+  // and kernel messages, not from the failing process's errno; false when
+  // the guest did not report it.
+  bool out_of_disk = 20 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The most bytes used on the guest's scratch filesystem and
+  // on `/tmp` at any sample while the step ran. Guest-attested, with the
+  // caveats of `cpu`; absent when the guest did not report them.
+  optional int64 scratch_peak_bytes = 21 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+  optional int64 tmp_peak_bytes = 22 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Output only. The CPU time the whole guest spent while the step ran,
+  // from `/proc/stat`, so it covers services, guestd and the kernel as well
+  // as the step's leaf (`cpu`). Counted in 10ms ticks. Guest-attested, with
+  // the caveats of `cpu`; absent when the guest did not report it.
+  google.protobuf.Duration guest_cpu = 23 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Output only. How long at least one task in the guest was stalled on
+  // memory while the step ran (`/proc/pressure/memory`'s "some" time:
+  // reclaim, refaults, swap-in), and how many evicted file pages were read
+  // back (`/proc/vmstat`'s `workingset_refault_file`), the sign of a page
+  // cache too small for the working set. Both cover the whole guest, like
+  // `guest_cpu`. Guest-attested, with the caveats of `cpu`; absent when the
+  // guest did not report them, as on a kernel without PSI.
+  google.protobuf.Duration guest_memory_stall = 24 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+  optional int64 guest_refault_file_pages = 25 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // Output only. Whether the step was killed in flight because its task's
+  // timeout expired; its `outcome` is then ERRORED, so this tells a timeout
+  // from a platform error. Its wall time stops at the kill, and its
+  // guest-attested figures are absent: the guest's report is lost with the
+  // host-side deadline. It describes the step and never decides it.
+  bool timed_out = 26 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// StepExecTree records a step's stored exec-tree document, or that it could
+// not be stored.
+message StepExecTree {
+  // The document's content address, `sha256:<hex>`, within the run's
+  // instance. Empty when `unavailable`.
+  string digest = 1;
+
+  // True when the step reported a tree but its document could not be
+  // stored, so there is none to read. The step's outcome is unaffected.
+  bool unavailable = 2;
+}
+
+// A half-open byte range [offset, end) of an attempt's log, in
+// [GetJobLog][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog]
+// coordinates for that attempt.
+message LogRange {
+  int64 offset = 1;
+  int64 end = 2;
+}
+
+// StepFailure is where a failed step's reason is in its log
+// (`StepRun.failure`).
+message StepFailure {
+  // Platform text saying why the items are not the failing Go tests or the
+  // processes the exec tree says exited non-zero, or what the tree or the
+  // log lacked; empty when they are and nothing was lacking. It quotes the
+  // guest agent's reasons for an inexact stream and for an incomplete tree,
+  // which are guest-attested.
+  string reason = 1;
+
+  // One of: the failing Go tests, in the order they failed (at most 8);
+  // the processes the exec tree says failed and wrote output, in the order
+  // their output ends (at most 4); or one item for the end of the step's
+  // own output. The last item is the one to show when only one fits.
+  repeated FailureItem items = 2;
+
+  // Tests or processes that qualified but were left out past the cap.
+  int32 omitted = 3;
+}
+
+// One process, one failing Go test, or the step's output, with the log
+// ranges of the end of its own output.
+message FailureItem {
+  // The process, from the step's exec tree. Unset for a test item and for
+  // the step's output. Guest-attested; `program` is tenant-controlled.
+  InferredCommand process = 1;
+
+  // For a failing Go test or failed package: the log range of its `fail`
+  // event line, one `go test -json` object naming the package and test.
+  // Its segments are then event lines, and their `Output` fields are the
+  // test's output. Unset otherwise.
+  LogRange go_test_event = 2;
+
+  // The end of the item's own output, in log order: at most 32 ranges and
+  // 16 KiB, except that a test item keeps its last output line whole (a cut
+  // event would not decode), so one line of up to 64 KiB can exceed it.
+  repeated LogRange segments = 3;
+
+  // Bytes of the item's own output before the first segment.
+  int64 earlier_bytes = 4;
+}
+
+// JobAttempt is one attempt at producing a job's result: a registration that
+// booted a guest and ran the job's steps, one that failed to get that far, or
+// an action cache hit that did not execute at all. A job's attempts are
+// numbered from 1, and the last is its
+// [JobRun.current_attempt][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.current_attempt].
+//
+// The signed verdict carries the decided job, not its attempt history.
+// Published outputs are bound to the successful attempt that produced them.
+message JobAttempt {
+  // The run this attempt belongs to, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`.
+  string workflow_run = 1 [(google.api.resource_reference) = {
+    type: "sandbox.chainguard.dev/WorkflowRun"
+  }];
+
+  // The job's name within the run
+  // ([JobRun.name][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.name]).
+  string job = 2;
+
+  // The attempt's number within the job, from 1. The run, job, and number
+  // together identify an attempt.
+  int32 number = 3;
+
+  // Why this attempt was made.
+  AttemptReason reason = 4;
+
+  // The trust class of the context the attempt ran in, fixed when the
+  // attempt is registered and never changed after: a `session` or `local`
+  // attempt is never promoted to `hosted`.
+  TrustClass trust_class = 5;
+
+  // Lifecycle position of this attempt.
+  Phase phase = 6;
+
+  // How the attempt ended, valid once `phase` is DONE. An attempt the
+  // platform retried past ended ERRORED; the job's outcome is its last
+  // attempt's.
+  chainguard.platform.sandbox.v1alpha1.verdict.Outcome outcome = 7;
+
+  // The exit code of the step that failed the attempt; meaningful only when
+  // `outcome` is FAILED. Zero means the failure carried no code.
+  int32 exit_code = 8;
+
+  // Why the attempt ERRORED: the executor's reason, the per-attempt
+  // counterpart of
+  // [JobRun.error][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.error].
+  google.rpc.Status error = 9;
+
+  // True when the action cache answered this attempt: it did not execute,
+  // so no metric may count it as a sample of the job's behavior.
+  bool cached = 10;
+
+  // The run whose result the action cache served, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`; set only when
+  // `cached`. Always a run in this attempt's own instance (the instance of
+  // `workflow_run`). A producer never records a source run from another
+  // instance; it leaves this unset instead (the attempt is still `cached`),
+  // so a reader in one tenant is never handed another tenant's run name.
+  string cache_source_run = 11 [(google.api.resource_reference) = {
+    type: "sandbox.chainguard.dev/WorkflowRun"
+  }];
+
+  // The digest of the action the attempt executed: the job's full inputs,
+  // and its cache key. Two attempts with equal action digests had identical
+  // inputs. Unset when the executor computes none.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest action_digest = 12;
+
+  // The digest of the environment the attempt executed in. Unset when the
+  // executor computes none.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest environment_digest = 13;
+
+  // When the attempt was registered, when it started (its worker began
+  // provisioning a guest), and when it finished, teardown included.
+  google.protobuf.Timestamp create_time = 14;
+  google.protobuf.Timestamp start_time = 15;
+  google.protobuf.Timestamp end_time = 16;
+
+  // Where the attempt's wall time went, phase by phase.
+  AttemptTimings timings = 17;
+
+  // The attempt's output streams: the `log` byte stream and, where the
+  // deployment records one, the `events` stream. At most one entry per kind.
+  repeated AttemptStream streams = 18;
+
+  // The digest (`sha256:<hex>`) of the attempt's sealed span index over its
+  // log. Empty on deployments that build no index. A decided record is never
+  // amended (see `decide_time`), so this is set only when the index is sealed
+  // before the attempt is decided.
+  string index_digest = 19;
+
+  // Which store holds the attempt's sealed log, so a reader routes to the
+  // right one.
+  LogStore log_store = 20;
+
+  // When the attempt was decided: the first moment it is DONE with all of
+  // its streams terminal (SEALED or ABANDONED) and their digests on this
+  // record. A stream abandoned because its bytes were lost (`tail_lost`) has
+  // no digest to wait for, so a lost log is decided, never left pending. It
+  // is set exactly once, and is the moment the `attempt.decided` lifecycle
+  // event reports. Unset while any of those is outstanding.
+  //
+  // A decided record is frozen: nothing is written into it afterwards.
+  // Anything derived from the attempt later (a span index, analyzer
+  // findings) is recorded alongside it, never back-filled here.
+  google.protobuf.Timestamp decide_time = 21;
+
+  // The step statuses for this attempt, in workflow order. Empty in
+  // [JobRun.current_attempt][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.current_attempt],
+  // whose steps are the JobRun's own.
+  repeated StepRun steps = 22;
+
+  // Held the CI identity trust gate's decision; never reuse.
+  reserved 23;
+  reserved "identity_trust";
+
+  // Named immutable directory trees from this successful attempt. Empty on
+  // failed or incomplete attempts. Recorded with the job's success only after
+  // every tree has been published; never a reference to worker-local storage.
+  map<string, OutputTree> outputs = 24;
+
+  // Resolved input trees keyed by absolute guest mount path. Recorded before
+  // dispatch, even when storage serves the bytes from a cache. These record
+  // the references selected for the attempt, not which files its commands
+  // opened.
+  map<string, TreeInput> inputs = 25;
+
+  // Output only. Where the engine placed this attempt's guest, fixed when
+  // the attempt registers: a placement target named by the plane's region
+  // registry (like `us-central1-eks`), not a cloud region. Empty means the
+  // default cluster, or that no guest was placed (a cache hit). A run's
+  // attempts may be placed in different regions.
+  string region = 26 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Whether this attempt's guest started from a pre-warmed
+  // pool blank rather than a freshly created pod. False when the backend
+  // does not report it, or the attempt never started a guest.
+  bool warm_start = 27 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The guest shape the attempt was given, as its job's
+  // resource class lowered to it, fixed when the attempt registers. Unset
+  // when the attempt placed no guest, or its shape did not resolve to
+  // concrete ceilings.
+  AttemptResources resources = 28 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The resource class the attempt's shape came from: the
+  // job's authored class name, `default` for a repository's own default
+  // class, or `platform-default`. Empty only when the attempt placed no
+  // guest.
+  string resource_class = 29 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The architecture the attempt's guest ran on (`amd64`,
+  // `arm64`). Empty when the engine does not know it.
+  string landed_arch = 30 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The attempt's peak figures: the most of each step's
+  // `guest_working_set_peak_bytes`, `scratch_peak_bytes` and
+  // `tmp_peak_bytes`, and whether any step was `oom_killed` or
+  // `out_of_disk`. Guest-attested, with the steps' caveats: they describe the
+  // attempt and never decide it. Each peak is absent when no step reported
+  // it.
+  optional int64 working_set_peak_bytes = 31 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+  optional int64 scratch_peak_bytes = 32 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+  optional int64 tmp_peak_bytes = 33 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+  bool oom_killed = 34 [(google.api.field_behavior) = OUTPUT_ONLY];
+  bool out_of_disk = 35 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Whether the attempt ended at its task's timeout, killed in
+  // a step (that step's `timed_out`) or stopped between steps; its `outcome`
+  // is then ERRORED. Its peaks bound the work from below. It describes the
+  // attempt and never decides it.
+  bool timed_out = 36 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. How auto sizing decided the attempt's shape; unset unless
+  // `resource_class` is `auto`.
+  AttemptAuto auto = 37 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The trust-scoped caches the attempt was decided to mount,
+  // in path order: what each read and what became of its writes when the
+  // attempt's result was reported. Promotion runs after the result, and a
+  // decided record is frozen, so whether a queued promotion landed, and how
+  // long it took, is recorded by the platform beside the attempt instead.
+  // Empty when the job mounted none;
+  // `cache_reason` then says why, if the job named any.
+  repeated AttemptCache caches = 38 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Why a job that names caches in its environment mounted
+  // none (no trust record, a ring in no pool, a skip_cache_lookup rerun, a
+  // kill switch). Empty when the job named no cache or mounted one.
+  string cache_reason = 39 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// AttemptCache is one trust-scoped cache an attempt was decided to mount, as
+// the controller pinned it. It describes the attempt and never decides it.
+message AttemptCache {
+  // The guest directory the cache was mounted at, and its type (gobuild,
+  // gomod, python, java).
+  string path = 1;
+  string type = 2;
+
+  // The trust policy's pool, the author's `key:` for it (empty for the
+  // run's default pool of the type), the pool key the attempt read and,
+  // when `write` is set, could promote into, and the key of the seed pool
+  // read beneath it (empty for none).
+  string pool = 3;
+  string key = 4;
+  string pool_key = 5;
+  string seed_pool_key = 6;
+
+  // The backend mounted the cache; a backend that serves no cache views
+  // mounts none, and the guest then saw an ordinary directory.
+  bool mounted = 7;
+
+  // The attempt was allowed to promote its writes into the pool.
+  bool write = 8;
+
+  // Which generation the attempt was pinned to read: a hit at mount
+  // granularity, unless COLD. Which entries the attempt used is not known
+  // until its writes are harvested, after the result. Unspecified when the
+  // cache could not be pinned; `reason` then says why.
+  CacheRead read = 9;
+
+  // The size of the generation `read` names, and when it was written, so
+  // its age at the attempt's start. Absent for COLD, and the write time for
+  // a pool head that predates recording it.
+  optional int64 read_bytes = 10;
+  optional int64 read_entries = 11;
+  google.protobuf.Timestamp read_written = 12;
+
+  // The commit a snapshot pool's generation was built from. Empty for a
+  // union pool, or when the attempt read no snapshot.
+  string snapshot_commit = 13;
+
+  // The bytes the attempt fetched from the store for this cache, and the
+  // time its reads waited on those fetches. Absent until the backend
+  // reports them.
+  optional int64 fetched_bytes = 14;
+  google.protobuf.Duration fetch_wait = 15;
+
+  // What became of the attempt's writes when its result was reported.
+  CachePromotion promotion = 16;
+
+  // Why the cache was not mounted, why its writes were not queued for
+  // promotion, or that it served fewer files than its pins name.
+  string reason = 17;
+}
+
+// CacheRead is which pool generation a cache mount was pinned to read.
+enum CacheRead {
+  CACHE_READ_UNSPECIFIED = 0;
+
+  // Neither the pool nor its seed had a readable generation: a miss.
+  CACHE_READ_COLD = 1;
+
+  // The pool's own generation, with the seed's beneath it if any.
+  CACHE_READ_POOL = 2;
+
+  // Only the seed pool's generation: the pool had none yet.
+  CACHE_READ_SEED = 3;
+}
+
+// CachePromotion is what became of a cache mount's writes when its
+// attempt's result was reported.
+enum CachePromotion {
+  CACHE_PROMOTION_UNSPECIFIED = 0;
+
+  // The mount could not promote: it may not write the pool, or the backend
+  // did not mount it.
+  CACHE_PROMOTION_NOT_WRITABLE = 1;
+
+  // The attempt did not pass, was cancelled, or kept no guest to harvest,
+  // so its writes were discarded with its guest.
+  CACHE_PROMOTION_DISCARDED = 2;
+
+  // The writes were handed to the controller's promotions, which run after
+  // the result; what they did is recorded beside the attempt once they
+  // end.
+  CACHE_PROMOTION_QUEUED = 3;
+
+  // The pool took no promotion from the job now: the job promoted it within
+  // the promote interval.
+  CACHE_PROMOTION_NOT_DUE = 4;
+
+  // The controller's promotion queue was full or draining.
+  CACHE_PROMOTION_DROPPED = 5;
+
+  // The promotion could not start: the backend cannot promote, or the
+  // pool's head could not be read.
+  CACHE_PROMOTION_FAILED = 6;
+}
+
+// AttemptAuto is how an auto-sized attempt's shape was decided.
+message AttemptAuto {
+  // The job's authored knob.
+  chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob knob = 1;
+  // The sizing estimates' model version the shape was chosen from; 0 when
+  // none was read.
+  int64 model_version = 2;
+  // The shape of the attempt whose resource failure this attempt retries
+  // on a larger guest; unset for an attempt sized by the choice alone.
+  AttemptResources size_up_from = 3;
+  // How the attempt failed for want of resources: the failing step, or a
+  // required service, ran out of memory or disk, or the job's timeout
+  // expired after the attempt had the whole of it. Unset for an attempt
+  // that passed or failed some other way.
+  ResourceFailure resource_failure = 4;
+}
+
+// ResourceFailure is how an auto-sized attempt failed in a way a larger
+// guest could repair.
+enum ResourceFailure {
+  RESOURCE_FAILURE_UNSPECIFIED = 0;
+
+  // The failing step was OOM-killed, or the guest killed a process for
+  // memory while it ran; or a required service failed after the guest had
+  // OOM-killed a process.
+  RESOURCE_FAILURE_OUT_OF_MEMORY = 1;
+
+  // The failing step ran with scratch or /tmp full.
+  RESOURCE_FAILURE_OUT_OF_DISK = 2;
+
+  // The job's timeout expired, the attempt having had the whole of it
+  // rather than what an earlier attempt left.
+  RESOURCE_FAILURE_TIMED_OUT = 3;
+}
+
+// AttemptResources is the guest shape an attempt was given: the ceilings
+// its guest was started with.
+message AttemptResources {
+  // vCPUs.
+  int32 cpus = 1;
+  // Memory, in bytes.
+  int64 memory_bytes = 2;
+  // Scratch disk, in bytes.
+  int64 disk_bytes = 3;
+}
+
+// OutputTree identifies a manifest and its transitive closure in durable
+// storage. It grants no access by itself: readers must authorize the run and
+// producing attempt. Object lifetime is owned by the workflow service.
+message OutputTree {
+  // Tenant scope, equal to the instance in the producing workflow_run name.
+  string scope = 1;
+
+  // Manifest digest in fsverity:<64 lowercase hexadecimal characters> form.
+  string digest = 2;
+
+  // Manifest size in bytes, not the total directory size.
+  int64 size = 3;
+}
+
+// AttemptReason is why a job attempt was made.
+enum AttemptReason {
+  ATTEMPT_REASON_UNSPECIFIED = 0;
+
+  // The job's first attempt in its run.
+  ATTEMPT_REASON_FIRST = 1;
+
+  // The platform retried after an environmental failure (a boot, a dropped
+  // transport, a lost guest) that said nothing about the job itself.
+  ATTEMPT_REASON_INFRA_RETRY = 2;
+
+  // The job's own retry policy asked for another attempt after the job
+  // failed.
+  ATTEMPT_REASON_POLICY_RETRY = 3;
+
+  // A caller asked for the job to be run again.
+  ATTEMPT_REASON_REQUESTED_RERUN = 4;
+
+  // Flake adjudication asked for a clean-room rerun of the job.
+  ATTEMPT_REASON_ADJUDICATION_RERUN = 5;
+
+  // An auto-sized job ran out of memory or disk, or timed out, on a shape
+  // smaller than its organization's largest permitted guest, and is
+  // retried once on that guest: an estimate's error never decides an
+  // outcome. The attempt's `auto.size_up_from` is the shape that failed.
+  ATTEMPT_REASON_RESOURCE_RETRY = 6;
+}
+
+// TrustClass is where an attempt ran, which bounds what its records may be
+// used for. Every attempt carries one, and everything derived from it
+// inherits it.
+enum TrustClass {
+  TRUST_CLASS_UNSPECIFIED = 0;
+
+  // The hosted pool: clean inputs, attestable. The only class whose records
+  // may inform gate-facing adjudication, and the default scope of every
+  // metric.
+  TRUST_CLASS_HOSTED = 1;
+
+  // An agent's inner loop in a resident sandbox (in-session `run_ci`).
+  // First-class for reading and analysis, and excluded from flake metrics
+  // unless a query opts in.
+  TRUST_CLASS_SESSION = 2;
+
+  // A laptop run. Readable, mints no trusted evidence, and never enters
+  // shared metrics.
+  TRUST_CLASS_LOCAL = 3;
+}
+
+// LogStore names the store that holds an attempt's sealed log.
+enum LogStore {
+  LOG_STORE_UNSPECIFIED = 0;
+
+  // The workflows service's own job-log store, addressed by
+  // [JobRun.log_digest][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.log_digest].
+  LOG_STORE_WORKFLOWS = 1;
+
+  // The log service's canonical tier, addressed by the `log` stream's
+  // digest.
+  LOG_STORE_LOGGIE = 2;
+}
+
+// AttemptTimings splits an attempt's wall time into the platform's phases.
+// Each is absent, never zero, when it was not measured; a phase the attempt
+// never reached (a cache hit boots nothing) is absent too.
+message AttemptTimings {
+  // Ready, but its run was not executing: waiting for a reconciler to pick
+  // the run up, before it started or between slices.
+  google.protobuf.Duration queue = 1;
+
+  // Ready within an executing run, waiting for capacity under the run's
+  // limits (its parallelism and vCPU budget).
+  google.protobuf.Duration slot = 2;
+
+  // Starting the guest.
+  google.protobuf.Duration boot = 3;
+
+  // Getting the booted guest ready for its first step: materializing the
+  // job's sources and inputs.
+  google.protobuf.Duration provision = 4;
+
+  // From the first step's start to the last step's end.
+  google.protobuf.Duration steps = 5;
+}
+
+// AttemptStream references one of an attempt's output streams on the log
+// service.
+message AttemptStream {
+  // Which of the attempt's streams this is.
+  StreamKind kind = 1;
+
+  // The stream's read name on the log service, the name a live reader follows
+  // (for the log,
+  // [JobRun.log][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.log]
+  // while this attempt is current).
+  string name = 2;
+
+  // Where the stream is in its life.
+  StreamState state = 3;
+
+  // The content digest (`sha256:<hex>`) of the stream's sealed bytes. Set
+  // once `state` is SEALED, or ABANDONED with the committed bytes composed
+  // into a blob.
+  string digest = 4;
+
+  // Why an ABANDONED stream was abandoned (`lapsed`, `superseded`,
+  // `explicit`, `park_expired`, `tail_lost`); empty otherwise.
+  string abandon_reason = 5;
+
+  // StreamKind names what a stream carries.
+  enum StreamKind {
+    STREAM_KIND_UNSPECIFIED = 0;
+    // The exact interleaved bytes the attempt's processes wrote.
+    STREAM_KIND_LOG = 1;
+    // Newline-delimited JSON events: step and exec spans, test events,
+    // diagnostics, artifact references.
+    STREAM_KIND_EVENTS = 2;
+  }
+
+  // StreamState is a stream's position in its life.
+  enum StreamState {
+    STREAM_STATE_UNSPECIFIED = 0;
+    // Still accepting writes.
+    STREAM_STATE_OPEN = 1;
+    // Closed by its producer; `digest` names its bytes.
+    STREAM_STATE_SEALED = 2;
+    // Closed without its producer's seal; `abandon_reason` says why.
+    STREAM_STATE_ABANDONED = 3;
+  }
+}
+
+// InferredCommand is a command inferred from a step's exec tree: which
+// program it was and how it ended, never its command line.
+message InferredCommand {
+  // The program's name: the last path element of the file the process
+  // exec'd, as the guest kernel held it (the script for a script, not its
+  // interpreter). Arguments are deliberately never recorded, by the guest or
+  // here: a child's argv can carry secrets its parent expanded into it (a
+  // bearer token in a `curl -H` header, say), and there is no redaction layer
+  // (R7). Guest-attested and INFERRED, like the field that carries it.
+  string program = 1;
+  // How it ended: an exit status, or the signal that killed it (0 if none).
+  int32 exit_code = 2;
+  int32 signal = 3;
+  // The process forked and never exec'd, so `program` is its parent's: a
+  // failing subshell reads as `sh`, a multiprocessing worker as `python`.
+  bool forked = 4;
+}
+
+// SourceContext identifies a run's change. `repository`/`revision` name *what*
+// was proposed and are what the executor materializes as the ambient
+// workspace; `base_revision` names the commit the change is measured against;
+// the `source` union names *who asked* (which pull or merge request), in the
+// forge's own coordinates. Only the union is pure labelling — callers that
+// create runs outside any forge leave it unset. None of it is signed: the
+// verdict binds to `input_digest` alone (see
+// [Verdict.input_digest][chainguard.platform.sandbox.v1alpha1.verdict.Verdict.input_digest]).
+//
+// Superseded by
+// [Context][chainguard.platform.sandbox.v1alpha1.workflowrun.Context], which
+// carries every field here: the source fields under the same names, and the
+// `source` union as the `event` union's `owner`, `repository`,
+// `repository_id`, and pull request `number` (or GitLab `project` and
+// `merge_request`). A create request may set either message, or both when they
+// agree; the server records both on the run until every caller and reader has
+// moved to Context, and SourceContext is then removed.
+message SourceContext {
+  // Where the change lives, as a URI (e.g. "github.com/chainguard-dev/mono",
+  // or a fork-store identifier). MAY be empty for changes identified only by
+  // content.
+  string repository = 3;
+
+  // The revision within `repository` (e.g. a commit SHA). MUST be empty when
+  // `repository` is. For a GitHub pull request run this is the sandbox's
+  // late merge of the pull request's head,
+  // [WorkflowRun.github_head_revision][], onto `base_revision`: a merge
+  // commit no forge has, whose root tree is
+  // [WorkflowRun.github_merge_tree][], which the git mirror builds from its
+  // two parents. A change planned without a merge names its commit.
+  string revision = 4;
+
+  // The commit `revision` is measured against. For a head revision it is the
+  // MERGE BASE of the change and the line it targets, never that line's tip:
+  // a tip drifts as unrelated work lands, so a tip-anchored comparison
+  // reports other changes as this one's, and the same proposal would measure
+  // differently minute to minute; the merge base moves only when the change
+  // is rebased. For a merge it is the merge's first parent, the base-branch
+  // commit it was made onto, which the merge tree differs from by exactly
+  // the change. For a postsubmit run it is the start of the settled push:
+  // the tip the repository's previous settle planned when that is a
+  // first-parent ancestor, else the revision's first parent.
+  //
+  // Unlike the `source` union this is not labelling: the executor
+  // materializes it alongside the workspace and exports it to every step, so
+  // a check can compute the diff or history range it needs (see
+  // [SourceContext.revision][] for the workspace itself). MUST be empty when
+  // `repository` is, and MAY be empty for a change with nothing to measure
+  // against — the first commit of a line.
+  string base_revision = 5;
+
+  // Fixed repo-relative paths used for when.changed evaluation. Absence means
+  // unavailable, not an empty diff. Callers provide the paths for this change;
+  // this metadata alone is not evidence of required merge coverage.
+  ChangedPaths changed_paths = 6;
+
+  message ChangedPaths {
+    repeated string paths = 1;
+  }
+
+  // The full Git ref a postsubmit run's `revision` landed on (e.g.
+  // "refs/heads/main"). Empty for a run of a proposed change, whose code has
+  // landed nowhere: never fill it from `target_ref`.
+  string ref = 7;
+
+  // The full Git ref a proposed change targets (a pull request's destination
+  // branch, e.g. "refs/heads/main"). Empty for a postsubmit run. With `ref`,
+  // it lets a reader ask whether a job that failed on a change also fails on
+  // the line the change targets.
+  string target_ref = 8;
+
+  // The run's requested set: the check names its `when: {requested: true}`
+  // gates (and forced path gates) are satisfied for, sorted and canonical (the
+  // authored names, matched case-insensitively from `ci/run:<check>` pull
+  // request labels). A selection input like `changed_paths`: the planner,
+  // engine lowering, and the identity authorizer all select with it, so it
+  // rides the run they all read. Only the SANDBOX service principal creates a
+  // run naming a pull or merge request, so a requested set on a pull request's
+  // run is always the platform's.
+  repeated string requested_checks = 9;
+
+  oneof source {
+    GitHubContext github = 1;
+    GitLabContext gitlab = 2;
+  }
+}
+
+// GitHubContext locates the GitHub pull request a run's change was proposed
+// in.
+message GitHubContext {
+  string owner = 1;
+  string repository = 2;
+  // The pull request number; 0 when the change was not proposed through a
+  // pull request (e.g. a push).
+  int64 pull_request = 3;
+
+  // Output only. The platform's stable identifier for the repository. The
+  // hosted controller sets this when it creates the run, or when the run
+  // first authorizes a workflow identity. It is absent on older runs and runs
+  // that have neither.
+  optional string repository_id = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GitLabContext locates the GitLab merge request a run's change was proposed
+// in.
+message GitLabContext {
+  string project = 1;
+  // The merge request IID; 0 when not proposed through a merge request.
+  int64 merge_request = 2;
+}
+
+// Context records why a run happened: its trigger class and the platform
+// event it answers, in that platform's own terms. A snapshot of platform
+// state taken when the run was created. Unsigned, never re-derived, and only
+// facts readable back from that state: the GitHub reconciler is
+// level-triggered, so an edge-triggered fact (an event's action, its sender,
+// a rerun's requester, a delivery time) has runs where it is unknown and is
+// never recorded here.
+//
+// JSON naming: `when.expr` conditions and `vars:` bindings name these
+// fields by their proto names (`context.github.pull_request.head_ref`), so
+// every multi-word field in Context and the event messages under it pins
+// [json_name = "<snake_case>"]. The JSON a client reads then spells a field
+// the way a condition selects it, whatever the serializer: the
+// grpc-gateway marshaler is mux-global, so marshaler options like
+// UseProtoNames are not relied upon. A field added here follows the same
+// rule.
+//
+// The change fields (`repository` through `requested_checks`, and the `event`
+// union's `owner`, `repository`, `repository_id`, pull request `number`,
+// `project`, and `merge_request`) identify the change, as
+// [SourceContext][chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext]
+// did, and any caller may set them except the pull request `number` and
+// `merge_request`: as in SourceContext, attributing a run to a pull or merge
+// request requires the SANDBOX service principal. Every other field records
+// the event, and only the SANDBOX service principal may set those. A
+// `when.expr` condition or a `vars:` binding cannot read the change fields
+// yet: the GitHub reconciler plans with a context that lacks them, so a
+// condition reading one could select differently than the identity
+// authorizer's re-plan of the stored run.
+message Context {
+  // Output only. The platform's stable identifier for the source repository
+  // named by repository, independent of the event that triggered this run.
+  optional string repository_id = 13 [
+    json_name = "repository_id",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // The original Run for an explicit rerun; empty for automatic runs.
+  string rerun_of = 2 [json_name = "rerun_of"];
+
+  // The trigger class the run answers, the same enum a check's `on:` selects
+  // by. Derived from the reconciled resource: PRESUBMIT for a pull request,
+  // POSTSUBMIT for a ref a change landed on.
+  chainguard.platform.sandbox.v1alpha1.workflow.Trigger trigger = 1;
+
+  // Where the change lives, as a URI (e.g. "github.com/chainguard-dev/mono",
+  // or a fork-store identifier). MAY be empty for changes identified only by
+  // content. Approved internal producers may select "dataplane://<source>",
+  // where source is an operator-configured logical dataplane name.
+  string repository = 3;
+
+  // The revision within `repository` (e.g. a commit SHA), which the executor
+  // materializes as the ambient workspace. MUST be empty when `repository`
+  // is. For a GitHub pull request run this is the pull request's test merge
+  // (GitHub's merge_commit_sha, refs/pull/N/merge), the tree GitHub Actions'
+  // pull_request event tests; the head it merges is
+  // [WorkflowRun.github_head_revision][]. A change planned without a test
+  // merge names its head. For dataplane repositories this is an immutable
+  // revision whose root must equal input_digest. The workspace is an archive
+  // without Git history; base_revision, refs, trigger, repository_id, and
+  // platform events must be absent, and skip_cache_lookup must be true.
+  string revision = 4;
+
+  // The commit `revision` is measured against. For a head revision it is the
+  // MERGE BASE of the change and the line it targets, never that line's tip:
+  // a tip drifts as unrelated work lands, so a tip-anchored comparison
+  // reports other changes as this one's, and the same proposal would measure
+  // differently minute to minute; the merge base moves only when the change
+  // is rebased. For a test merge it is the merge's first parent, the tip it
+  // was made onto, which the merge tree differs from by exactly the change.
+  // For a postsubmit run it is the start of the settled push, as in
+  // SourceContext.base_revision.
+  //
+  // The executor materializes it alongside the workspace and exports it to
+  // every step, so a check can compute the diff or history range it needs.
+  // MUST be empty when `repository` is, and MAY be empty for a change with
+  // nothing to measure against — the first commit of a line.
+  string base_revision = 5 [json_name = "base_revision"];
+
+  // The full Git ref a postsubmit run's `revision` landed on (e.g.
+  // "refs/heads/main"). Empty for a run of a proposed change, whose code has
+  // landed nowhere: never fill it from `target_ref`.
+  string ref = 6;
+
+  // The full Git ref a proposed change targets (a pull request's destination
+  // branch, e.g. "refs/heads/main"). Empty for a postsubmit run. With `ref`,
+  // it lets a reader ask whether a job that failed on a change also fails on
+  // the line the change targets.
+  string target_ref = 7 [json_name = "target_ref"];
+
+  // Fixed repo-relative paths used for when.changed evaluation. Absence means
+  // unavailable, not an empty diff. Callers provide the paths for this change;
+  // this metadata alone is not evidence of required merge coverage.
+  ChangedPaths changed_paths = 8 [json_name = "changed_paths"];
+
+  message ChangedPaths {
+    repeated string paths = 1;
+  }
+
+  // The run's requested set: the check names its `when: {requested: true}`
+  // gates (and forced path gates) are satisfied for, sorted and canonical
+  // (the authored names, matched case-insensitively from `ci/run:<check>`
+  // pull request labels). A selection input like `changed_paths`: the
+  // planner, engine lowering, and the identity authorizer all select with
+  // it, so it rides the run they all read.
+  repeated string requested_checks = 9 [json_name = "requested_checks"];
+
+  oneof event {
+    GitHubEvent github = 10;
+    GitLabEvent gitlab = 11;
+    ScheduledEvent scheduled = 12;
+  }
+}
+
+// GitHubEvent is the GitHub event a run answers. Parts of GitHub's `github`
+// context the run already records are not repeated: `sha`, `ref`, and
+// `base_ref` are the context's `revision`, `ref`, and `target_ref`.
+message GitHubEvent {
+  // Set on a presubmit run of a pull request.
+  PullRequest pull_request = 1 [json_name = "pull_request"];
+
+  // The repository's owner and name, its `owner/name` split in two.
+  string owner = 2;
+  string repository = 3;
+
+  // Output only. The platform's stable identifier for the repository. The
+  // hosted controller sets this when it creates the run, or when the run
+  // first authorizes a workflow identity. It is absent on older runs and runs
+  // that have neither.
+  optional string repository_id = 4 [
+    json_name = "repository_id",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // User is a GitHub account.
+  message User {
+    string login = 1;
+    int64 id = 2;
+    // GitHub's own account type: "User", "Bot", or "Organization". A string,
+    // not an enum, so no vocabulary is shared across platforms.
+    string type = 3;
+  }
+
+  // PullRequest is the pull request as read when the run was created.
+  message PullRequest {
+    // The pull request number, which identifies the change; setting it
+    // requires the SANDBOX service principal. All fields except `state` and
+    // `merged` belong to the event snapshot (see their docs).
+    int64 number = 1;
+    string title = 2;
+    string html_url = 3 [json_name = "html_url"];
+    // The head branch name (`github.head_ref`).
+    string head_ref = 4 [json_name = "head_ref"];
+    // The head repository's full name ("owner/repo"); differs from the base
+    // repository for a pull request from a fork.
+    string head_repository = 5 [json_name = "head_repository"];
+    bool draft = 6;
+    repeated string labels = 7;
+    User author = 8;
+    // The description as GitHub returns it.
+    string body = 9;
+    // Lowercase hex SHA-256 of body's UTF-8 bytes. Set whenever the
+    // snapshot includes the body, including an empty one.
+    string body_sha256 = 10 [json_name = "body_sha256"];
+    // The base branch name (`github.base_ref`). Repeats the branch of
+    // `SourceContext.target_ref` so the event stands alone.
+    string base_ref = 11 [json_name = "base_ref"];
+    // The fetched head repository's numeric ID, which can differ from the
+    // target repository ID. Absent when GitHub omitted the head repository
+    // or its ID, and in snapshots recorded before this field was populated.
+    optional int64 head_repository_id = 14 [json_name = "head_repository_id"];
+    // Output only. The pull request's live state, "open" or "closed",
+    // projected from the platform's pull-request record onto the Runs that
+    // GetRun, ListRuns, and CancelRun return; other reads return the Run
+    // without it. Unlike the fields above it is NOT part of the creation
+    // snapshot — the stored run never carries it — and it is absent when the
+    // platform has no record of the pull request.
+    optional string state = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+    // Output only. Whether the pull request was merged, projected like
+    // `state` and absent under the same conditions.
+    optional bool merged = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+  }
+}
+
+// GitLabEvent is the GitLab event a run answers. It identifies the change
+// only until a GitLab run path exists.
+message GitLabEvent {
+  string project = 1;
+  // The merge request IID; 0 when not proposed through a merge request.
+  int64 merge_request = 2 [json_name = "merge_request"];
+}
+
+// The request message for
+// [WorkflowRuns.CreateWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateWorkflowRun].
+message CreateWorkflowRunRequest {
+  // Required. The instance to create the run in, of the form
+  // `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Required. The digest of the
+  // [Workflow][chainguard.platform.sandbox.v1alpha1.workflow.Workflow] to
+  // execute, resolved through the
+  // [Workflows][chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows]
+  // store within `parent`'s instance.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest workflow_digest = 2
+      [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The digest of the root input tree to execute — the content
+  // identity of the change under test, which binds the resulting verdict to
+  // the bytes that ran. The caller MUST first upload this tree, and everything
+  // else the run closes over, into the platform's content store.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 3
+      [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. If true, every job executes even when its action digest has a
+  // cache entry, bypassing cache reads. The bit-identical rerun knob flake
+  // adjudication uses.
+  bool skip_cache_lookup = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The change's context labels — repository, revision, and the
+  // proposing pull/merge request. Provenance for humans and integrations,
+  // never part of the verdict. Naming a pull or merge request requires the
+  // SANDBOX service principal; other callers receive PERMISSION_DENIED.
+  // Superseded by `context`'s change fields.
+  SourceContext source_context = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. True when the change itself edits the authored config
+  // surface: any changed path in the change's base...head diff lives under a
+  // `.chainguard/` directory. Recorded by the planner ("the config-delta
+  // mark"); on such runs the planner also evaluates the base document set's
+  // selection and blocks on narrowing — a change cannot deselect itself.
+  // False on runs planned without a base (a direct submission has no diff to
+  // classify). Carried into the signed verdict.
+  bool config_delta = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. True when the diff touches the evidence judging the change — a
+  // `checks:` body, environment content (packages, image, variables, arch,
+  // fips), a planner declaration or reference, or a `.lock` file. Evidence
+  // still resolves at head (a PR must be able to exercise the check it edits);
+  // this mark is what lets a judge or a human read the resulting green
+  // correctly: it was earned under self-modified evidence. Always false when
+  // `config_delta` is false. Carried into the signed verdict.
+  bool evidence_delta = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. On config-delta runs only: the base document set's selection
+  // baseline, one entry per check the base set includes in a presubmit run.
+  // The key is the check name; the value is "<n>:<sha256>" where n is the
+  // base instance count and the hash is SHA-256 over the newline-joined,
+  // sorted base instance names — enough for a verifier to recompute the
+  // baseline and check the narrowing decision without carrying every instance
+  // name. Empty when the base document set could not be parsed or planned (no
+  // green existed at base to narrow) and on non-config-delta runs. Carried
+  // into the signed verdict. Computed checks whose instance lists are unknown
+  // before execution are omitted; an absent entry is not an empty selection
+  // or proof of equivalent coverage.
+  map<string, string> base_selection = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The digest of the resolved authored configuration that governed
+  // this run — the document set at the change's revision, parsed and resolved,
+  // foreach unevaluated and refs as authored. Distinct from `workflow_digest`
+  // (the expanded plan that executes) and `input_digest` (the bytes under
+  // test): which *rules* applied. Carried into the signed verdict as
+  // [Verdict.config_digest][chainguard.platform.sandbox.v1alpha1.verdict.Verdict.config_digest].
+  chainguard.platform.sandbox.v1alpha1.digest.Digest config_digest = 9
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A caller-chosen id, unique within `parent`: 1-63 lowercase
+  // letters, digits, or hyphens, with no leading or trailing hyphen. It
+  // becomes the final segment of the run's resource name. UUIDs are
+  // supported but not required. If omitted, the server generates a UUID
+  // and repeated requests create distinct runs.
+  //
+  // Persist the id before the first submission and reuse it for transport
+  // retries. An otherwise valid create with a stored id returns
+  // ALREADY_EXISTS, even if the inputs differ or the run is terminal; it
+  // never updates or restarts the run. Validation runs before uniqueness
+  // checking, so recover an ambiguous submission with GetWorkflowRun even
+  // if a retry fails validation. The read uses normal read authorization.
+  // Verify every creation input before accepting a recovered run. A
+  // deliberately new execution needs a new id.
+  string workflow_run_id = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. GitHub's positive numeric identifier for the repository in
+  // `context.repository` (or legacy `source_context.repository`). The trusted
+  // hosted controller supplies this so
+  // the server can resolve and store the platform's stable repository ID
+  // before execution starts. The caller must use the SANDBOX service
+  // principal; other callers receive PERMISSION_DENIED. It is invalid without
+  // a GitHub source repository URI.
+  optional int64 github_repository_id = 11
+      [(google.api.field_behavior) = INPUT_ONLY];
+
+  // Optional. The authored file that declared each check, keyed by check
+  // name, valued by its repository-relative path. Caller-asserted and
+  // presentation only: forge integrations use it to group a job's report
+  // under its file (e.g. the check run `boilerplate / copyright-year`), and it
+  // is never part of the verdict. Echoed onto the run's `check_files`.
+  map<string, string> check_files = 12
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The weakenings of base checks the planner deferred until after
+  // merge. Caller-asserted and presentation only: forge integrations list
+  // them in the run's summary. Echoed onto the run's `deferred_weakenings`.
+  repeated DeferredWeakening deferred_weakenings = 13
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The change and why the run happened: its trigger class and the
+  // platform event it answers, echoed onto the run's `context`. Its change
+  // fields mirror `source_context`; set either, or both when they agree.
+  // Setting any event field, or naming a pull or merge request, requires the
+  // SANDBOX service principal; other callers receive PERMISSION_DENIED.
+  Context context = 14 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The pull request head `source_context.revision` merges, when
+  // that revision is a merge of the pull request rather than its head.
+  // Echoed onto the run's `github_head_revision`. Setting it requires the
+  // SANDBOX service principal; other callers receive PERMISSION_DENIED. It
+  // is invalid without GitHub source context.
+  string github_head_revision = 15
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Sealed preparation recordings from the SANDBOX service
+  // principal. These are read references; producers write records directly to
+  // Loggie.
+  repeated EventStream event_streams = 16
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The trust ring admission decided, echoed onto the run's
+  // `trust`. Setting it requires the SANDBOX service principal; other
+  // callers receive PERMISSION_DENIED.
+  TrustRecord trust = 17 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The root tree of the late merge `source_context.revision`
+  // names, echoed onto the run's `github_merge_tree`. Setting it requires
+  // the SANDBOX service principal; other callers receive PERMISSION_DENIED.
+  // It is invalid without `github_head_revision` and
+  // `source_context.base_revision`, and `input_digest` must name it.
+  string github_merge_tree = 18 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. How the run's checks use `context`, echoed onto the run's
+  // `context_use`. Setting it requires the SANDBOX service principal; other
+  // callers receive PERMISSION_DENIED.
+  ContextUse context_use = 19 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The sandbox spec ring the planner resolved, echoed onto the
+  // run's `sandbox_spec`. Setting it requires the SANDBOX service principal;
+  // other callers receive PERMISSION_DENIED.
+  SandboxSpecRecord sandbox_spec = 20 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The run's capability decisions (see WorkflowRun's
+  // `trusted_revision`, `capability_pinning`, `check_capabilities` and
+  // `capability_classifier`),
+  // echoed onto the run. Setting any requires the SANDBOX service principal;
+  // other callers receive PERMISSION_DENIED.
+  string trusted_revision = 21 [(google.api.field_behavior) = OPTIONAL];
+  chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+      capability_pinning = 22
+      [(google.api.field_behavior) = OPTIONAL];
+  repeated chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+      check_capabilities = 23
+      [(google.api.field_behavior) = OPTIONAL];
+  int32 capability_classifier = 24 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Controls whether a read includes the pull request description.
+enum RunView {
+  // Equivalent to RUN_VIEW_BASIC.
+  RUN_VIEW_UNSPECIFIED = 0;
+  // Includes the description's digest, without its contents.
+  RUN_VIEW_BASIC = 1;
+  // Includes the complete description recorded when the run was created.
+  RUN_VIEW_FULL = 2;
+}
+
+// The request message for
+// [WorkflowRuns.GetWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRun].
+message GetWorkflowRunRequest {
+  // Required. The resource name, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`, or for a Run's
+  // WorkflowRun `instances/{instance}/runs/{run}/workflowRuns/{workflow_run}`
+  // or its alias by workflow and attempt,
+  // `instances/{instance}/runs/{run}/workflows/{workflow}/attempts/{attempt}`
+  // (see WorkflowRun.attempt). The run returned carries its canonical name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+  // Optional. Defaults to RUN_VIEW_BASIC.
+  RunView view = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for
+// [WorkflowRuns.CancelWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelWorkflowRun].
+message CancelWorkflowRunRequest {
+  // Required. The resource name, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+}
+
+// The request message for
+// [WorkflowRuns.ListWorkflowRuns][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListWorkflowRuns].
+message ListWorkflowRunsRequest {
+  // Required. The instance whose runs to list, `instances/{instance}`; a
+  // Run whose WorkflowRuns to list, `instances/{instance}/runs/{run}`; or a
+  // workflow of a Run whose attempts to list,
+  // `instances/{instance}/runs/{run}/workflows/{workflow}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Optional. Maximum number of runs to return; the server applies a default
+  // and a ceiling when unset or out of range.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token from a previous call. All other request fields
+  // must match the call that produced the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Lists only the instance's runs created for this pull request,
+  // named by its URL, `https://github.com/{owner}/{repository}/pull/{number}`,
+  // spelled as the run's SourceContext names it. A Run's WorkflowRuns are
+  // included. Not accepted under a Run.
+  string pull_request = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. An AIP-160 subset filter, applied before pagination. Supported
+  // fields: source_context.repository (string), phase (Phase), outcome
+  // (Outcome), source_context.github.pull_request (int64), event_type
+  // (PULL_REQUEST, PUSH, CRON, MERGE_QUEUE, DIRECT). CRON and MERGE_QUEUE use
+  // context.trigger; other events use source_context. Enum names are
+  // case-sensitive. Supports AND, OR (higher precedence than AND), NOT, -,
+  // parentheses, and implicit AND.
+  // Comparisons: =, !=; strings and integers also allow <, <=, >, >=. String
+  // equality supports * wildcards; : supports string containment and :* checks
+  // non-default values. Unset traversed messages do not match, including !=
+  // and negation. Bare search literals, functions, and grouped right-hand
+  // values are unsupported. Only accepted under an instance. Maximum length:
+  // 4096 bytes; maximum nesting: 32 levels. Example: source_context.repository
+  // = "github.com/chainguard-dev/mono" AND phase = DONE AND outcome =
+  // OUTCOME_FAILED AND source_context.github.pull_request = 123.
+  string filter = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. "run" lists each top-level Run once, plus standalone
+  // WorkflowRuns. Child workflows and earlier attempts are represented by
+  // their parent Run's complete, current folded status. Only accepted under
+  // an instance. Filters apply to those results before pagination. page_size
+  // bounds the combined number of runs and workflow_runs in the response.
+  // Empty preserves the individual WorkflowRun listing.
+  string group_by = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response message for
+// [WorkflowRuns.ListWorkflowRuns][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListWorkflowRuns].
+message ListWorkflowRunsResponse {
+  // The runs, ordered by `create_time` descending; under a Run, by
+  // `workflow`.
+  repeated WorkflowRun workflow_runs = 1;
+
+  // A token to retrieve the next page, or empty if there are no more runs.
+  string next_page_token = 2;
+
+  // Top-level Runs, present only with group_by = "run". workflow_runs then
+  // contains only standalone WorkflowRuns. Both collections share one cursor
+  // and are ordered together by create_time and resource name descending.
+  repeated Run runs = 3;
+}
+
+// The request message for WorkflowRuns.CreateRun.
+// Fields shared with CreateWorkflowRunRequest mean the same thing and are
+// copied onto every child.
+message CreateRunRequest {
+  // Required. The instance to create the Run in, `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Run"
+    }
+  ];
+
+  // Optional. The Run's id, under the same rules as
+  // CreateWorkflowRunRequest.workflow_run_id. Children's ids are always
+  // generated.
+  string run_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The change's context labels. As
+  // CreateWorkflowRunRequest.source_context, naming a pull or merge request
+  // requires the SANDBOX service principal. Superseded by `context`.
+  SourceContext source_context = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Required. The digest of the root input tree every child executes.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 4
+      [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The digest of the resolved authored document set as a whole.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest config_digest = 5
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Whether every child bypasses cache reads.
+  bool skip_cache_lookup = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The planner's marks over the document set.
+  bool config_delta = 7 [(google.api.field_behavior) = OPTIONAL];
+  bool evidence_delta = 8 [(google.api.field_behavior) = OPTIONAL];
+  map<string, string> base_selection = 9
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. One entry per workflow with a check to execute, each naming a
+  // distinct workflow. Empty when every workflow is skipped.
+  repeated WorkflowRunSpec workflow_runs = 10
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Input only. As CreateWorkflowRunRequest.github_repository_id.
+  optional int64 github_repository_id = 11
+      [(google.api.field_behavior) = INPUT_ONLY];
+
+  // Optional. The weakenings the planner deferred until after merge.
+  repeated DeferredWeakening deferred_weakenings = 12
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. As CreateWorkflowRunRequest.context.
+  Context context = 13 [(google.api.field_behavior) = OPTIONAL];
+
+  // Field 14 named the skipped workflows alone; their checks' markers came
+  // to be needed too (see SkippedWorkflow).
+  reserved 14;
+
+  // Optional. The workflows with no check to execute, each distinct and
+  // named by no `workflow_runs` entry; each becomes a `skipped` WorkflowRun.
+  // A request needs a workflow in one or the other.
+  repeated SkippedWorkflow skipped_workflows = 15
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // SkippedWorkflow is a workflow with no check to execute.
+  message SkippedWorkflow {
+    // Required. The workflow's name: its authored file's stem.
+    string workflow = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Optional. The workflow's checks as the plan recorded them: each a DONE,
+    // NOT_INSTANTIATED JobRun naming its not_instantiated_reason. They become
+    // the skipped WorkflowRun's jobs, so a pull request label can still
+    // request a `when: {requested: true}` check the change skipped, and the
+    // summary still counts them. Empty for a workflow whose every check is
+    // excluded by trigger class, which the plan records none of.
+    repeated JobRun jobs = 2 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // WorkflowRunSpec is one child to create.
+  message WorkflowRunSpec {
+    // Required. The workflow's name: its authored file's stem. Echoed onto
+    // the child's `workflow`.
+    string workflow = 1 [(google.api.field_behavior) = REQUIRED];
+
+    // Required. The digest of the workflow's expanded plan, as
+    // CreateWorkflowRunRequest.workflow_digest.
+    chainguard.platform.sandbox.v1alpha1.digest.Digest workflow_digest = 2
+        [(google.api.field_behavior) = REQUIRED];
+
+    // Optional. The digest of the workflow file's resolved authored part.
+    chainguard.platform.sandbox.v1alpha1.digest.Digest config_digest = 3
+        [(google.api.field_behavior) = OPTIONAL];
+
+    // Optional. As CreateWorkflowRunRequest.check_files, for this workflow's
+    // checks.
+    map<string, string> check_files = 4
+        [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // Optional. As CreateWorkflowRunRequest.github_head_revision.
+  string github_head_revision = 16
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Sealed preparation recordings from the SANDBOX service principal.
+  // References only: producers write events directly to Loggie.
+  repeated EventStream event_streams = 17
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. As CreateWorkflowRunRequest.trust, stamped on every
+  // WorkflowRun the Run creates.
+  TrustRecord trust = 18 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. As CreateWorkflowRunRequest.github_merge_tree, stamped on
+  // every WorkflowRun the Run creates.
+  string github_merge_tree = 19 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. As CreateWorkflowRunRequest.context_use, stamped on every
+  // WorkflowRun the Run creates.
+  ContextUse context_use = 20 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. As CreateWorkflowRunRequest.sandbox_spec, stamped on every
+  // WorkflowRun the Run creates.
+  SandboxSpecRecord sandbox_spec = 21 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. As CreateWorkflowRunRequest's `trusted_revision`,
+  // `capability_pinning`, `check_capabilities` and `capability_classifier`,
+  // stamped on every
+  // WorkflowRun the Run creates.
+  string trusted_revision = 22 [(google.api.field_behavior) = OPTIONAL];
+  chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+      capability_pinning = 23
+      [(google.api.field_behavior) = OPTIONAL];
+  repeated chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+      check_capabilities = 24
+      [(google.api.field_behavior) = OPTIONAL];
+  int32 capability_classifier = 25 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for WorkflowRuns.CancelRun.
+message CancelRunRequest {
+  // Required. The Run's resource name, `instances/{instance}/runs/{run}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+}
+
+// The request message for WorkflowRuns.GetRun.
+message GetRunRequest {
+  // Required. The Run's resource name, `instances/{instance}/runs/{run}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+  // Optional. Defaults to RUN_VIEW_BASIC.
+  RunView view = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for WorkflowRuns.DiagnoseRepository.
+message DiagnoseRepositoryRequest {
+  // Required. The instance whose checks the repository would run under,
+  // `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Run"
+    }
+  ];
+
+  // Required. The GitHub account that owns the repository.
+  string owner = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The repository's name within owner.
+  string repo = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response message for WorkflowRuns.DiagnoseRepository.
+message DiagnoseRepositoryResponse {
+  // What stops the repository's checks, in the order they were found.
+  repeated RepositoryFinding findings = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// One thing that stops a repository's checks, and where it is fixed.
+message RepositoryFinding {
+  // Why, as a stable code a client may match: CHECKS_NOT_ENTITLED,
+  // CHECKS_TERMS_NOT_ACCEPTED, GITHUB_NOT_LINKED, GITHUB_APP_NOT_INSTALLED,
+  // GITHUB_INSTALLATION_SUSPENDED, GITHUB_PERMISSIONS_PENDING,
+  // GITHUB_NO_ACCESS or CHECKS_NOT_CONFIGURED. A client shows a code it
+  // does not know by its message.
+  string reason = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The finding and its fix, as one or two sentences for a person.
+  string message = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Where the fix is made, when it is made on a web page: the GitHub App's
+  // install page, or the installation's settings. Empty when the message
+  // names a command instead.
+  string fix_url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request message for WorkflowRuns.PlanRun.
+message PlanRunRequest {
+  // Required. The instance to create the Run in, `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Run"
+    }
+  ];
+
+  // Required. The repository, in SourceContext.repository's form:
+  // `github.com/{owner}/{repo}`.
+  string repository = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The full 40-character lowercase commit SHA to plan and test,
+  // the Run's SourceContext.revision. It must be on GitHub.
+  string revision = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The full 40-character lowercase commit SHA `when.changed`
+  // gates diff `revision` against, through GitHub's three-dot compare. Empty,
+  // the plan has no diff, and a selected check with a `when.changed` gate
+  // fails it.
+  string base_revision = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Check names whose `when: {requested: true}` gates (and path
+  // gates) this Run satisfies, matched case-insensitively. Every name must
+  // be a presubmit check; the resolved set is the Run's
+  // SourceContext.requested_checks. At most 50.
+  repeated string requested_checks = 5
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Restricts the Run to these checks and what they need (`needs:`
+  // and `from:` producers). A selected check is also requested. At most 20.
+  repeated CheckSelector checks = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The Run's id, under CreateRunRequest.run_id's rules.
+  string run_id = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // CheckSelector names one authored check.
+  message CheckSelector {
+    // Optional. The workflow the check is in: its authored file's stem.
+    // Empty, `check` must name one check across the document set.
+    string workflow = 1 [(google.api.field_behavior) = OPTIONAL];
+
+    // Required. The check's authored name.
+    string check = 2 [(google.api.field_behavior) = REQUIRED];
+  }
+}
+
+// The request message for WorkflowRuns.RerunRun.
+message RerunRunRequest {
+  // Required. The Run to rerun, `instances/{instance}/runs/{run}`, or a
+  // pull request's WorkflowRun outside any Run,
+  // `instances/{instance}/workflowRuns/{workflow_run}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+
+  // Optional. The new Run's id, under CreateRunRequest.run_id's rules.
+  // Refused for a pull request's Run, whose rerun the GitHub reconciler
+  // creates and names.
+  string run_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for WorkflowRuns.RerunWorkflowRun.
+message RerunWorkflowRunRequest {
+  // Required. The WorkflowRun to rerun, a Run's child:
+  // `instances/{instance}/runs/{run}/workflowRuns/{workflow_run}`, or its
+  // alias
+  // `instances/{instance}/runs/{run}/workflows/{workflow}/attempts/{attempt}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Optional. The new attempt's {workflow_run} id, under
+  // CreateRunRequest.run_id's rules. A server-assigned id when empty.
+  string workflow_run_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for WorkflowRuns.ListRuns.
+message ListRunsRequest {
+  // Required. The instance whose Runs to list, `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Run"
+    }
+  ];
+
+  // Optional. Maximum number of Runs to return; the server applies a default
+  // and a ceiling when unset or out of range.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token from a previous call. All other request fields
+  // must match the call that produced the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Lists only the Runs whose SourceContext.repository equals
+  // this, e.g. "github.com/chainguard-dev/mono".
+  string repository = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Lists only the Runs that are a verdict on this commit: a Run
+  // matches when its `github_head_revision` equals it, or, when that is
+  // empty, its SourceContext.revision does. A pull request's test-merge Run
+  // is listed by the head it merges, never by the merge commit.
+  string revision = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Lists only the Runs whose SourceContext.ref equals this full
+  // Git ref, e.g. "refs/heads/main": postsubmit Runs of that line.
+  string ref = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Lists only the Runs whose `context.trigger` is this trigger
+  // class. A Run with no `context` (one created by a client rather than the
+  // platform) matches none.
+  chainguard.platform.sandbox.v1alpha1.workflow.Trigger trigger = 7
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The GitHub pull request URL, as in ListWorkflowRunsRequest.
+  string pull_request = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. GitHub login of the PR author, matched case-insensitively.
+  // Runs without a recorded PR author do not match.
+  string author = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. "repository" or "pull_request" returns the newest matching Run
+  // per repository or GitHub PR. Empty lists every matching Run. Runs without
+  // the grouping field are omitted. Filters apply before grouping; grouping
+  // applies before pagination. Results retain descending creation order.
+  string group_by = 10 [(google.api.field_behavior) = OPTIONAL];
+
+}
+
+// The response message for WorkflowRuns.ListRuns.
+message ListRunsResponse {
+  // The Runs, ordered by `create_time` descending.
+  repeated Run runs = 1;
+
+  // A token to retrieve the next page, or empty if there are no more Runs.
+  string next_page_token = 2;
+}
+
+// The request message for
+// [WorkflowRuns.GetWorkflowRunStats][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRunStats].
+message GetWorkflowRunStatsRequest {
+  // Required. The instance whose newest runs to summarize, of the form
+  // `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Optional. Maximum number of newest runs to summarize. Defaults to 500
+  // and may not exceed 2,000.
+  int32 limit = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Aggregate outcome counts for runs or jobs. Running overlaps open and is
+// not included separately in total.
+message WorkflowRunStatsCounts {
+  int32 total = 1;
+  int32 passed = 2;
+  int32 failed = 3;
+  int32 errored = 4;
+  int32 dependency_failed = 5;
+  int32 not_instantiated = 6;
+  int32 cancelled = 7;
+  int32 open = 8;
+  int32 running = 9;
+}
+
+// Statistics for jobs sharing a planned check name within one repository.
+message WorkflowRunCheckStats {
+  string name = 1;
+  WorkflowRunStatsCounts counts = 2;
+
+  // Median wall-clock duration among jobs with both start and completion
+  // times. Unset when no sampled job has a duration.
+  google.protobuf.Duration median_duration = 3;
+}
+
+// Statistics for one repository in the sampled runs.
+message WorkflowRunRepositoryStats {
+  string name = 1;
+  WorkflowRunStatsCounts counts = 2;
+  int32 configs = 3;
+  repeated WorkflowRunCheckStats checks = 4;
+}
+
+// A bounded server-side summary of an instance's newest workflow runs.
+message WorkflowRunStats {
+  int32 runs = 1;
+  repeated WorkflowRunRepositoryStats repositories = 2;
+}
+
+// The request message for
+// [WorkflowRuns.GetJobLog][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog].
+message GetJobLogRequest {
+  // Required. The run's resource name, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`. The log is resolved
+  // within this run's instance.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Required. The job's name within the run
+  // ([JobRun.name][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.name]).
+  string job = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The byte offset into the log to start from; the `next_offset`
+  // of a previous response continues where it left off, including across
+  // the switch from a job's live stream to its sealed log. Must not be
+  // negative. A read at the offset the log has reached is legal and answers
+  // with no bytes.
+  //
+  // For a log held in the log service (a live stream, or a sealed
+  // `LOG_STORE_LOGGIE` log), the offset is a position in the log as the job
+  // wrote it, counting every byte written, including any its sealed copy did
+  // not retain (see `GetJobLogResponse.gaps`). An offset inside a gap reads
+  // from the first byte retained after it, with the gap's marker first. For a
+  // `LOG_STORE_WORKFLOWS` log, which is its own document (step separators and
+  // caps included) rather than a copy of the live stream, it is a position in
+  // that stored log.
+  int64 offset = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. For a live log, how long the server may wait for bytes past
+  // `offset` before answering — a cursor loop's poll interval, so following
+  // a running job is a series of bounded reads rather than a held-open
+  // connection. Clamped to 30 seconds; zero answers with whatever is
+  // available now. Ignored for a sealed log.
+  int32 wait_seconds = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Which of the job's attempts to read, by its
+  // [JobAttempt.number][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.number];
+  // unset, or the current attempt's number, reads the current attempt (live
+  // while it runs). An earlier attempt's log is served from its sealed copy,
+  // so `wait_seconds` does not apply to it. NOT_FOUND when the job has no
+  // attempt with this number. An attempt whose log was lost (its `log` stream
+  // ABANDONED as `tail_lost`) answers FAILED_PRECONDITION saying so, never an
+  // empty log.
+  optional int32 attempt = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The most bytes of log content to return; gap markers are
+  // extra, and a gap the page passes moves `next_offset` by its size
+  // without counting here. 0, or more than the server's page size (2 MiB),
+  // means the page size. A page the limit cut has `ended` false. Must not
+  // be negative.
+  int64 limit = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. For a sealed log, read its last `tail_bytes` stored bytes:
+  // the page starts that far before the end, or at `offset` if that is
+  // later, so a reader that wants the end of a log does not page through
+  // all of it. The response's `offset` says where the page started. A gap
+  // that ends where the page starts is marked first, as for an `offset`
+  // inside it. Ignored for a live log, whose length is not known until it
+  // ends: the page starts at `offset`. 0 reads from `offset`. Must not be
+  // negative.
+  int64 tail_bytes = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response message for
+// [WorkflowRuns.GetJobLog][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog].
+message GetJobLogResponse {
+  // The log bytes from the requested `offset`, bounded by the server's chunk
+  // size. Raw program output: not sanitized, and not UTF-8 by contract.
+  bytes content = 1;
+
+  // The offset to request next: where `content` left off, in the same
+  // coordinates as the request's `offset` (for a log held in the log
+  // service, the log as written, so it counts the bytes of every gap the
+  // page covered). This is a cursor, not a termination signal — `ended` says
+  // whether more bytes can ever follow. A read that returns no bytes echoes
+  // the requested `offset`, so the first read of an empty log answers zero.
+  int64 next_offset = 2;
+
+  // The digest the log was served under — equal to the job's
+  // [JobRun.log_digest][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.log_digest];
+  // empty for a live response. It covers the stored bytes: the sealed log
+  // without its gaps and without the markers `content` carries for them.
+  string log_digest = 3;
+
+  // Whether `content` came from the job's live log stream rather than its
+  // sealed, content-addressed log. A live read answers as soon as bytes
+  // arrive and otherwise waits out `wait_seconds`, so a follower loops on
+  // `next_offset` with a wait rather than spinning; `content` is empty
+  // whenever the wait elapsed with the job quiet.
+  bool live = 4;
+
+  // Whether `content` reaches the end of the log and no more bytes can
+  // follow: the whole sealed blob has been served, or the live stream has
+  // ended (the job finished, or its producer died — a retried job streams to
+  // a fresh name on the run record). A follower stops here and nowhere else.
+  bool ended = 5;
+
+  // The ranges of the log's output that its sealed copy does not hold, in
+  // log order; empty when the copy is whole, and for a live response. Set
+  // on every sealed response, whatever its offset, so any page tells a
+  // reader the log is incomplete. The offsets a reader pages by are
+  // positions in the log as written, so a gap is the range [`log_offset`,
+  // `log_offset` + `size`) of them; `log_digest` covers the stored bytes
+  // only. So a plain-text reader cannot mistake an incomplete log for a
+  // whole one, `content` also carries one marker line per gap, at the gap's
+  // position, on the page whose range reaches the gap: a line starting
+  // `# [not retained: `, which is not part of the log and counts toward no
+  // offset. A reader whose offset is inside a gap sees its marker first; one
+  // whose offset is at or past the gap's end does not see it.
+  repeated LogGap gaps = 6;
+
+  // Where `content` starts, in the coordinates of the request's `offset`:
+  // that offset, or a later one when `tail_bytes` skipped the bytes before
+  // it.
+  int64 offset = 7;
+}
+
+// LogGap is a range of a job's log output that its sealed copy does not hold.
+message LogGap {
+  // Where the gap sits in the stored bytes `log_digest` covers: the missing
+  // bytes came just before the stored byte at this offset (at the stored
+  // log's size, for a gap that runs to the end). For a reader of the blob by
+  // digest; `offset` and `next_offset` do not page in these coordinates.
+  int64 offset = 1;
+
+  // Where the missing range starts in the log as the job wrote it, counting
+  // every byte written, the missing ones included: the coordinates `offset`
+  // and `next_offset` page in.
+  int64 log_offset = 2;
+
+  // How many bytes are missing.
+  int64 size = 3;
+
+  // Why they are missing. `not_retained`: the log service keeps only the
+  // newest part of a long stream (512 MiB) and no longer held these bytes
+  // when it wrote the sealed copy.
+  string reason = 4;
+}
+
+// The request message for
+// [WorkflowRuns.ListJobAttempts][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListJobAttempts].
+message ListJobAttemptsRequest {
+  // Required. The run's resource name, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`. The attempts are
+  // resolved within this run's instance.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Required. The job's name within the run
+  // ([JobRun.name][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.name]).
+  string job = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Maximum number of attempts to return; the server applies a
+  // default and a ceiling when unset or out of range.
+  int32 page_size = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token from a previous call. All other request fields
+  // must match the call that produced the token.
+  string page_token = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response message for
+// [WorkflowRuns.ListJobAttempts][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListJobAttempts].
+message ListJobAttemptsResponse {
+  // The attempts, ordered by `number` ascending, each with its own `steps`.
+  repeated JobAttempt attempts = 1;
+
+  // A token to retrieve the next page, or empty if there are no more
+  // attempts.
+  string next_page_token = 2;
+}
+
+// The request message for
+// [WorkflowRuns.ReadJobEvents][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadJobEvents].
+message ReadJobEventsRequest {
+  // Retired inline output projection.
+  reserved 7;
+  reserved "omit_output_data";
+
+  // The run's resource name: instances/{instance}/workflowRuns/{run}.
+  string name = 1
+      [(google.api.resource_reference).type = "sandbox.chainguard.dev/WorkflowRun"];
+
+  // The job's name within the run.
+  string job = 2;
+
+  // The attempt to read. Without an attempt or cursor, selects the current
+  // attempt. A cursor keeps reading its original attempt across retries.
+  optional int32 attempt = 3;
+
+  // A previous response's next_cursor; empty starts at the beginning.
+  // Opaque and bound to the run, job, and attempt. If attempt is also set,
+  // it must agree with the cursor. Valid across the live-to-archive switch.
+  string cursor = 4;
+
+  // Maximum events to return: defaults to 100, capped at 1000. A response
+  // may contain fewer events to bound its size. Use ended, not the number
+  // of events, to determine whether reading is complete.
+  int32 page_size = 5;
+
+  // How long to wait for a live stream with no new events, capped at 30
+  // seconds. Zero reads what is available now. Ignored for archived data.
+  int32 wait_seconds = 6;
+}
+
+message ReadJobEventsResponse {
+  // Events in recording order, which need not be timestamp order.
+  repeated RunEvent events = 1;
+
+  // Continue here, including after an empty response. Remains populated
+  // at the end so the last position can be saved; ended signals completion.
+  string next_cursor = 2;
+
+  // True only after reading to the end of a sealed or abandoned stream.
+  bool ended = 3;
+
+  // The selected attempt's number, including when the request omitted it.
+  int32 attempt = 4;
+
+  // Whether the stream is open, sealed, or abandoned. An abandoned stream
+  // has no more events, but may be missing the producer's final records.
+  AttemptStream.StreamState stream_state = 5;
+
+  // Missing portions crossed by this page. A gap can also remove parts of
+  // the adjacent records; incomplete records are omitted. This reports
+  // storage gaps, not events a producer never delivered.
+  repeated JobEventGap gaps = 6;
+}
+
+message JobEventGap {
+  // Index in this response's events immediately after the gap. Zero means
+  // before the first event; events.size() means after the last event.
+  int32 event_index = 1;
+
+  // Why the records are unavailable, for example "not_retained".
+  string reason = 2;
+}
+
+// The request message for
+// [WorkflowRuns.GetExecTree][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetExecTree].
+message GetExecTreeRequest {
+  // Required. The run's resource name, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`. The tree is resolved
+  // within this run's instance.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Required. The job's name within the run
+  // ([JobRun.name][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.name]).
+  string job = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Which of the job's attempts, by its
+  // [JobAttempt.number][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.number];
+  // unset reads the current attempt.
+  optional int32 attempt = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // The step's zero-based position within its job
+  // ([StepRun.position][chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.position]).
+  int32 step = 4;
+}
+
+// The response message for
+// [WorkflowRuns.GetExecTree][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetExecTree].
+message GetExecTreeResponse {
+  // The step's exec-tree document. Its strings are guest- and
+  // tenant-controlled, and a reader must quote them when it renders them.
+  ExecTreeDocument document = 1;
+
+  // The stored document's digest, `sha256:<hex>`, as the step's record
+  // holds it.
+  string digest = 2;
+}
+
+// Metadata about an ongoing
+// [CreateWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateWorkflowRun],
+// carried in the [metadata][google.longrunning.Operation.metadata] field of
+// the Operation.
+message OperationMetadata {
+  // The resource name of the run the operation is executing.
+  string target = 1 [(google.api.resource_reference) = {
+    type: "sandbox.chainguard.dev/WorkflowRun"
+  }];
+
+  // When the operation was created and when it reached a terminal state.
+  google.protobuf.Timestamp create_time = 2;
+  google.protobuf.Timestamp end_time = 3;
+
+  // The run's job statuses, mirroring
+  // [WorkflowRun.jobs][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.jobs].
+  repeated JobRun jobs = 4;
+}
+
+// The request message for
+// [Workflows.CreateWorkflow][chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.CreateWorkflow].
+message CreateWorkflowRequest {
+  // Required. The instance to store the document under, of the form
+  // `instances/{instance}`. Documents are keyed within their instance: the
+  // tenancy boundary is structural, not just an authorization check.
+  string parent = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The workflow document to store. There is no workflow_id: the
+  // resource id is the document's content digest.
+  chainguard.platform.sandbox.v1alpha1.workflow.Workflow workflow = 2
+      [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response message for
+// [Workflows.CreateWorkflow][chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.CreateWorkflow].
+message CreateWorkflowResponse {
+  // The document's content digest: the SHA-256 of its deterministic
+  // serialization, the value a
+  // [WorkflowRun.workflow_digest][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.workflow_digest]
+  // references (within the same instance).
+  chainguard.platform.sandbox.v1alpha1.digest.Digest digest = 1;
+}
+
+// The request message for
+// [Workflows.GetWorkflow][chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.GetWorkflow].
+message GetWorkflowRequest {
+  // Required. The instance the document is stored under, of the form
+  // `instances/{instance}`.
+  string parent = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The content digest of the document to fetch, resolved within
+  // `parent`'s instance.
+  chainguard.platform.sandbox.v1alpha1.digest.Digest digest = 2
+      [(google.api.field_behavior) = REQUIRED];
+}
+
+// HTTPRequestObservation records requests sharing an origin and attached
+// credential type. It deliberately excludes request paths and credential
+// values.
+message HTTPRequestObservation {
+  // The normalized origin hostname, or destination IP when no name exists.
+  string host = 1;
+
+  // The TCP destination port.
+  uint32 port = 2;
+
+  // The number of requests sharing this credential type.
+  uint64 count = 3;
+
+  // The credential attached or restored by the proxy, never its value or any
+  // guest credential. Empty means unknown; "none" means no proxy attachment.
+  string credential_kind = 4;
+
+  // The forwarded HTTP Host when it differs from the recorded origin name.
+  string request_host = 5;
+}
+
+// GitHubWriteObservation records one mutating request the microVM host's
+// proxy restored a sealed GitHub token for, and the status GitHub answered.
+message GitHubWriteObservation {
+  // The HTTP method, such as "DELETE".
+  string method = 1;
+
+  // The canonical route template, such as
+  // "/repos/{o}/{r}/issues/{n}/labels/{name}" or its
+  // "/repositories/{id}/..." form.
+  string route = 2;
+
+  // The label a label-removal route named: one the job's identity lists,
+  // not a guest-chosen string.
+  string label = 3;
+
+  // The HTTP status GitHub answered, or 0 when the transport failed before a
+  // response arrived and the effect is unknown.
+  int32 status = 4;
+}
+
+message ReadRunEventsRequest {
+  // A Run or WorkflowRun resource name; a Run includes all its children.
+  string name = 1;
+
+  // Bound to name. Resuming also discovers new attempts and streams.
+  string cursor = 2;
+
+  // Maximum events, default 100 and capped at 1000. Pages also have byte
+  // and stream-read limits; an empty page need not mean caught_up.
+  int32 page_size = 3;
+
+  // Wait for available history when caught up on a nonterminal execution,
+  // capped at 30 seconds. Zero returns without long polling.
+  int32 wait_seconds = 4;
+}
+
+message ReadRunEventsResponse {
+  // Portions of streams visited by this page, in traversal order. Event
+  // timestamps may precede events returned by an earlier page.
+  repeated RunEventStream streams = 1;
+  string next_cursor = 2;
+
+  // Every discovered stream has been read to its currently available end.
+  // Further observations can arrive, even when phase is DONE; this is not
+  // a run-wide seal. Resume next_cursor to discover them.
+  bool caught_up = 3;
+
+  // Authoritative execution status, independent of recording progress.
+  Phase phase = 4;
+  chainguard.platform.sandbox.v1alpha1.verdict.Outcome outcome = 5;
+}
+
+message RunEventStream {
+  // Ownership resolved from stored records. Event fields are producer
+  // observations and cannot change this scope.
+  string workflow_run = 1;
+  string job = 2;
+  int32 attempt = 3;
+  repeated RunEvent events = 4;
+  AttemptStream.StreamState stream_state = 5;
+
+  // Indices are local to events in this stream portion. Includes known
+  // missing recordings as well as gaps within retained bytes.
+  repeated JobEventGap gaps = 6;
+
+  // The stored attempt, including timing and measured step resources.
+  // Repeated visits return its latest snapshot, not additional usage.
+  // Unset for platform producers, which have no job or attempt.
+  JobAttempt execution = 7;
+
+  // The owning Run, also set for its WorkflowRuns' attempt streams.
+  string run = 8;
+
+  // Platform producer identity and component; unset on attempt streams.
+  string producer_id = 9;
+  string component = 10;
+}
+
+// EventStream associates an independent platform writer with its owning
+// Run or WorkflowRun. The stream keeps Loggie's per-stream completion state.
+message EventStream {
+  string producer_id = 1;
+  string component = 2;
+  AttemptStream stream = 3;
+}
+
+// TreeInput binds a read to one successful producer attempt in this workflow
+// run.
+message TreeInput {
+  string job = 1;
+  int32 attempt = 2;
+  string output = 3;
+  OutputTree tree = 4;
+}
+
+// One explicitly selected attempt; callers do not provide storage identities.
+message GetJobLogAnnotationsRequest {
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+  string job = 2 [(google.api.field_behavior) = REQUIRED];
+  int32 attempt = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// All annotations are inferred from log bytes, not recorded execution spans
+// or job outcomes. Byte ranges are half-open, in GetJobLog coordinates.
+// Unknown kinds and parsers may be ignored.
+message JobLogAnnotation {
+  int64 offset = 1;
+  int64 end_offset = 2;
+  string kind = 3;
+  string message = 4;
+  string timestamp = 5;
+  string level = 6;
+  string parser = 7;
+  // Group content excludes delimiter lines when present. For inferred Go
+  // module download groups, content and annotation bounds are identical.
+  int64 content_offset = 8;
+  int64 content_end_offset = 9;
+  bool closed = 10;
+  int32 warnings = 11;
+  int32 errors = 12;
+}
+
+message GetJobLogAnnotationsResponse {
+  string parser_version = 1;
+  repeated JobLogAnnotation annotations = 2;
+  int64 scanned_offset = 3;
+  // Ended means the source ended, not that every line was recognizable.
+  bool ended = 4;
+  // A storage gap or analysis bound prevented a complete annotation index.
+  bool limited = 5;
+  string log_digest = 6;
+  // More source bytes may yield annotations, including after the record budget
+  // is reached. False after a storage gap or the scan byte limit.
+  bool refreshable = 7;
+}
+
+// ContextUse is how a run's checks use its context: the context bindings in
+// the variables of the checks the run selected, and the `when.expr`
+// condition of every check and foreach entry in the workflows it planned,
+// selected or not. After an edit to the pull request, the GitHub reconciler
+// compares only the values of these bindings and the results of these
+// conditions. It contains no context values.
+message ContextUse {
+  // The bindings, sorted by path and then by filter, without duplicates.
+  repeated ContextBinding bindings = 1;
+
+  // The conditions as authored, sorted, without duplicates.
+  repeated string conditions = 2;
+
+  // For a run whose change edits the sandbox configuration (config_delta),
+  // how the base branch's configuration at the run's base revision uses the
+  // context. The narrowing guard plans that configuration, so these
+  // conditions and checks decide whether it refuses the run. Unset for any
+  // other run, and for a configuration change planned before the planner
+  // recorded it, which the GitHub reconciler compares by the whole of
+  // `context`.
+  BaseContextUse base = 3;
+}
+
+// BaseContextUse is how the base branch's configuration uses the context of
+// a run whose change edits the sandbox configuration. It records no
+// bindings: the run's checks run as the change's own configuration defines
+// them, so the base configuration decides only which checks run.
+message BaseContextUse {
+  // The `when.expr` condition of every check and foreach entry that the
+  // run's trigger plans, as authored, sorted, without duplicates.
+  repeated string conditions = 1;
+
+  // The names of the checks that the run's trigger plans, sorted. A
+  // `ci/run:` label requests one of them by its name, or by its local name
+  // when only one workflow declares that name.
+  repeated string checks = 2;
+}
+
+// ContextBinding is one context binding in a check's variables.
+message ContextBinding {
+  // The bound field's path, starting `context.`, e.g.
+  // `context.github.pull_request.labels`.
+  string path = 1;
+
+  // The items of the list field that the binding keeps. Unset when the
+  // binding passes the whole field.
+  ContextFilter filter = 2;
+}
+
+// ContextFilter selects items of a list field. An entry ending in `*`
+// matches every item that starts with the text before the `*`; any other
+// entry matches one item exactly.
+message ContextFilter {
+  repeated string matches = 1;
+}
+
+// ScheduledEvent pins the occurrence independently of its execution time.
+message ScheduledEvent {
+  google.protobuf.Timestamp scheduled_at = 1 [json_name = "scheduled_at"];
+
+  // Canonical workflow-qualified check names whose schedules fired.
+  repeated string roots = 2;
+}
+
+// SourceAdmission binds a dataplane primary workspace to an authenticated
+// internal producer. Callers cannot supply it or transfer it to another run.
+message SourceAdmission {
+  string producer = 1;
+  string instance = 2;
+  chainguard.platform.sandbox.v1alpha1.digest.Digest workflow_digest = 3;
+  Context context = 4;
+  chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 5;
+  uint32 version = 6;
+}
