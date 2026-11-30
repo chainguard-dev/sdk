@@ -32,6 +32,12 @@ const (
 	// keeping any more of it, or CompleteUpload is called, before Upload
 	// gives up.
 	maxAttempts = 8
+	// attemptTimeout bounds one WriteUpload or CompleteUpload attempt. A
+	// connection that died without either end learning it, as across a
+	// laptop's sleep, otherwise holds the call forever, and no retry runs.
+	// Two minutes carries a full 8 MiB part at about 0.56 Mbps; a slower
+	// link sets PartSize.
+	attemptTimeout = 2 * time.Minute
 	// firstRetryDelay doubles between attempts up to lastRetryDelay, so a
 	// part or a completion rides out about two minutes of outage.
 	firstRetryDelay = time.Second
@@ -82,13 +88,14 @@ func (e *PartRejectedError) Error() string {
 // the upload. It returns the upload once the server has marked it READY.
 //
 // A part is kept until storage acknowledges holding it, and a part that
-// fails with Unavailable or DeadlineExceeded, or that storage keeps none of,
-// is sent again after a backoff. CompleteUpload is repeated the same way on
-// those two codes, since completing a closed upload returns it unchanged. The
-// sealed bytes are randomized, so a
-// failure Upload doesn't retry, or one that outlasts its retries, ends the
-// upload: a caller starts again with a new Upload, and the abandoned upload
-// is left pending for the server to reclaim.
+// fails with Unavailable or DeadlineExceeded, gets no answer within two
+// minutes, or that storage keeps none of, is sent again after a backoff.
+// CompleteUpload is repeated the same way after those two codes or no
+// answer, since completing a closed upload returns it unchanged. The sealed
+// bytes are randomized, so a failure Upload doesn't retry, or one that
+// outlasts its retries, ends the upload: a caller starts again with a new
+// Upload, and the abandoned upload is left pending for the server to
+// reclaim.
 //
 // Upload re-hashes the plaintext as it seals, and holds back the part that
 // would finalize the stored object until the bytes it read match b's Size
@@ -269,12 +276,14 @@ func (w *partWriter) send(offset int64, part []byte) (int64, error) {
 		if err := backoff(w.ctx, attempt); err != nil {
 			return 0, fmt.Errorf("writing the part at offset %d: %w", offset, err)
 		}
-		resp, err := w.uploads.WriteUpload(w.ctx, &harnessv1alpha2.WriteUploadRequest{
+		actx, cancel := context.WithTimeout(w.ctx, attemptTimeout)
+		resp, err := w.uploads.WriteUpload(actx, &harnessv1alpha2.WriteUploadRequest{
 			ParentId: w.org,
 			Id:       w.id,
 			Offset:   offset,
 			Data:     part,
 		})
+		cancel()
 		if err != nil {
 			// A cancelled or expired ctx explains the failure better than
 			// the status gRPC made of it.
@@ -312,7 +321,9 @@ func complete(ctx context.Context, uploads harnessv1alpha2.UploadsClient, req *h
 		if err := backoff(ctx, attempt); err != nil {
 			return nil, err
 		}
-		done, err := uploads.CompleteUpload(ctx, req)
+		actx, cancel := context.WithTimeout(ctx, attemptTimeout)
+		done, err := uploads.CompleteUpload(actx, req)
+		cancel()
 		if err == nil {
 			return done, nil
 		}

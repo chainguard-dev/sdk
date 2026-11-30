@@ -313,6 +313,17 @@ func TestPartUploadRetriesAFailedPart(t *testing.T) {
 		},
 		stored: true,
 	}, {
+		name: "no answer before the part is stored",
+		setup: func(h *partHarness) {
+			h.parts.before = func(ctx context.Context, call int) error { return hangOn(ctx, call, 2) }
+		},
+	}, {
+		name: "no answer after the part is stored",
+		setup: func(h *partHarness) {
+			h.parts.after = func(ctx context.Context, call int) error { return hangOn(ctx, call, 2) }
+		},
+		stored: true,
+	}, {
 		name: "storage keeps none of the part",
 		setup: func(h *partHarness) {
 			h.parts.keep = func(call int, n int64) int64 {
@@ -324,28 +335,30 @@ func TestPartUploadRetriesAFailedPart(t *testing.T) {
 		},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := newPartHarness(t)
-			h.parts.maxPartSize = alignment
-			tc.setup(h)
-			data := randomBytes(t, 3*alignment+100)
-			b, _ := memBundle(data, data)
+			synctest.Test(t, func(t *testing.T) {
+				h := newPartHarness(t)
+				h.parts.maxPartSize = alignment
+				tc.setup(h)
+				data := randomBytes(t, 3*alignment+100)
+				b, _ := memBundle(data, data)
 
-			got, err := (&upload.PartClient{Uploads: h.client}).Upload(t.Context(), org(), b)
-			if err != nil {
-				t.Fatalf("Upload: %v", err)
-			}
-			checkReady(t, h, got, data)
-			writes, _ := h.parts.calls()
-			// The second part is sent twice, from the same offset: storage
-			// either kept it and skips the repeat, or didn't.
-			want := wholeParts(h.parts.only(t).upload.GetEnvelopeSize(), alignment)
-			want = slices.Insert(want, 2, want[1])
-			if diff := cmp.Diff(want, writes, cmp.AllowUnexported(write{})); diff != "" {
-				t.Errorf("writes (-want, +got):\n%s", diff)
-			}
-			if diff := cmp.Diff([]time.Duration{time.Second}, h.slept()); diff != "" {
-				t.Errorf("waits (-want, +got):\n%s", diff)
-			}
+				got, err := (&upload.PartClient{Uploads: h.client}).Upload(t.Context(), org(), b)
+				if err != nil {
+					t.Fatalf("Upload: %v", err)
+				}
+				checkReady(t, h, got, data)
+				writes, _ := h.parts.calls()
+				// The second part is sent twice, from the same offset: storage
+				// either kept it and skips the repeat, or didn't.
+				want := wholeParts(h.parts.only(t).upload.GetEnvelopeSize(), alignment)
+				want = slices.Insert(want, 2, want[1])
+				if diff := cmp.Diff(want, writes, cmp.AllowUnexported(write{})); diff != "" {
+					t.Errorf("writes (-want, +got):\n%s", diff)
+				}
+				if diff := cmp.Diff([]time.Duration{time.Second}, h.slept()); diff != "" {
+					t.Errorf("waits (-want, +got):\n%s", diff)
+				}
+			})
 		})
 	}
 }
@@ -356,6 +369,16 @@ func failOn(call, want int, err error) error {
 		return err
 	}
 	return nil
+}
+
+// hangOn never answers the want'th call, as across a connection that died
+// without either end learning it, and returns once the client gives up on it.
+func hangOn(ctx context.Context, call, want int) error {
+	if call != want {
+		return nil
+	}
+	<-ctx.Done()
+	return ctx.Err()
 }
 
 // dropOn drops the client's connection during the want'th call, and returns
@@ -594,35 +617,42 @@ func TestPartUploadStopsWhenCancelled(t *testing.T) {
 		wantWrites: 1,
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := newPartHarness(t)
-			h.parts.maxPartSize = alignment
-			ctx, cancel := context.WithCancel(t.Context())
-			defer cancel()
-			data := randomBytes(t, tc.size)
-			b, o := memBundle(data, data)
-			// readAtCancel is how much of the bundle Upload had read when
-			// ctx was cancelled.
-			var readAtCancel atomic.Int64
-			progress := tc.setup(t, h, func() {
-				readAtCancel.Store(o.read.Load())
-				cancel()
-			})
+			synctest.Test(t, func(t *testing.T) {
+				h := newPartHarness(t)
+				h.parts.maxPartSize = alignment
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				data := randomBytes(t, tc.size)
+				b, o := memBundle(data, data)
+				// readAtCancel is how much of the bundle Upload had read when
+				// ctx was cancelled.
+				var readAtCancel atomic.Int64
+				progress := tc.setup(t, h, func() {
+					readAtCancel.Store(o.read.Load())
+					cancel()
+				})
 
-			_, err := (&upload.PartClient{Uploads: h.client, Progress: progress}).Upload(ctx, org(), b)
-			if !errors.Is(err, context.Canceled) {
-				t.Fatalf("Upload: got = %v, want context.Canceled", err)
-			}
-			writes, completed := h.parts.calls()
-			if len(writes) != tc.wantWrites || completed != 0 {
-				t.Errorf("WriteUpload and CompleteUpload calls: got = %d and %d, want = %d and 0", len(writes), completed, tc.wantWrites)
-			}
-			// A cancel at the first report comes before the bundle is opened.
-			if calls, closes := o.calls.Load(), o.closes.Load(); calls > 1 || closes != calls {
-				t.Errorf("bundle opened %d and closed %d times, want each open closed once", calls, closes)
-			}
-			if extra := o.read.Load() - readAtCancel.Load(); extra != 0 {
-				t.Errorf("read %d bytes of the bundle after ctx was cancelled, want none", extra)
-			}
+				start := time.Now()
+				_, err := (&upload.PartClient{Uploads: h.client, Progress: progress}).Upload(ctx, org(), b)
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("Upload: got = %v, want context.Canceled", err)
+				}
+				// The cancel ends a call in flight, not the bound on its attempt.
+				if took := time.Since(start); took >= upload.AttemptTimeout {
+					t.Errorf("Upload returned after %v, want before an attempt's %v bound", took, upload.AttemptTimeout)
+				}
+				writes, completed := h.parts.calls()
+				if len(writes) != tc.wantWrites || completed != 0 {
+					t.Errorf("WriteUpload and CompleteUpload calls: got = %d and %d, want = %d and 0", len(writes), completed, tc.wantWrites)
+				}
+				// A cancel at the first report comes before the bundle is opened.
+				if calls, closes := o.calls.Load(), o.closes.Load(); calls > 1 || closes != calls {
+					t.Errorf("bundle opened %d and closed %d times, want each open closed once", calls, closes)
+				}
+				if extra := o.read.Load() - readAtCancel.Load(); extra != 0 {
+					t.Errorf("read %d bytes of the bundle after ctx was cancelled, want none", extra)
+				}
+			})
 		})
 	}
 }
@@ -893,36 +923,48 @@ func TestPartUploadRetriesCompletion(t *testing.T) {
 		setup: func(h *partHarness) {
 			h.parts.afterComplete = func(ctx context.Context, call int) error { return dropOn(ctx, h, call, 1) }
 		},
+	}, {
+		name: "no answer before the upload is closed",
+		setup: func(h *partHarness) {
+			h.parts.beforeComplete = func(ctx context.Context, call int) error { return hangOn(ctx, call, 1) }
+		},
+	}, {
+		name: "no answer after the upload is closed",
+		setup: func(h *partHarness) {
+			h.parts.afterComplete = func(ctx context.Context, call int) error { return hangOn(ctx, call, 1) }
+		},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := newPartHarness(t)
-			h.parts.maxPartSize = alignment
-			tc.setup(h)
-			data := randomBytes(t, 3*alignment+100)
-			b, _ := memBundle(data, data)
-			rec := &recorder{UploadsClient: h.client}
+			synctest.Test(t, func(t *testing.T) {
+				h := newPartHarness(t)
+				h.parts.maxPartSize = alignment
+				tc.setup(h)
+				data := randomBytes(t, 3*alignment+100)
+				b, _ := memBundle(data, data)
+				rec := &recorder{UploadsClient: h.client}
 
-			got, err := (&upload.PartClient{Uploads: rec}).Upload(t.Context(), org(), b)
-			if err != nil {
-				t.Fatalf("Upload: %v", err)
-			}
-			checkReady(t, h, got, data)
-			if diff := cmp.Diff(h.parts.only(t).upload, got, protocmp.Transform()); diff != "" {
-				t.Errorf("upload (-want, +got):\n%s", diff)
-			}
-			writes, completed := h.parts.calls()
-			if diff := cmp.Diff(wholeParts(h.parts.only(t).upload.GetEnvelopeSize(), alignment), writes, cmp.AllowUnexported(write{})); diff != "" {
-				t.Errorf("writes (-want, +got):\n%s", diff)
-			}
-			if completed != 2 || len(rec.completed) != 2 {
-				t.Fatalf("CompleteUpload calls: got = %d, %d received, want = 2", len(rec.completed), completed)
-			}
-			if diff := cmp.Diff(rec.completed[0], rec.completed[1], protocmp.Transform()); diff != "" {
-				t.Errorf("repeated CompleteUpload request (-first, +repeat):\n%s", diff)
-			}
-			if diff := cmp.Diff([]time.Duration{time.Second}, h.slept()); diff != "" {
-				t.Errorf("waits (-want, +got):\n%s", diff)
-			}
+				got, err := (&upload.PartClient{Uploads: rec}).Upload(t.Context(), org(), b)
+				if err != nil {
+					t.Fatalf("Upload: %v", err)
+				}
+				checkReady(t, h, got, data)
+				if diff := cmp.Diff(h.parts.only(t).upload, got, protocmp.Transform()); diff != "" {
+					t.Errorf("upload (-want, +got):\n%s", diff)
+				}
+				writes, completed := h.parts.calls()
+				if diff := cmp.Diff(wholeParts(h.parts.only(t).upload.GetEnvelopeSize(), alignment), writes, cmp.AllowUnexported(write{})); diff != "" {
+					t.Errorf("writes (-want, +got):\n%s", diff)
+				}
+				if completed != 2 || len(rec.completed) != 2 {
+					t.Fatalf("CompleteUpload calls: got = %d, %d received, want = 2", len(rec.completed), completed)
+				}
+				if diff := cmp.Diff(rec.completed[0], rec.completed[1], protocmp.Transform()); diff != "" {
+					t.Errorf("repeated CompleteUpload request (-first, +repeat):\n%s", diff)
+				}
+				if diff := cmp.Diff([]time.Duration{time.Second}, h.slept()); diff != "" {
+					t.Errorf("waits (-want, +got):\n%s", diff)
+				}
+			})
 		})
 	}
 }
@@ -1002,20 +1044,27 @@ func TestPartUploadCompletionStopsWhenCancelled(t *testing.T) {
 		},
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
-			h := newPartHarness(t)
-			ctx, cancel := context.WithCancel(t.Context())
-			defer cancel()
-			tc.setup(t, h, cancel)
-			data := randomBytes(t, 100)
-			b, _ := memBundle(data, data)
+			synctest.Test(t, func(t *testing.T) {
+				h := newPartHarness(t)
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				tc.setup(t, h, cancel)
+				data := randomBytes(t, 100)
+				b, _ := memBundle(data, data)
 
-			_, err := (&upload.PartClient{Uploads: h.client}).Upload(ctx, org(), b)
-			if !errors.Is(err, context.Canceled) {
-				t.Fatalf("Upload: got = %v, want context.Canceled", err)
-			}
-			if _, completed := h.parts.calls(); completed != 1 {
-				t.Errorf("CompleteUpload calls: got = %d, want = 1", completed)
-			}
+				start := time.Now()
+				_, err := (&upload.PartClient{Uploads: h.client}).Upload(ctx, org(), b)
+				if !errors.Is(err, context.Canceled) {
+					t.Fatalf("Upload: got = %v, want context.Canceled", err)
+				}
+				// The cancel ends a call in flight, not the bound on its attempt.
+				if took := time.Since(start); took >= upload.AttemptTimeout {
+					t.Errorf("Upload returned after %v, want before an attempt's %v bound", took, upload.AttemptTimeout)
+				}
+				if _, completed := h.parts.calls(); completed != 1 {
+					t.Errorf("CompleteUpload calls: got = %d, want = 1", completed)
+				}
+			})
 		})
 	}
 }

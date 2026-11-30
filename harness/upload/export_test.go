@@ -21,3 +21,6 @@ func ReplaceSleep(t *testing.T, f func(context.Context, time.Duration) error) {
 	sleep = f
 	t.Cleanup(func() { sleep = old })
 }
+
+// AttemptTimeout bounds one WriteUpload or CompleteUpload attempt.
+const AttemptTimeout = attemptTimeout
