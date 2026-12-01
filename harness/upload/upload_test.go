@@ -272,10 +272,11 @@ func TestUploadRefusesBeforeAnyRPC(t *testing.T) {
 	data := []byte("a\n")
 	valid := func() *upload.Bundle { b, _ := memBundle(data, data); return b }
 	for _, tc := range []struct {
-		name    string
-		noAPI   bool
-		bundle  func() *upload.Bundle
-		wantErr string
+		name      string
+		noAPI     bool
+		reportKey []byte
+		bundle    func() *upload.Bundle
+		wantErr   string
 	}{{
 		name:    "no Uploads client",
 		noAPI:   true,
@@ -305,10 +306,16 @@ func TestUploadRefusesBeforeAnyRPC(t *testing.T) {
 		name:    "bare hex digest",
 		bundle:  func() *upload.Bundle { b := valid(); b.SHA256 = strings.TrimPrefix(b.SHA256, "sha256:"); return b },
 		wantErr: "64 lowercase hex digits",
+	}, {
+		name:      "report public key",
+		reportKey: []byte{0x30},
+		bundle:    valid,
+		wantErr:   "v1alpha1 uploads cannot carry a report public key",
 	}} {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarness(t)
 			c := newClient(h)
+			c.ReportPublicKey = tc.reportKey
 			if tc.noAPI {
 				c.Uploads = nil
 			}

@@ -47,6 +47,9 @@ type Client struct {
 	// HTTP carries the sealed bundle to the signed URL. Nil means
 	// http.DefaultClient. Upload uses a copy that never follows redirects.
 	HTTP *http.Client
+	// ReportPublicKey must be empty: v1alpha1 has no field for it, so Upload
+	// refuses a key rather than record the upload keyless.
+	ReportPublicKey []byte
 }
 
 // RejectedError is returned by Upload when CompleteUpload ends in any status
@@ -71,6 +74,9 @@ func (e *RejectedError) Error() string {
 func (c *Client) Upload(ctx context.Context, org string, b *Bundle) (*harnesspb.Upload, error) {
 	if c.Uploads == nil {
 		return nil, errors.New("no Uploads client")
+	}
+	if len(c.ReportPublicKey) != 0 {
+		return nil, errors.New("harness v1alpha1 uploads cannot carry a report public key; upload through v1alpha2 with PartClient")
 	}
 	if err := checkBundle(b); err != nil {
 		return nil, err

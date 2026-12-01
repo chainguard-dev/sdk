@@ -71,6 +71,10 @@ type PartClient struct {
 	// must be a positive multiple of 256 KiB. Zero, or a value over
 	// max_part_size or 8 MiB, means the smaller of those two.
 	PartSize int64
+	// ReportPublicKey, when set, is the DER SubjectPublicKeyInfo of the
+	// organization's report key, recorded with the upload. Nil leaves the
+	// upload keyless.
+	ReportPublicKey []byte
 }
 
 // PartRejectedError is returned by PartClient.Upload when CompleteUpload
@@ -125,10 +129,11 @@ func (c *PartClient) Upload(ctx context.Context, org string, b *Bundle) (*harnes
 		return nil, fmt.Errorf("sizing the sealed bundle: %w", err)
 	}
 	created, err := c.Uploads.CreateUpload(ctx, &harnessv1alpha2.CreateUploadRequest{
-		ParentId:     org,
-		EnvelopeSize: size,
-		BundleSize:   b.Size,
-		BundleSha256: b.SHA256,
+		ParentId:        org,
+		EnvelopeSize:    size,
+		BundleSize:      b.Size,
+		BundleSha256:    b.SHA256,
+		ReportPublicKey: c.ReportPublicKey,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating the upload: %w", err)

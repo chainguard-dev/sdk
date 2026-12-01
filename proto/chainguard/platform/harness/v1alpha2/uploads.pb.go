@@ -458,9 +458,22 @@ type CreateUploadRequest struct {
 	// bundle_sha256 is the sha256 of the plaintext bundle, as
 	// "sha256:<64-hex>". The server never sees the plaintext, so it cannot
 	// verify it, and records it as a claim for a hunt to check after decryption.
-	BundleSha256  string `protobuf:"bytes,4,opt,name=bundle_sha256,json=bundleSha256,proto3" json:"bundle_sha256,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	BundleSha256 string `protobuf:"bytes,4,opt,name=bundle_sha256,json=bundleSha256,proto3" json:"bundle_sha256,omitempty"`
+	// report_public_key is the DER SubjectPublicKeyInfo of the organization's
+	// RSA-OAEP-3072 report key. Each hunt's report key is wrapped to it for
+	// delivery, and the customer holds the private half. Chainguard keeps its
+	// own wrapped copy of the report key for audited review, as the Reports
+	// service describes.
+	//
+	// An organization has one report key, sent on every keyed upload: the first
+	// keyed upload sets it, and a later one carrying a different key fails with
+	// FAILED_PRECONDITION naming the active key's SHA-256. A key that
+	// harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+	// with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload
+	// whose report is delivered by hand.
+	ReportPublicKey []byte `protobuf:"bytes,5,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CreateUploadRequest) Reset() {
@@ -519,6 +532,13 @@ func (x *CreateUploadRequest) GetBundleSha256() string {
 		return x.BundleSha256
 	}
 	return ""
+}
+
+func (x *CreateUploadRequest) GetReportPublicKey() []byte {
+	if x != nil {
+		return x.ReportPublicKey
+	}
+	return nil
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.
@@ -991,14 +1011,15 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\x03pem\x18\x01 \x01(\tR\x03pem\x12\x1c\n" +
 	"\talgorithm\x18\x02 \x01(\tR\talgorithm\x12\x1f\n" +
 	"\vkey_version\x18\x03 \x01(\tR\n" +
-	"keyVersion\"\xbb\x01\n" +
+	"keyVersion\"\xed\x01\n" +
 	"\x13CreateUploadRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12)\n" +
 	"\renvelope_size\x18\x02 \x01(\x03B\x04\xe2A\x01\x02R\fenvelopeSize\x12%\n" +
 	"\vbundle_size\x18\x03 \x01(\x03B\x04\xe2A\x01\x02R\n" +
 	"bundleSize\x12)\n" +
-	"\rbundle_sha256\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fbundleSha256\"\x80\x01\n" +
+	"\rbundle_sha256\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fbundleSha256\x120\n" +
+	"\x11report_public_key\x18\x05 \x01(\fB\x04\xe2A\x01\x01R\x0freportPublicKey\"\x80\x01\n" +
 	"\x14CreateUploadResponse\x12D\n" +
 	"\x06upload\x18\x01 \x01(\v2,.chainguard.platform.harness.v1alpha2.UploadR\x06upload\x12\"\n" +
 	"\rmax_part_size\x18\x02 \x01(\x03R\vmaxPartSize\"\x8b\x01\n" +

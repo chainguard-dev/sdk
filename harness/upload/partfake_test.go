@@ -52,6 +52,8 @@ type partRecord struct {
 	upload *harnessv1alpha2.Upload
 	// stored is the sealed bytes storage holds from the start.
 	stored []byte
+	// reportKey is the report_public_key CreateUpload received.
+	reportKey []byte
 }
 
 // partsServer is the v1alpha2 Uploads service.
@@ -112,7 +114,7 @@ func (p *partsServer) CreateUpload(_ context.Context, req *harnessv1alpha2.Creat
 		EnvelopeSize: req.GetEnvelopeSize(),
 		BundleSize:   req.GetBundleSize(),
 		BundleSha256: req.GetBundleSha256(),
-	}}
+	}, reportKey: req.GetReportPublicKey()}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.records == nil {

@@ -320,6 +320,20 @@ message CreateUploadRequest {
   // "sha256:<64-hex>". The server never sees the plaintext, so it cannot
   // verify it, and records it as a claim for a hunt to check after decryption.
   string bundle_sha256 = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // report_public_key is the DER SubjectPublicKeyInfo of the organization's
+  // RSA-OAEP-3072 report key. Each hunt's report key is wrapped to it for
+  // delivery, and the customer holds the private half. Chainguard keeps its
+  // own wrapped copy of the report key for audited review, as the Reports
+  // service describes.
+  //
+  // An organization has one report key, sent on every keyed upload: the first
+  // keyed upload sets it, and a later one carrying a different key fails with
+  // FAILED_PRECONDITION naming the active key's SHA-256. A key that
+  // harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+  // with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload
+  // whose report is delivered by hand.
+  bytes report_public_key = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.

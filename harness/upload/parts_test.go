@@ -8,6 +8,7 @@ package upload_test
 import (
 	"bytes"
 	"context"
+	"crypto/x509"
 	"errors"
 	"slices"
 	"strconv"
@@ -530,6 +531,35 @@ func TestPartUploadReportsOnePart(t *testing.T) {
 	envelope := h.parts.only(t).upload.GetEnvelopeSize()
 	if diff := cmp.Diff([]report{{0, envelope}, {envelope, envelope}}, got); diff != "" {
 		t.Errorf("Progress calls (-want, +got):\n%s", diff)
+	}
+}
+
+func TestPartUploadSendsTheReportKey(t *testing.T) {
+	der, err := x509.MarshalPKIXPublicKey(&orgKey().PublicKey)
+	if err != nil {
+		t.Fatalf("MarshalPKIXPublicKey: %v", err)
+	}
+	for _, tc := range []struct {
+		name string
+		key  []byte
+	}{
+		{name: "keyed", key: der},
+		{name: "keyless"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newPartHarness(t)
+			data := []byte("a\n")
+			b, _ := memBundle(data, data)
+
+			got, err := (&upload.PartClient{Uploads: h.client, ReportPublicKey: tc.key}).Upload(t.Context(), org(), b)
+			if err != nil {
+				t.Fatalf("Upload: %v", err)
+			}
+			checkReady(t, h, got, data)
+			if sent := h.parts.only(t).reportKey; !bytes.Equal(sent, tc.key) {
+				t.Errorf("report_public_key: got = %x, want = %x", sent, tc.key)
+			}
+		})
 	}
 }
 
