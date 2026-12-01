@@ -78,10 +78,12 @@ message ListOrgVulnsRequest {
   // upstream or a Chainguard rebuild, as chainctl counts it. Field 7 was
   // has_chainguard_fix, a narrower rule.
   optional bool has_fix = 7;
-  // ecosystem keeps records with an affected package in this ecosystem,
-  // compared ignoring case.
-  string ecosystem = 8;
+  // Deprecated: use ecosystems. It is still honored, as one more element of
+  // ecosystems, under the same limits: a bad value is InvalidArgument on
+  // ecosystems.
+  string ecosystem = 8 [deprecated = true];
   // package_name keeps records with an affected package of exactly this name.
+  // With ecosystems, both must hold on the same package.
   string package_name = 9;
   // embargo_ends_after keeps records whose public embargo end is at or after
   // it, rounded up to the microsecond. With embargo_ends_before it forms the
@@ -101,6 +103,10 @@ message ListOrgVulnsRequest {
   // cgp_id_prefix keeps records whose CGP ID starts with it, compared
   // ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
   string cgp_id_prefix = 14 [(google.api.field_behavior) = OPTIONAL];
+  // ecosystems keeps records with an affected package in any of these
+  // ecosystems, compared ignoring case. At most 1000 elements, each 1 to 64
+  // bytes with no control characters.
+  repeated string ecosystems = 15 [(google.api.field_behavior) = OPTIONAL];
   // disclosed keeps records whose served database_specific.disclosure status
   // is DISCLOSED (true) or any other status (false); unset keeps both. Like
   // has_fix it is a yes/no predicate, not the status: a new status lands on

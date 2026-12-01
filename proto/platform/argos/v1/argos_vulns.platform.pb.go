@@ -189,10 +189,14 @@ type ListOrgVulnsRequest struct {
 	// upstream or a Chainguard rebuild, as chainctl counts it. Field 7 was
 	// has_chainguard_fix, a narrower rule.
 	HasFix *bool `protobuf:"varint,7,opt,name=has_fix,json=hasFix,proto3,oneof" json:"has_fix,omitempty"`
-	// ecosystem keeps records with an affected package in this ecosystem,
-	// compared ignoring case.
+	// Deprecated: use ecosystems. It is still honored, as one more element of
+	// ecosystems, under the same limits: a bad value is InvalidArgument on
+	// ecosystems.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Ecosystem string `protobuf:"bytes,8,opt,name=ecosystem,proto3" json:"ecosystem,omitempty"`
 	// package_name keeps records with an affected package of exactly this name.
+	// With ecosystems, both must hold on the same package.
 	PackageName string `protobuf:"bytes,9,opt,name=package_name,json=packageName,proto3" json:"package_name,omitempty"`
 	// embargo_ends_after keeps records whose public embargo end is at or after
 	// it, rounded up to the microsecond. With embargo_ends_before it forms the
@@ -210,6 +214,10 @@ type ListOrgVulnsRequest struct {
 	// cgp_id_prefix keeps records whose CGP ID starts with it, compared
 	// ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
 	CgpIdPrefix string `protobuf:"bytes,14,opt,name=cgp_id_prefix,json=cgpIdPrefix,proto3" json:"cgp_id_prefix,omitempty"`
+	// ecosystems keeps records with an affected package in any of these
+	// ecosystems, compared ignoring case. At most 1000 elements, each 1 to 64
+	// bytes with no control characters.
+	Ecosystems []string `protobuf:"bytes,15,rep,name=ecosystems,proto3" json:"ecosystems,omitempty"`
 	// disclosed keeps records whose served database_specific.disclosure status
 	// is DISCLOSED (true) or any other status (false); unset keeps both. Like
 	// has_fix it is a yes/no predicate, not the status: a new status lands on
@@ -299,6 +307,7 @@ func (x *ListOrgVulnsRequest) GetHasFix() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetEcosystem() string {
 	if x != nil {
 		return x.Ecosystem
@@ -339,6 +348,13 @@ func (x *ListOrgVulnsRequest) GetCgpIdPrefix() string {
 		return x.CgpIdPrefix
 	}
 	return ""
+}
+
+func (x *ListOrgVulnsRequest) GetEcosystems() []string {
+	if x != nil {
+		return x.Ecosystems
+	}
+	return nil
 }
 
 func (x *ListOrgVulnsRequest) GetDisclosed() bool {
@@ -422,7 +438,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\acgp_ids\x18\x02 \x03(\tR\x06cgpIds\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xa1\x05\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xcb\x05\n" +
 	"\x13ListOrgVulnsRequest\x12\x1e\n" +
 	"\x06parent\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12\x1c\n" +
 	"\apackage\x18\x02 \x01(\tB\x02\x18\x01R\apackage\x12\x18\n" +
@@ -431,14 +447,17 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x1b\n" +
 	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\x12?\n" +
 	"\rupdated_since\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\fupdatedSince\x12\x1c\n" +
-	"\ahas_fix\x18\a \x01(\bH\x00R\x06hasFix\x88\x01\x01\x12\x1c\n" +
-	"\tecosystem\x18\b \x01(\tR\tecosystem\x12!\n" +
+	"\ahas_fix\x18\a \x01(\bH\x00R\x06hasFix\x88\x01\x01\x12 \n" +
+	"\tecosystem\x18\b \x01(\tB\x02\x18\x01R\tecosystem\x12!\n" +
 	"\fpackage_name\x18\t \x01(\tR\vpackageName\x12N\n" +
 	"\x12embargo_ends_after\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x10embargoEndsAfter\x12P\n" +
 	"\x13embargo_ends_before\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x11embargoEndsBefore\x12G\n" +
 	"\border_by\x18\n" +
 	" \x01(\x0e2&.chainguard.platform.argos.VulnOrderByB\x04\xe2A\x01\x01R\aorderBy\x12(\n" +
-	"\rcgp_id_prefix\x18\x0e \x01(\tB\x04\xe2A\x01\x01R\vcgpIdPrefix\x12'\n" +
+	"\rcgp_id_prefix\x18\x0e \x01(\tB\x04\xe2A\x01\x01R\vcgpIdPrefix\x12$\n" +
+	"\n" +
+	"ecosystems\x18\x0f \x03(\tB\x04\xe2A\x01\x01R\n" +
+	"ecosystems\x12'\n" +
 	"\tdisclosed\x18\x12 \x01(\bB\x04\xe2A\x01\x01H\x01R\tdisclosed\x88\x01\x01B\n" +
 	"\n" +
 	"\b_has_fixB\f\n" +
