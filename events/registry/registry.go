@@ -87,6 +87,13 @@ type PullEvent struct {
 	// errors.
 	Size int64 `json:"size,omitempty"`
 
+	// PullID identifies this request. It is 128 random bits generated per
+	// request, written as 32 lowercase hex characters, and is set on every
+	// pull event, including HEAD requests and errors. It exists so that
+	// records made elsewhere for the same request, such as the log of the bytes
+	// delivered for a redirected blob, can be joined to this event.
+	PullID string `json:"pull_id,omitempty"`
+
 	// When holds when the pull occurred.
 	When civil.DateTime `json:"when"`
 
