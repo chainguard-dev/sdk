@@ -99,6 +99,13 @@ message Environment {
   string arch = 7;
 
   KernelModules kernel_modules = 8;
+
+  // The digest-pinned OCI image reference (e.g.
+  // "cgr.dev/chainguard/wolfi-base@sha256:...") whose filesystem is the guest
+  // rootfs, instead of `packages`. Empty for an apk-built rootfs. When set,
+  // `packages` and `lock` are empty: nothing is layered onto the image, so
+  // the reference alone is the rootfs identity. A tag MUST NOT appear here.
+  string image = 9;
 }
 
 // A single environment variable (a sorted repeated field rather than a map,

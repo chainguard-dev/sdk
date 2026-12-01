@@ -210,6 +210,12 @@ type Environment struct {
 	// APK aliases such as "x86_64" MUST be normalized before fingerprinting.
 	Arch          string         `protobuf:"bytes,7,opt,name=arch,proto3" json:"arch,omitempty"`
 	KernelModules *KernelModules `protobuf:"bytes,8,opt,name=kernel_modules,json=kernelModules,proto3" json:"kernel_modules,omitempty"`
+	// The digest-pinned OCI image reference (e.g.
+	// "cgr.dev/chainguard/wolfi-base@sha256:...") whose filesystem is the guest
+	// rootfs, instead of `packages`. Empty for an apk-built rootfs. When set,
+	// `packages` and `lock` are empty: nothing is layered onto the image, so
+	// the reference alone is the rootfs identity. A tag MUST NOT appear here.
+	Image         string `protobuf:"bytes,9,opt,name=image,proto3" json:"image,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -298,6 +304,13 @@ func (x *Environment) GetKernelModules() *KernelModules {
 		return x.KernelModules
 	}
 	return nil
+}
+
+func (x *Environment) GetImage() string {
+	if x != nil {
+		return x.Image
+	}
+	return ""
 }
 
 // A single environment variable (a sorted repeated field rather than a map,
@@ -711,7 +724,7 @@ var File_chainguard_platform_sandbox_v1alpha1_environment_environment_proto prot
 
 const file_chainguard_platform_sandbox_v1alpha1_environment_environment_proto_rawDesc = "" +
 	"\n" +
-	"Bchainguard/platform/sandbox/v1alpha1/environment/environment.proto\x120chainguard.platform.sandbox.v1alpha1.environment\x1a\x1egoogle/protobuf/duration.proto\"\xc5\x04\n" +
+	"Bchainguard/platform/sandbox/v1alpha1/environment/environment.proto\x120chainguard.platform.sandbox.v1alpha1.environment\x1a\x1egoogle/protobuf/duration.proto\"\xdb\x04\n" +
 	"\vEnvironment\x12\x1a\n" +
 	"\bpackages\x18\x01 \x03(\tR\bpackages\x12S\n" +
 	"\x04lock\x18\x02 \x03(\v2?.chainguard.platform.sandbox.v1alpha1.environment.LockedPackageR\x04lock\x12v\n" +
@@ -720,7 +733,8 @@ const file_chainguard_platform_sandbox_v1alpha1_environment_environment_proto_ra
 	"\fegress_allow\x18\x05 \x03(\tR\vegressAllow\x12U\n" +
 	"\bservices\x18\x06 \x03(\v29.chainguard.platform.sandbox.v1alpha1.environment.ServiceR\bservices\x12\x12\n" +
 	"\x04arch\x18\a \x01(\tR\x04arch\x12f\n" +
-	"\x0ekernel_modules\x18\b \x01(\v2?.chainguard.platform.sandbox.v1alpha1.environment.KernelModulesR\rkernelModules\"?\n" +
+	"\x0ekernel_modules\x18\b \x01(\v2?.chainguard.platform.sandbox.v1alpha1.environment.KernelModulesR\rkernelModules\x12\x14\n" +
+	"\x05image\x18\t \x01(\tR\x05image\"?\n" +
 	"\x13EnvironmentVariable\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value\"U\n" +
