@@ -42,6 +42,11 @@ type retiredBit struct {
 // `reserved` covers enum numbers only — this map is the reservation ledger for
 // bits. When deleting a capability, add its bit here with its enum number and
 // a reference.
+//
+// Strip a capability from every stored role before you reserve its enum
+// number. A stored number with no descriptor counts as capability skew until
+// every role naming it is rewritten. A deprecated capability does not count,
+// so deprecate it first.
 var neverAssignBits = map[uint32]retiredBit{
 	0:   {reason: "never assigned; keep unused"},
 	40:  {number: 1601, reason: "registry.pull, deleted in mono#23247"},
