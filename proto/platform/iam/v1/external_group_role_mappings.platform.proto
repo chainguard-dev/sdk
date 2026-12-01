@@ -118,13 +118,14 @@ message ExternalGroupRoleMapping {
   // When this mapping was created.
   google.protobuf.Timestamp created_at = 6;
 
-  // privileged_role reports whether role_uidp names a privileged role: the
-  // built-in owner or support role. SCIM provisioning never creates persistent
-  // role bindings from such a mapping, so its members hold the role only
-  // through capabilities granted at sign-in, which expire with the session.
-  // Output only: derived from the role on every read; a value supplied on
-  // Create is ignored. It reads false if that lookup fails, so false is not
-  // proof the role is unprivileged.
+  // privileged_role reports whether role_uidp names a role SCIM provisioning
+  // never binds: the built-in support role. SCIM creates no persistent role
+  // bindings from such a mapping, so its members hold the role only through
+  // capabilities granted at sign-in, which expire with the session. A mapping
+  // to the built-in owner role reads false: SCIM grants owner like any other
+  // role. Output only: derived from the role on every read; a value supplied
+  // on Create is ignored. It reads false if that lookup fails, so false is not
+  // proof SCIM binds the role.
   bool privileged_role = 7;
 }
 

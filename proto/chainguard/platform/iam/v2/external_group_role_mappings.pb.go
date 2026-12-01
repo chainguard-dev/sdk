@@ -46,12 +46,13 @@ type ExternalGroupRoleMapping struct {
 	Scope string `protobuf:"bytes,5,opt,name=scope,proto3" json:"scope,omitempty"`
 	// When the mapping was created.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	// Whether role_uid names a privileged role: the built-in owner or support
-	// role. SCIM provisioning never creates persistent role bindings from such a
+	// Whether role_uid names a role SCIM provisioning never binds: the built-in
+	// support role. SCIM creates no persistent role bindings from such a
 	// mapping, so its members hold the role only through capabilities granted at
-	// sign-in, which expire with the session. Derived from the role on every
-	// read; a value supplied on create is ignored. It reads false if that lookup
-	// fails, so false is not proof the role is unprivileged.
+	// sign-in, which expire with the session. A mapping to the built-in owner
+	// role reads false: SCIM grants owner like any other role. Derived from the
+	// role on every read; a value supplied on create is ignored. It reads false
+	// if that lookup fails, so false is not proof SCIM binds the role.
 	PrivilegedRole bool `protobuf:"varint,7,opt,name=privileged_role,json=privilegedRole,proto3" json:"privileged_role,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
