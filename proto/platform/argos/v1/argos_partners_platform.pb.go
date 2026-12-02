@@ -458,6 +458,11 @@ type PartnerCapabilityState struct {
 	// rejection_reasons maps a rejected capability's display name to the
 	// reason it was rejected, so the partner can see why.
 	RejectionReasons map[string]string `protobuf:"bytes,4,rep,name=rejection_reasons,json=rejectionReasons,proto3" json:"rejection_reasons,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// state_change_times maps a capability's display name to when its review
+	// state last changed: requested, re-requested after a rejection, approved,
+	// rejected or revoked. A capability has no entry when its state last
+	// changed before these times were recorded.
+	StateChangeTimes map[string]*timestamppb.Timestamp `protobuf:"bytes,5,rep,name=state_change_times,json=stateChangeTimes,proto3" json:"state_change_times,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -516,6 +521,13 @@ func (x *PartnerCapabilityState) GetRejectedCapabilities() []string {
 func (x *PartnerCapabilityState) GetRejectionReasons() map[string]string {
 	if x != nil {
 		return x.RejectionReasons
+	}
+	return nil
+}
+
+func (x *PartnerCapabilityState) GetStateChangeTimes() map[string]*timestamppb.Timestamp {
+	if x != nil {
+		return x.StateChangeTimes
 	}
 	return nil
 }
@@ -1579,15 +1591,19 @@ const file_argos_partners_platform_proto_rawDesc = "" +
 	"\n" +
 	"partner_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\tpartnerId\x12\"\n" +
 	"\fcapabilities\x18\x02 \x03(\tR\fcapabilities\x12\x1c\n" +
-	"\tinterests\x18\x03 \x03(\tR\tinterests\"\xf0\x02\n" +
+	"\tinterests\x18\x03 \x03(\tR\tinterests\"\xce\x04\n" +
 	"\x16PartnerCapabilityState\x121\n" +
 	"\x14pending_capabilities\x18\x01 \x03(\tR\x13pendingCapabilities\x123\n" +
 	"\x15approved_capabilities\x18\x02 \x03(\tR\x14approvedCapabilities\x123\n" +
 	"\x15rejected_capabilities\x18\x03 \x03(\tR\x14rejectedCapabilities\x12t\n" +
-	"\x11rejection_reasons\x18\x04 \x03(\v2G.chainguard.platform.argos.PartnerCapabilityState.RejectionReasonsEntryR\x10rejectionReasons\x1aC\n" +
+	"\x11rejection_reasons\x18\x04 \x03(\v2G.chainguard.platform.argos.PartnerCapabilityState.RejectionReasonsEntryR\x10rejectionReasons\x12{\n" +
+	"\x12state_change_times\x18\x05 \x03(\v2G.chainguard.platform.argos.PartnerCapabilityState.StateChangeTimesEntryB\x04\xe2A\x01\x03R\x10stateChangeTimes\x1aC\n" +
 	"\x15RejectionReasonsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xda\x01\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a_\n" +
+	"\x15StateChangeTimesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x120\n" +
+	"\x05value\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05value:\x028\x01\"\xda\x01\n" +
 	"\x13PartnerCapabilities\x12U\n" +
 	"\fcapabilities\x18\x01 \x01(\v21.chainguard.platform.argos.PartnerCapabilityStateR\fcapabilities\x12\x1c\n" +
 	"\tinterests\x18\x02 \x03(\tR\tinterests\x12)\n" +
@@ -1719,7 +1735,7 @@ func file_argos_partners_platform_proto_rawDescGZIP() []byte {
 }
 
 var file_argos_partners_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_argos_partners_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_argos_partners_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_argos_partners_platform_proto_goTypes = []any{
 	(MitigationStatus)(0),                     // 0: chainguard.platform.argos.MitigationStatus
 	(*GetPartnerCapabilitiesRequest)(nil),     // 1: chainguard.platform.argos.GetPartnerCapabilitiesRequest
@@ -1747,57 +1763,60 @@ var file_argos_partners_platform_proto_goTypes = []any{
 	(*WithdrawMitigationRequest)(nil),         // 23: chainguard.platform.argos.WithdrawMitigationRequest
 	(*WithdrawMitigationResponse)(nil),        // 24: chainguard.platform.argos.WithdrawMitigationResponse
 	nil,                                       // 25: chainguard.platform.argos.PartnerCapabilityState.RejectionReasonsEntry
-	nil,                                       // 26: chainguard.platform.argos.ListMitigationMethodsResponse.MitigationMethodsEntry
-	nil,                                       // 27: chainguard.platform.argos.ListPartnerReviewsResponse.MitigationMethodsEntry
-	(*fieldmaskpb.FieldMask)(nil),             // 28: google.protobuf.FieldMask
-	(*timestamppb.Timestamp)(nil),             // 29: google.protobuf.Timestamp
+	nil,                                       // 26: chainguard.platform.argos.PartnerCapabilityState.StateChangeTimesEntry
+	nil,                                       // 27: chainguard.platform.argos.ListMitigationMethodsResponse.MitigationMethodsEntry
+	nil,                                       // 28: chainguard.platform.argos.ListPartnerReviewsResponse.MitigationMethodsEntry
+	(*fieldmaskpb.FieldMask)(nil),             // 29: google.protobuf.FieldMask
+	(*timestamppb.Timestamp)(nil),             // 30: google.protobuf.Timestamp
 }
 var file_argos_partners_platform_proto_depIdxs = []int32{
-	28, // 0: chainguard.platform.argos.PatchPartnerCapabilitiesRequest.update_mask:type_name -> google.protobuf.FieldMask
+	29, // 0: chainguard.platform.argos.PatchPartnerCapabilitiesRequest.update_mask:type_name -> google.protobuf.FieldMask
 	4,  // 1: chainguard.platform.argos.UpdatePartnerCapabilitiesResponse.capabilities:type_name -> chainguard.platform.argos.RequestedCapabilities
 	25, // 2: chainguard.platform.argos.PartnerCapabilityState.rejection_reasons:type_name -> chainguard.platform.argos.PartnerCapabilityState.RejectionReasonsEntry
-	7,  // 3: chainguard.platform.argos.PartnerCapabilities.capabilities:type_name -> chainguard.platform.argos.PartnerCapabilityState
-	26, // 4: chainguard.platform.argos.ListMitigationMethodsResponse.mitigation_methods:type_name -> chainguard.platform.argos.ListMitigationMethodsResponse.MitigationMethodsEntry
-	14, // 5: chainguard.platform.argos.ListPartnerReviewsResponse.partners:type_name -> chainguard.platform.argos.PartnerReview
-	27, // 6: chainguard.platform.argos.ListPartnerReviewsResponse.mitigation_methods:type_name -> chainguard.platform.argos.ListPartnerReviewsResponse.MitigationMethodsEntry
-	7,  // 7: chainguard.platform.argos.PartnerReview.capabilities:type_name -> chainguard.platform.argos.PartnerCapabilityState
-	0,  // 8: chainguard.platform.argos.Mitigation.status:type_name -> chainguard.platform.argos.MitigationStatus
-	29, // 9: chainguard.platform.argos.Mitigation.create_time:type_name -> google.protobuf.Timestamp
-	29, // 10: chainguard.platform.argos.Mitigation.update_time:type_name -> google.protobuf.Timestamp
-	0,  // 11: chainguard.platform.argos.CreateMitigationRequest.status:type_name -> chainguard.platform.argos.MitigationStatus
-	17, // 12: chainguard.platform.argos.ListMitigationsResponse.mitigations:type_name -> chainguard.platform.argos.Mitigation
-	0,  // 13: chainguard.platform.argos.UpdateMitigationRequest.status:type_name -> chainguard.platform.argos.MitigationStatus
-	10, // 14: chainguard.platform.argos.ListMitigationMethodsResponse.MitigationMethodsEntry.value:type_name -> chainguard.platform.argos.MitigationMethod
-	10, // 15: chainguard.platform.argos.ListPartnerReviewsResponse.MitigationMethodsEntry.value:type_name -> chainguard.platform.argos.MitigationMethod
-	1,  // 16: chainguard.platform.argos.ArgosPartners.GetCapabilities:input_type -> chainguard.platform.argos.GetPartnerCapabilitiesRequest
-	2,  // 17: chainguard.platform.argos.ArgosPartners.UpdateCapabilities:input_type -> chainguard.platform.argos.UpdatePartnerCapabilitiesRequest
-	3,  // 18: chainguard.platform.argos.ArgosPartners.PatchCapabilities:input_type -> chainguard.platform.argos.PatchPartnerCapabilitiesRequest
-	6,  // 19: chainguard.platform.argos.ArgosPartners.DeleteCapabilities:input_type -> chainguard.platform.argos.DeletePartnerCapabilitiesRequest
-	9,  // 20: chainguard.platform.argos.ArgosPartners.ListMitigationMethods:input_type -> chainguard.platform.argos.ListMitigationMethodsRequest
-	18, // 21: chainguard.platform.argos.ArgosPartners.CreateMitigation:input_type -> chainguard.platform.argos.CreateMitigationRequest
-	19, // 22: chainguard.platform.argos.ArgosPartners.GetMitigation:input_type -> chainguard.platform.argos.GetMitigationRequest
-	20, // 23: chainguard.platform.argos.ArgosPartners.ListMitigations:input_type -> chainguard.platform.argos.ListMitigationsRequest
-	22, // 24: chainguard.platform.argos.ArgosPartners.UpdateMitigation:input_type -> chainguard.platform.argos.UpdateMitigationRequest
-	23, // 25: chainguard.platform.argos.ArgosPartners.WithdrawMitigation:input_type -> chainguard.platform.argos.WithdrawMitigationRequest
-	12, // 26: chainguard.platform.argos.ArgosPartners.ListPartnerReviews:input_type -> chainguard.platform.argos.ListPartnerReviewsRequest
-	15, // 27: chainguard.platform.argos.ArgosPartners.DecidePartnerCapability:input_type -> chainguard.platform.argos.DecidePartnerCapabilityRequest
-	8,  // 28: chainguard.platform.argos.ArgosPartners.GetCapabilities:output_type -> chainguard.platform.argos.PartnerCapabilities
-	5,  // 29: chainguard.platform.argos.ArgosPartners.UpdateCapabilities:output_type -> chainguard.platform.argos.UpdatePartnerCapabilitiesResponse
-	8,  // 30: chainguard.platform.argos.ArgosPartners.PatchCapabilities:output_type -> chainguard.platform.argos.PartnerCapabilities
-	8,  // 31: chainguard.platform.argos.ArgosPartners.DeleteCapabilities:output_type -> chainguard.platform.argos.PartnerCapabilities
-	11, // 32: chainguard.platform.argos.ArgosPartners.ListMitigationMethods:output_type -> chainguard.platform.argos.ListMitigationMethodsResponse
-	17, // 33: chainguard.platform.argos.ArgosPartners.CreateMitigation:output_type -> chainguard.platform.argos.Mitigation
-	17, // 34: chainguard.platform.argos.ArgosPartners.GetMitigation:output_type -> chainguard.platform.argos.Mitigation
-	21, // 35: chainguard.platform.argos.ArgosPartners.ListMitigations:output_type -> chainguard.platform.argos.ListMitigationsResponse
-	17, // 36: chainguard.platform.argos.ArgosPartners.UpdateMitigation:output_type -> chainguard.platform.argos.Mitigation
-	24, // 37: chainguard.platform.argos.ArgosPartners.WithdrawMitigation:output_type -> chainguard.platform.argos.WithdrawMitigationResponse
-	13, // 38: chainguard.platform.argos.ArgosPartners.ListPartnerReviews:output_type -> chainguard.platform.argos.ListPartnerReviewsResponse
-	16, // 39: chainguard.platform.argos.ArgosPartners.DecidePartnerCapability:output_type -> chainguard.platform.argos.DecidePartnerCapabilityResponse
-	28, // [28:40] is the sub-list for method output_type
-	16, // [16:28] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	26, // 3: chainguard.platform.argos.PartnerCapabilityState.state_change_times:type_name -> chainguard.platform.argos.PartnerCapabilityState.StateChangeTimesEntry
+	7,  // 4: chainguard.platform.argos.PartnerCapabilities.capabilities:type_name -> chainguard.platform.argos.PartnerCapabilityState
+	27, // 5: chainguard.platform.argos.ListMitigationMethodsResponse.mitigation_methods:type_name -> chainguard.platform.argos.ListMitigationMethodsResponse.MitigationMethodsEntry
+	14, // 6: chainguard.platform.argos.ListPartnerReviewsResponse.partners:type_name -> chainguard.platform.argos.PartnerReview
+	28, // 7: chainguard.platform.argos.ListPartnerReviewsResponse.mitigation_methods:type_name -> chainguard.platform.argos.ListPartnerReviewsResponse.MitigationMethodsEntry
+	7,  // 8: chainguard.platform.argos.PartnerReview.capabilities:type_name -> chainguard.platform.argos.PartnerCapabilityState
+	0,  // 9: chainguard.platform.argos.Mitigation.status:type_name -> chainguard.platform.argos.MitigationStatus
+	30, // 10: chainguard.platform.argos.Mitigation.create_time:type_name -> google.protobuf.Timestamp
+	30, // 11: chainguard.platform.argos.Mitigation.update_time:type_name -> google.protobuf.Timestamp
+	0,  // 12: chainguard.platform.argos.CreateMitigationRequest.status:type_name -> chainguard.platform.argos.MitigationStatus
+	17, // 13: chainguard.platform.argos.ListMitigationsResponse.mitigations:type_name -> chainguard.platform.argos.Mitigation
+	0,  // 14: chainguard.platform.argos.UpdateMitigationRequest.status:type_name -> chainguard.platform.argos.MitigationStatus
+	30, // 15: chainguard.platform.argos.PartnerCapabilityState.StateChangeTimesEntry.value:type_name -> google.protobuf.Timestamp
+	10, // 16: chainguard.platform.argos.ListMitigationMethodsResponse.MitigationMethodsEntry.value:type_name -> chainguard.platform.argos.MitigationMethod
+	10, // 17: chainguard.platform.argos.ListPartnerReviewsResponse.MitigationMethodsEntry.value:type_name -> chainguard.platform.argos.MitigationMethod
+	1,  // 18: chainguard.platform.argos.ArgosPartners.GetCapabilities:input_type -> chainguard.platform.argos.GetPartnerCapabilitiesRequest
+	2,  // 19: chainguard.platform.argos.ArgosPartners.UpdateCapabilities:input_type -> chainguard.platform.argos.UpdatePartnerCapabilitiesRequest
+	3,  // 20: chainguard.platform.argos.ArgosPartners.PatchCapabilities:input_type -> chainguard.platform.argos.PatchPartnerCapabilitiesRequest
+	6,  // 21: chainguard.platform.argos.ArgosPartners.DeleteCapabilities:input_type -> chainguard.platform.argos.DeletePartnerCapabilitiesRequest
+	9,  // 22: chainguard.platform.argos.ArgosPartners.ListMitigationMethods:input_type -> chainguard.platform.argos.ListMitigationMethodsRequest
+	18, // 23: chainguard.platform.argos.ArgosPartners.CreateMitigation:input_type -> chainguard.platform.argos.CreateMitigationRequest
+	19, // 24: chainguard.platform.argos.ArgosPartners.GetMitigation:input_type -> chainguard.platform.argos.GetMitigationRequest
+	20, // 25: chainguard.platform.argos.ArgosPartners.ListMitigations:input_type -> chainguard.platform.argos.ListMitigationsRequest
+	22, // 26: chainguard.platform.argos.ArgosPartners.UpdateMitigation:input_type -> chainguard.platform.argos.UpdateMitigationRequest
+	23, // 27: chainguard.platform.argos.ArgosPartners.WithdrawMitigation:input_type -> chainguard.platform.argos.WithdrawMitigationRequest
+	12, // 28: chainguard.platform.argos.ArgosPartners.ListPartnerReviews:input_type -> chainguard.platform.argos.ListPartnerReviewsRequest
+	15, // 29: chainguard.platform.argos.ArgosPartners.DecidePartnerCapability:input_type -> chainguard.platform.argos.DecidePartnerCapabilityRequest
+	8,  // 30: chainguard.platform.argos.ArgosPartners.GetCapabilities:output_type -> chainguard.platform.argos.PartnerCapabilities
+	5,  // 31: chainguard.platform.argos.ArgosPartners.UpdateCapabilities:output_type -> chainguard.platform.argos.UpdatePartnerCapabilitiesResponse
+	8,  // 32: chainguard.platform.argos.ArgosPartners.PatchCapabilities:output_type -> chainguard.platform.argos.PartnerCapabilities
+	8,  // 33: chainguard.platform.argos.ArgosPartners.DeleteCapabilities:output_type -> chainguard.platform.argos.PartnerCapabilities
+	11, // 34: chainguard.platform.argos.ArgosPartners.ListMitigationMethods:output_type -> chainguard.platform.argos.ListMitigationMethodsResponse
+	17, // 35: chainguard.platform.argos.ArgosPartners.CreateMitigation:output_type -> chainguard.platform.argos.Mitigation
+	17, // 36: chainguard.platform.argos.ArgosPartners.GetMitigation:output_type -> chainguard.platform.argos.Mitigation
+	21, // 37: chainguard.platform.argos.ArgosPartners.ListMitigations:output_type -> chainguard.platform.argos.ListMitigationsResponse
+	17, // 38: chainguard.platform.argos.ArgosPartners.UpdateMitigation:output_type -> chainguard.platform.argos.Mitigation
+	24, // 39: chainguard.platform.argos.ArgosPartners.WithdrawMitigation:output_type -> chainguard.platform.argos.WithdrawMitigationResponse
+	13, // 40: chainguard.platform.argos.ArgosPartners.ListPartnerReviews:output_type -> chainguard.platform.argos.ListPartnerReviewsResponse
+	16, // 41: chainguard.platform.argos.ArgosPartners.DecidePartnerCapability:output_type -> chainguard.platform.argos.DecidePartnerCapabilityResponse
+	30, // [30:42] is the sub-list for method output_type
+	18, // [18:30] is the sub-list for method input_type
+	18, // [18:18] is the sub-list for extension type_name
+	18, // [18:18] is the sub-list for extension extendee
+	0,  // [0:18] is the sub-list for field type_name
 }
 
 func init() { file_argos_partners_platform_proto_init() }
@@ -1811,7 +1830,7 @@ func file_argos_partners_platform_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_partners_platform_proto_rawDesc), len(file_argos_partners_platform_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

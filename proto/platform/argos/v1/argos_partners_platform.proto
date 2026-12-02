@@ -329,6 +329,12 @@ message PartnerCapabilityState {
   // rejection_reasons maps a rejected capability's display name to the
   // reason it was rejected, so the partner can see why.
   map<string, string> rejection_reasons = 4;
+  // state_change_times maps a capability's display name to when its review
+  // state last changed: requested, re-requested after a rejection, approved,
+  // rejected or revoked. A capability has no entry when its state last
+  // changed before these times were recorded.
+  map<string, google.protobuf.Timestamp> state_change_times = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message PartnerCapabilities {
