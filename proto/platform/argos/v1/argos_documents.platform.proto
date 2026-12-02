@@ -188,6 +188,54 @@ message ArgosDocumentFileBinding {
   // with no recorded reason.
   FailureReason failure_reason = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 
+  // findings are the findings this file's analysis decided, each with how it
+  // was decided and the CGP identifier it landed on, in the order analysis
+  // produced them. A false positive is a finding with OUTCOME_NOT_VULNERABLE.
+  // Empty while analysis is pending, when no per-file outcome is attributable,
+  // for analyses completed before findings were recorded, and when the
+  // platform could not record an analysis's findings (more than 1000, or one
+  // malformed); cgp_ids still lists those files' identifiers. At most 1000 per
+  // file.
+  repeated Finding findings = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Finding is one finding a file's analysis decided.
+  message Finding {
+    // cgp_id is the Chainguard vulnerability identifier (CGP-...) the
+    // finding landed on, and empty when it landed on none: a false positive
+    // with no record, one sent to review, or one analysis could not decide.
+    string cgp_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // outcome is how the finding was decided.
+    Outcome outcome = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+    // Outcome is how a finding was decided. New values may appear; a client
+    // that does not know a value treats it as OUTCOME_UNSPECIFIED.
+    enum Outcome {
+      // The outcome is unknown.
+      OUTCOME_UNSPECIFIED = 0;
+      // The finding is a new vulnerability record.
+      OUTCOME_MINTED = 1;
+      // An existing record already covered the finding.
+      OUTCOME_DUPLICATE = 2;
+      // An existing record's affected range was extended to the finding's
+      // version.
+      OUTCOME_EXTENDED = 3;
+      // A new record, related to an existing one whose fix is absent or
+      // incomplete at the finding's version.
+      OUTCOME_MINT_RELATED = 4;
+      // The finding's version already has the fix.
+      OUTCOME_ALREADY_FIXED = 5;
+      // The finding is not a vulnerability: a false positive. cgp_id, when
+      // set, is a withdrawn record whose assessment says why.
+      OUTCOME_NOT_VULNERABLE = 6;
+      // The finding could not be settled automatically and is with
+      // Chainguard for review.
+      OUTCOME_NEEDS_REVIEW = 7;
+      // The finding could not be decided.
+      OUTCOME_ANALYSIS_FAILED = 8;
+    }
+  }
+
   enum Status {
     // No per-file outcome is attributable: the file was not analyzed as its
     // own unit, or the analysis predates per-file tracking.
