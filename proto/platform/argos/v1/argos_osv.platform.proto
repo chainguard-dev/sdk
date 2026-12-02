@@ -342,6 +342,24 @@ message Disclosure {
 // the record was obtained. Unlike the per-Affected DatabaseSpecific, this
 // applies to the whole vulnerability record.
 message TopLevelDatabaseSpecific {
+  // SeverityLevel is the level of a CVSS score on the CVSS v3 bands. Value
+  // names are unprefixed so the JSON form is the plain level, and nested so
+  // they are scoped to this message. New values may appear.
+  enum SeverityLevel {
+    // SEVERITY_LEVEL_UNSPECIFIED is no level; it is never served.
+    SEVERITY_LEVEL_UNSPECIFIED = 0;
+    // NONE is a score of 0.0.
+    NONE = 1;
+    // LOW is a score from 0.1 to 3.9.
+    LOW = 2;
+    // MEDIUM is a score from 4.0 to 6.9.
+    MEDIUM = 3;
+    // HIGH is a score from 7.0 to 8.9.
+    HIGH = 4;
+    // CRITICAL is a score from 9.0 to 10.0.
+    CRITICAL = 5;
+  }
+
   // patch_status is the patch-generation state of this record.
   PatchStatus patch_status = 1 [json_name = "patch_status"];
 
@@ -357,6 +375,14 @@ message TopLevelDatabaseSpecific {
   // apart from one withdrawn after publication, which never carries it.
   Assessment assessment = 4 [
     json_name = "assessment",
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // severity is the level of the record's highest-scoring CVSS entry, on the
+  // CVSS v3 bands whatever the CVSS version. It is absent when the record has
+  // no parseable CVSS score.
+  SeverityLevel severity = 5 [
+    json_name = "severity",
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
 }

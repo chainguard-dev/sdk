@@ -373,6 +373,73 @@ func (Disclosure_Type) EnumDescriptor() ([]byte, []int) {
 	return file_argos_osv_platform_proto_rawDescGZIP(), []int{11, 1}
 }
 
+// SeverityLevel is the level of a CVSS score on the CVSS v3 bands. Value
+// names are unprefixed so the JSON form is the plain level, and nested so
+// they are scoped to this message. New values may appear.
+type TopLevelDatabaseSpecific_SeverityLevel int32
+
+const (
+	// SEVERITY_LEVEL_UNSPECIFIED is no level; it is never served.
+	TopLevelDatabaseSpecific_SEVERITY_LEVEL_UNSPECIFIED TopLevelDatabaseSpecific_SeverityLevel = 0
+	// NONE is a score of 0.0.
+	TopLevelDatabaseSpecific_NONE TopLevelDatabaseSpecific_SeverityLevel = 1
+	// LOW is a score from 0.1 to 3.9.
+	TopLevelDatabaseSpecific_LOW TopLevelDatabaseSpecific_SeverityLevel = 2
+	// MEDIUM is a score from 4.0 to 6.9.
+	TopLevelDatabaseSpecific_MEDIUM TopLevelDatabaseSpecific_SeverityLevel = 3
+	// HIGH is a score from 7.0 to 8.9.
+	TopLevelDatabaseSpecific_HIGH TopLevelDatabaseSpecific_SeverityLevel = 4
+	// CRITICAL is a score from 9.0 to 10.0.
+	TopLevelDatabaseSpecific_CRITICAL TopLevelDatabaseSpecific_SeverityLevel = 5
+)
+
+// Enum value maps for TopLevelDatabaseSpecific_SeverityLevel.
+var (
+	TopLevelDatabaseSpecific_SeverityLevel_name = map[int32]string{
+		0: "SEVERITY_LEVEL_UNSPECIFIED",
+		1: "NONE",
+		2: "LOW",
+		3: "MEDIUM",
+		4: "HIGH",
+		5: "CRITICAL",
+	}
+	TopLevelDatabaseSpecific_SeverityLevel_value = map[string]int32{
+		"SEVERITY_LEVEL_UNSPECIFIED": 0,
+		"NONE":                       1,
+		"LOW":                        2,
+		"MEDIUM":                     3,
+		"HIGH":                       4,
+		"CRITICAL":                   5,
+	}
+)
+
+func (x TopLevelDatabaseSpecific_SeverityLevel) Enum() *TopLevelDatabaseSpecific_SeverityLevel {
+	p := new(TopLevelDatabaseSpecific_SeverityLevel)
+	*p = x
+	return p
+}
+
+func (x TopLevelDatabaseSpecific_SeverityLevel) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (TopLevelDatabaseSpecific_SeverityLevel) Descriptor() protoreflect.EnumDescriptor {
+	return file_argos_osv_platform_proto_enumTypes[6].Descriptor()
+}
+
+func (TopLevelDatabaseSpecific_SeverityLevel) Type() protoreflect.EnumType {
+	return &file_argos_osv_platform_proto_enumTypes[6]
+}
+
+func (x TopLevelDatabaseSpecific_SeverityLevel) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use TopLevelDatabaseSpecific_SeverityLevel.Descriptor instead.
+func (TopLevelDatabaseSpecific_SeverityLevel) EnumDescriptor() ([]byte, []int) {
+	return file_argos_osv_platform_proto_rawDescGZIP(), []int{12, 0}
+}
+
 // ReferenceType mirrors the OSV spec's reference type vocabulary. Value
 // names are deliberately unprefixed so the JSON wire form matches OSV
 // verbatim (the spec uses bare "FIX" / "WEB" / ...); nested-enum scoping
@@ -434,11 +501,11 @@ func (x Reference_ReferenceType) String() string {
 }
 
 func (Reference_ReferenceType) Descriptor() protoreflect.EnumDescriptor {
-	return file_argos_osv_platform_proto_enumTypes[6].Descriptor()
+	return file_argos_osv_platform_proto_enumTypes[7].Descriptor()
 }
 
 func (Reference_ReferenceType) Type() protoreflect.EnumType {
-	return &file_argos_osv_platform_proto_enumTypes[6]
+	return &file_argos_osv_platform_proto_enumTypes[7]
 }
 
 func (x Reference_ReferenceType) Number() protoreflect.EnumNumber {
@@ -1340,7 +1407,11 @@ type TopLevelDatabaseSpecific struct {
 	// assessment is why the record is a false positive. It is present only on
 	// a withdrawn record that was reported and ruled out, and tells that record
 	// apart from one withdrawn after publication, which never carries it.
-	Assessment    *Assessment `protobuf:"bytes,4,opt,name=assessment,proto3" json:"assessment,omitempty"`
+	Assessment *Assessment `protobuf:"bytes,4,opt,name=assessment,proto3" json:"assessment,omitempty"`
+	// severity is the level of the record's highest-scoring CVSS entry, on the
+	// CVSS v3 bands whatever the CVSS version. It is absent when the record has
+	// no parseable CVSS score.
+	Severity      TopLevelDatabaseSpecific_SeverityLevel `protobuf:"varint,5,opt,name=severity,proto3,enum=chainguard.platform.argos.TopLevelDatabaseSpecific_SeverityLevel" json:"severity,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1401,6 +1472,13 @@ func (x *TopLevelDatabaseSpecific) GetAssessment() *Assessment {
 		return x.Assessment
 	}
 	return nil
+}
+
+func (x *TopLevelDatabaseSpecific) GetSeverity() TopLevelDatabaseSpecific_SeverityLevel {
+	if x != nil {
+		return x.Severity
+	}
+	return TopLevelDatabaseSpecific_SEVERITY_LEVEL_UNSPECIFIED
 }
 
 // Assessment is the judgement that a reported vulnerability is not one, in
@@ -2425,7 +2503,7 @@ const file_argos_osv_platform_proto_rawDesc = "" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\v\n" +
 	"\aAKRITES\x10\x01\x12\x0e\n" +
 	"\n" +
-	"CHAINGUARD\x10\x02\"\xb8\x02\n" +
+	"CHAINGUARD\x10\x02\"\x85\x04\n" +
 	"\x18TopLevelDatabaseSpecific\x12J\n" +
 	"\fpatch_status\x18\x01 \x01(\x0e2&.chainguard.platform.argos.PatchStatusR\fpatch_status\x12<\n" +
 	"\aembargo\x18\x02 \x01(\v2\".chainguard.platform.argos.EmbargoR\aembargo\x12E\n" +
@@ -2434,7 +2512,16 @@ const file_argos_osv_platform_proto_rawDesc = "" +
 	"disclosure\x12K\n" +
 	"\n" +
 	"assessment\x18\x04 \x01(\v2%.chainguard.platform.argos.AssessmentB\x04\xe2A\x01\x03R\n" +
-	"assessment\"\xfb\x01\n" +
+	"assessment\x12c\n" +
+	"\bseverity\x18\x05 \x01(\x0e2A.chainguard.platform.argos.TopLevelDatabaseSpecific.SeverityLevelB\x04\xe2A\x01\x03R\bseverity\"f\n" +
+	"\rSeverityLevel\x12\x1e\n" +
+	"\x1aSEVERITY_LEVEL_UNSPECIFIED\x10\x00\x12\b\n" +
+	"\x04NONE\x10\x01\x12\a\n" +
+	"\x03LOW\x10\x02\x12\n" +
+	"\n" +
+	"\x06MEDIUM\x10\x03\x12\b\n" +
+	"\x04HIGH\x10\x04\x12\f\n" +
+	"\bCRITICAL\x10\x05\"\xfb\x01\n" +
 	"\n" +
 	"Assessment\x12\x1c\n" +
 	"\x06status\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06status\x12*\n" +
@@ -2552,102 +2639,104 @@ func file_argos_osv_platform_proto_rawDescGZIP() []byte {
 	return file_argos_osv_platform_proto_rawDescData
 }
 
-var file_argos_osv_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 7)
+var file_argos_osv_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
 var file_argos_osv_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_argos_osv_platform_proto_goTypes = []any{
-	(PatchStatus)(0),                 // 0: chainguard.platform.argos.PatchStatus
-	(EmbargoStatus)(0),               // 1: chainguard.platform.argos.EmbargoStatus
-	(ExtensionReason)(0),             // 2: chainguard.platform.argos.ExtensionReason
-	(Range_RangeType)(0),             // 3: chainguard.platform.argos.Range.RangeType
-	(Disclosure_Status)(0),           // 4: chainguard.platform.argos.Disclosure.Status
-	(Disclosure_Type)(0),             // 5: chainguard.platform.argos.Disclosure.Type
-	(Reference_ReferenceType)(0),     // 6: chainguard.platform.argos.Reference.ReferenceType
-	(*Package)(nil),                  // 7: chainguard.platform.argos.Package
-	(*Event)(nil),                    // 8: chainguard.platform.argos.Event
-	(*Range)(nil),                    // 9: chainguard.platform.argos.Range
-	(*RangeDatabaseSpecific)(nil),    // 10: chainguard.platform.argos.RangeDatabaseSpecific
-	(*Affected)(nil),                 // 11: chainguard.platform.argos.Affected
-	(*DatabaseSpecific)(nil),         // 12: chainguard.platform.argos.DatabaseSpecific
-	(*ChainguardExtension)(nil),      // 13: chainguard.platform.argos.ChainguardExtension
-	(*FixedArtifact)(nil),            // 14: chainguard.platform.argos.FixedArtifact
-	(*SinkLocator)(nil),              // 15: chainguard.platform.argos.SinkLocator
-	(*Severity)(nil),                 // 16: chainguard.platform.argos.Severity
-	(*Embargo)(nil),                  // 17: chainguard.platform.argos.Embargo
-	(*Disclosure)(nil),               // 18: chainguard.platform.argos.Disclosure
-	(*TopLevelDatabaseSpecific)(nil), // 19: chainguard.platform.argos.TopLevelDatabaseSpecific
-	(*Assessment)(nil),               // 20: chainguard.platform.argos.Assessment
-	(*Reference)(nil),                // 21: chainguard.platform.argos.Reference
-	(*OSVRecord)(nil),                // 22: chainguard.platform.argos.OSVRecord
-	(*OSVQueryRequest)(nil),          // 23: chainguard.platform.argos.OSVQueryRequest
-	(*OSVQueryResponse)(nil),         // 24: chainguard.platform.argos.OSVQueryResponse
-	(*MinimalOSVRecord)(nil),         // 25: chainguard.platform.argos.MinimalOSVRecord
-	(*OSVQueryBatchRequest)(nil),     // 26: chainguard.platform.argos.OSVQueryBatchRequest
-	(*OSVQueryBatchResult)(nil),      // 27: chainguard.platform.argos.OSVQueryBatchResult
-	(*OSVQueryBatchResponse)(nil),    // 28: chainguard.platform.argos.OSVQueryBatchResponse
-	(*GetOSVRequest)(nil),            // 29: chainguard.platform.argos.GetOSVRequest
-	(*DumpOSVRequest)(nil),           // 30: chainguard.platform.argos.DumpOSVRequest
-	(*DumpOSVMetadata)(nil),          // 31: chainguard.platform.argos.DumpOSVMetadata
-	(*DumpOSVResponse)(nil),          // 32: chainguard.platform.argos.DumpOSVResponse
-	(*Embargo_Extension)(nil),        // 33: chainguard.platform.argos.Embargo.Extension
-	(*structpb.Struct)(nil),          // 34: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil),    // 35: google.protobuf.Timestamp
+	(PatchStatus)(0),                            // 0: chainguard.platform.argos.PatchStatus
+	(EmbargoStatus)(0),                          // 1: chainguard.platform.argos.EmbargoStatus
+	(ExtensionReason)(0),                        // 2: chainguard.platform.argos.ExtensionReason
+	(Range_RangeType)(0),                        // 3: chainguard.platform.argos.Range.RangeType
+	(Disclosure_Status)(0),                      // 4: chainguard.platform.argos.Disclosure.Status
+	(Disclosure_Type)(0),                        // 5: chainguard.platform.argos.Disclosure.Type
+	(TopLevelDatabaseSpecific_SeverityLevel)(0), // 6: chainguard.platform.argos.TopLevelDatabaseSpecific.SeverityLevel
+	(Reference_ReferenceType)(0),                // 7: chainguard.platform.argos.Reference.ReferenceType
+	(*Package)(nil),                             // 8: chainguard.platform.argos.Package
+	(*Event)(nil),                               // 9: chainguard.platform.argos.Event
+	(*Range)(nil),                               // 10: chainguard.platform.argos.Range
+	(*RangeDatabaseSpecific)(nil),               // 11: chainguard.platform.argos.RangeDatabaseSpecific
+	(*Affected)(nil),                            // 12: chainguard.platform.argos.Affected
+	(*DatabaseSpecific)(nil),                    // 13: chainguard.platform.argos.DatabaseSpecific
+	(*ChainguardExtension)(nil),                 // 14: chainguard.platform.argos.ChainguardExtension
+	(*FixedArtifact)(nil),                       // 15: chainguard.platform.argos.FixedArtifact
+	(*SinkLocator)(nil),                         // 16: chainguard.platform.argos.SinkLocator
+	(*Severity)(nil),                            // 17: chainguard.platform.argos.Severity
+	(*Embargo)(nil),                             // 18: chainguard.platform.argos.Embargo
+	(*Disclosure)(nil),                          // 19: chainguard.platform.argos.Disclosure
+	(*TopLevelDatabaseSpecific)(nil),            // 20: chainguard.platform.argos.TopLevelDatabaseSpecific
+	(*Assessment)(nil),                          // 21: chainguard.platform.argos.Assessment
+	(*Reference)(nil),                           // 22: chainguard.platform.argos.Reference
+	(*OSVRecord)(nil),                           // 23: chainguard.platform.argos.OSVRecord
+	(*OSVQueryRequest)(nil),                     // 24: chainguard.platform.argos.OSVQueryRequest
+	(*OSVQueryResponse)(nil),                    // 25: chainguard.platform.argos.OSVQueryResponse
+	(*MinimalOSVRecord)(nil),                    // 26: chainguard.platform.argos.MinimalOSVRecord
+	(*OSVQueryBatchRequest)(nil),                // 27: chainguard.platform.argos.OSVQueryBatchRequest
+	(*OSVQueryBatchResult)(nil),                 // 28: chainguard.platform.argos.OSVQueryBatchResult
+	(*OSVQueryBatchResponse)(nil),               // 29: chainguard.platform.argos.OSVQueryBatchResponse
+	(*GetOSVRequest)(nil),                       // 30: chainguard.platform.argos.GetOSVRequest
+	(*DumpOSVRequest)(nil),                      // 31: chainguard.platform.argos.DumpOSVRequest
+	(*DumpOSVMetadata)(nil),                     // 32: chainguard.platform.argos.DumpOSVMetadata
+	(*DumpOSVResponse)(nil),                     // 33: chainguard.platform.argos.DumpOSVResponse
+	(*Embargo_Extension)(nil),                   // 34: chainguard.platform.argos.Embargo.Extension
+	(*structpb.Struct)(nil),                     // 35: google.protobuf.Struct
+	(*timestamppb.Timestamp)(nil),               // 36: google.protobuf.Timestamp
 }
 var file_argos_osv_platform_proto_depIdxs = []int32{
 	3,  // 0: chainguard.platform.argos.Range.type:type_name -> chainguard.platform.argos.Range.RangeType
-	8,  // 1: chainguard.platform.argos.Range.events:type_name -> chainguard.platform.argos.Event
-	10, // 2: chainguard.platform.argos.Range.database_specific:type_name -> chainguard.platform.argos.RangeDatabaseSpecific
-	7,  // 3: chainguard.platform.argos.Affected.package:type_name -> chainguard.platform.argos.Package
-	9,  // 4: chainguard.platform.argos.Affected.ranges:type_name -> chainguard.platform.argos.Range
-	34, // 5: chainguard.platform.argos.Affected.ecosystem_specific:type_name -> google.protobuf.Struct
-	12, // 6: chainguard.platform.argos.Affected.database_specific:type_name -> chainguard.platform.argos.DatabaseSpecific
-	15, // 7: chainguard.platform.argos.DatabaseSpecific.sink_locator:type_name -> chainguard.platform.argos.SinkLocator
-	13, // 8: chainguard.platform.argos.DatabaseSpecific.chainguard:type_name -> chainguard.platform.argos.ChainguardExtension
-	14, // 9: chainguard.platform.argos.ChainguardExtension.fixed_artifacts:type_name -> chainguard.platform.argos.FixedArtifact
+	9,  // 1: chainguard.platform.argos.Range.events:type_name -> chainguard.platform.argos.Event
+	11, // 2: chainguard.platform.argos.Range.database_specific:type_name -> chainguard.platform.argos.RangeDatabaseSpecific
+	8,  // 3: chainguard.platform.argos.Affected.package:type_name -> chainguard.platform.argos.Package
+	10, // 4: chainguard.platform.argos.Affected.ranges:type_name -> chainguard.platform.argos.Range
+	35, // 5: chainguard.platform.argos.Affected.ecosystem_specific:type_name -> google.protobuf.Struct
+	13, // 6: chainguard.platform.argos.Affected.database_specific:type_name -> chainguard.platform.argos.DatabaseSpecific
+	16, // 7: chainguard.platform.argos.DatabaseSpecific.sink_locator:type_name -> chainguard.platform.argos.SinkLocator
+	14, // 8: chainguard.platform.argos.DatabaseSpecific.chainguard:type_name -> chainguard.platform.argos.ChainguardExtension
+	15, // 9: chainguard.platform.argos.ChainguardExtension.fixed_artifacts:type_name -> chainguard.platform.argos.FixedArtifact
 	1,  // 10: chainguard.platform.argos.Embargo.status:type_name -> chainguard.platform.argos.EmbargoStatus
-	35, // 11: chainguard.platform.argos.Embargo.started_at:type_name -> google.protobuf.Timestamp
-	35, // 12: chainguard.platform.argos.Embargo.ends_at:type_name -> google.protobuf.Timestamp
-	33, // 13: chainguard.platform.argos.Embargo.extension:type_name -> chainguard.platform.argos.Embargo.Extension
+	36, // 11: chainguard.platform.argos.Embargo.started_at:type_name -> google.protobuf.Timestamp
+	36, // 12: chainguard.platform.argos.Embargo.ends_at:type_name -> google.protobuf.Timestamp
+	34, // 13: chainguard.platform.argos.Embargo.extension:type_name -> chainguard.platform.argos.Embargo.Extension
 	4,  // 14: chainguard.platform.argos.Disclosure.status:type_name -> chainguard.platform.argos.Disclosure.Status
 	5,  // 15: chainguard.platform.argos.Disclosure.type:type_name -> chainguard.platform.argos.Disclosure.Type
-	35, // 16: chainguard.platform.argos.Disclosure.target_date:type_name -> google.protobuf.Timestamp
-	35, // 17: chainguard.platform.argos.Disclosure.disclosed_at:type_name -> google.protobuf.Timestamp
+	36, // 16: chainguard.platform.argos.Disclosure.target_date:type_name -> google.protobuf.Timestamp
+	36, // 17: chainguard.platform.argos.Disclosure.disclosed_at:type_name -> google.protobuf.Timestamp
 	0,  // 18: chainguard.platform.argos.TopLevelDatabaseSpecific.patch_status:type_name -> chainguard.platform.argos.PatchStatus
-	17, // 19: chainguard.platform.argos.TopLevelDatabaseSpecific.embargo:type_name -> chainguard.platform.argos.Embargo
-	18, // 20: chainguard.platform.argos.TopLevelDatabaseSpecific.disclosure:type_name -> chainguard.platform.argos.Disclosure
-	20, // 21: chainguard.platform.argos.TopLevelDatabaseSpecific.assessment:type_name -> chainguard.platform.argos.Assessment
-	35, // 22: chainguard.platform.argos.Assessment.assessed_at:type_name -> google.protobuf.Timestamp
-	6,  // 23: chainguard.platform.argos.Reference.type:type_name -> chainguard.platform.argos.Reference.ReferenceType
-	16, // 24: chainguard.platform.argos.OSVRecord.severity:type_name -> chainguard.platform.argos.Severity
-	11, // 25: chainguard.platform.argos.OSVRecord.affected:type_name -> chainguard.platform.argos.Affected
-	35, // 26: chainguard.platform.argos.OSVRecord.published:type_name -> google.protobuf.Timestamp
-	35, // 27: chainguard.platform.argos.OSVRecord.modified:type_name -> google.protobuf.Timestamp
-	35, // 28: chainguard.platform.argos.OSVRecord.withdrawn:type_name -> google.protobuf.Timestamp
-	19, // 29: chainguard.platform.argos.OSVRecord.database_specific:type_name -> chainguard.platform.argos.TopLevelDatabaseSpecific
-	21, // 30: chainguard.platform.argos.OSVRecord.references:type_name -> chainguard.platform.argos.Reference
-	7,  // 31: chainguard.platform.argos.OSVQueryRequest.package:type_name -> chainguard.platform.argos.Package
-	22, // 32: chainguard.platform.argos.OSVQueryResponse.vulns:type_name -> chainguard.platform.argos.OSVRecord
-	35, // 33: chainguard.platform.argos.MinimalOSVRecord.modified:type_name -> google.protobuf.Timestamp
-	23, // 34: chainguard.platform.argos.OSVQueryBatchRequest.queries:type_name -> chainguard.platform.argos.OSVQueryRequest
-	25, // 35: chainguard.platform.argos.OSVQueryBatchResult.vulns:type_name -> chainguard.platform.argos.MinimalOSVRecord
-	27, // 36: chainguard.platform.argos.OSVQueryBatchResponse.results:type_name -> chainguard.platform.argos.OSVQueryBatchResult
-	35, // 37: chainguard.platform.argos.DumpOSVMetadata.generated_at:type_name -> google.protobuf.Timestamp
-	31, // 38: chainguard.platform.argos.DumpOSVResponse.metadata:type_name -> chainguard.platform.argos.DumpOSVMetadata
-	35, // 39: chainguard.platform.argos.Embargo.Extension.requested_at:type_name -> google.protobuf.Timestamp
-	35, // 40: chainguard.platform.argos.Embargo.Extension.decided_at:type_name -> google.protobuf.Timestamp
-	2,  // 41: chainguard.platform.argos.Embargo.Extension.reason:type_name -> chainguard.platform.argos.ExtensionReason
-	23, // 42: chainguard.platform.argos.ArgosOSV.Query:input_type -> chainguard.platform.argos.OSVQueryRequest
-	26, // 43: chainguard.platform.argos.ArgosOSV.QueryBatch:input_type -> chainguard.platform.argos.OSVQueryBatchRequest
-	29, // 44: chainguard.platform.argos.ArgosOSV.GetVuln:input_type -> chainguard.platform.argos.GetOSVRequest
-	30, // 45: chainguard.platform.argos.ArgosOSV.Dump:input_type -> chainguard.platform.argos.DumpOSVRequest
-	24, // 46: chainguard.platform.argos.ArgosOSV.Query:output_type -> chainguard.platform.argos.OSVQueryResponse
-	28, // 47: chainguard.platform.argos.ArgosOSV.QueryBatch:output_type -> chainguard.platform.argos.OSVQueryBatchResponse
-	22, // 48: chainguard.platform.argos.ArgosOSV.GetVuln:output_type -> chainguard.platform.argos.OSVRecord
-	32, // 49: chainguard.platform.argos.ArgosOSV.Dump:output_type -> chainguard.platform.argos.DumpOSVResponse
-	46, // [46:50] is the sub-list for method output_type
-	42, // [42:46] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	18, // 19: chainguard.platform.argos.TopLevelDatabaseSpecific.embargo:type_name -> chainguard.platform.argos.Embargo
+	19, // 20: chainguard.platform.argos.TopLevelDatabaseSpecific.disclosure:type_name -> chainguard.platform.argos.Disclosure
+	21, // 21: chainguard.platform.argos.TopLevelDatabaseSpecific.assessment:type_name -> chainguard.platform.argos.Assessment
+	6,  // 22: chainguard.platform.argos.TopLevelDatabaseSpecific.severity:type_name -> chainguard.platform.argos.TopLevelDatabaseSpecific.SeverityLevel
+	36, // 23: chainguard.platform.argos.Assessment.assessed_at:type_name -> google.protobuf.Timestamp
+	7,  // 24: chainguard.platform.argos.Reference.type:type_name -> chainguard.platform.argos.Reference.ReferenceType
+	17, // 25: chainguard.platform.argos.OSVRecord.severity:type_name -> chainguard.platform.argos.Severity
+	12, // 26: chainguard.platform.argos.OSVRecord.affected:type_name -> chainguard.platform.argos.Affected
+	36, // 27: chainguard.platform.argos.OSVRecord.published:type_name -> google.protobuf.Timestamp
+	36, // 28: chainguard.platform.argos.OSVRecord.modified:type_name -> google.protobuf.Timestamp
+	36, // 29: chainguard.platform.argos.OSVRecord.withdrawn:type_name -> google.protobuf.Timestamp
+	20, // 30: chainguard.platform.argos.OSVRecord.database_specific:type_name -> chainguard.platform.argos.TopLevelDatabaseSpecific
+	22, // 31: chainguard.platform.argos.OSVRecord.references:type_name -> chainguard.platform.argos.Reference
+	8,  // 32: chainguard.platform.argos.OSVQueryRequest.package:type_name -> chainguard.platform.argos.Package
+	23, // 33: chainguard.platform.argos.OSVQueryResponse.vulns:type_name -> chainguard.platform.argos.OSVRecord
+	36, // 34: chainguard.platform.argos.MinimalOSVRecord.modified:type_name -> google.protobuf.Timestamp
+	24, // 35: chainguard.platform.argos.OSVQueryBatchRequest.queries:type_name -> chainguard.platform.argos.OSVQueryRequest
+	26, // 36: chainguard.platform.argos.OSVQueryBatchResult.vulns:type_name -> chainguard.platform.argos.MinimalOSVRecord
+	28, // 37: chainguard.platform.argos.OSVQueryBatchResponse.results:type_name -> chainguard.platform.argos.OSVQueryBatchResult
+	36, // 38: chainguard.platform.argos.DumpOSVMetadata.generated_at:type_name -> google.protobuf.Timestamp
+	32, // 39: chainguard.platform.argos.DumpOSVResponse.metadata:type_name -> chainguard.platform.argos.DumpOSVMetadata
+	36, // 40: chainguard.platform.argos.Embargo.Extension.requested_at:type_name -> google.protobuf.Timestamp
+	36, // 41: chainguard.platform.argos.Embargo.Extension.decided_at:type_name -> google.protobuf.Timestamp
+	2,  // 42: chainguard.platform.argos.Embargo.Extension.reason:type_name -> chainguard.platform.argos.ExtensionReason
+	24, // 43: chainguard.platform.argos.ArgosOSV.Query:input_type -> chainguard.platform.argos.OSVQueryRequest
+	27, // 44: chainguard.platform.argos.ArgosOSV.QueryBatch:input_type -> chainguard.platform.argos.OSVQueryBatchRequest
+	30, // 45: chainguard.platform.argos.ArgosOSV.GetVuln:input_type -> chainguard.platform.argos.GetOSVRequest
+	31, // 46: chainguard.platform.argos.ArgosOSV.Dump:input_type -> chainguard.platform.argos.DumpOSVRequest
+	25, // 47: chainguard.platform.argos.ArgosOSV.Query:output_type -> chainguard.platform.argos.OSVQueryResponse
+	29, // 48: chainguard.platform.argos.ArgosOSV.QueryBatch:output_type -> chainguard.platform.argos.OSVQueryBatchResponse
+	23, // 49: chainguard.platform.argos.ArgosOSV.GetVuln:output_type -> chainguard.platform.argos.OSVRecord
+	33, // 50: chainguard.platform.argos.ArgosOSV.Dump:output_type -> chainguard.platform.argos.DumpOSVResponse
+	47, // [47:51] is the sub-list for method output_type
+	43, // [43:47] is the sub-list for method input_type
+	43, // [43:43] is the sub-list for extension type_name
+	43, // [43:43] is the sub-list for extension extendee
+	0,  // [0:43] is the sub-list for field type_name
 }
 
 func init() { file_argos_osv_platform_proto_init() }
@@ -2670,7 +2759,7 @@ func file_argos_osv_platform_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_osv_platform_proto_rawDesc), len(file_argos_osv_platform_proto_rawDesc)),
-			NumEnums:      7,
+			NumEnums:      8,
 			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
