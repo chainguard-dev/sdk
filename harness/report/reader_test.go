@@ -8,6 +8,7 @@ package report
 import (
 	"archive/zip"
 	"bytes"
+	stdcmp "cmp"
 	"compress/flate"
 	"crypto/rand"
 	"crypto/sha256"
@@ -23,6 +24,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"github.com/google/go-cmp/cmp"
 	"gopkg.in/yaml.v3"
@@ -784,7 +786,7 @@ func TestRead(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			z := tc.zip(t)
-			_, err := (&Reader{Limits: tc.limits}).Read(bytes.NewReader(z), int64(len(z)))
+			_, err := read(bytes.NewReader(z), int64(len(z)), tc.limits.withDefaults())
 			if tc.want == "" {
 				if err != nil {
 					t.Fatalf("Read: %v", err)
@@ -842,6 +844,11 @@ func TestRecordYAML(t *testing.T) {
 		{"staged path with a colon", "path: /workspace/lab/replay.sh", "path: /workspace/lab/re:play.sh", ""},
 		{"helper with a backslash", "- /workspace/lab/seed/", `- '/workspace/lab/se\ed/'`, ""},
 		{"location with a colon", "path: api/h.go", "path: api/h:go", ReasonInvalidRecord},
+		{"location with an escaped ESC", "path: api/h.go", `path: "api/\e[2Jh.go"`, ReasonInvalidRecord},
+		{"helper with an escaped C1 byte", "- /workspace/lab/seed/", `- "/workspace/lab/se\x9bed/"`, ReasonInvalidRecord},
+		{"location with an escaped RLO", "path: api/h.go", `path: "api/\u202eog.h"`, ReasonInvalidRecord},
+		{"helper with an escaped LRI", "- /workspace/lab/seed/", `- "/workspace/lab/se\u2066ed/"`, ReasonInvalidRecord},
+		{"prose keeps control characters", `prose: "tab\there"`, `prose: "tab\t\e[2J\nhere"`, ""},
 		{"quoted omitted count", "      trials: 3\n", "      trials: 3\n      helpers_omitted: \"1\"\n", ReasonInvalidRecord},
 	}
 	for _, tc := range tests {
@@ -980,6 +987,16 @@ func TestEncodeRefuses(t *testing.T) {
 		{"script path invalid UTF-8", func(r *Record) { r.Found.Findings[0].Replay.Path = "/workspace/\xff.sh" }, ReasonInvalidRecord},
 		{"script path unclean", func(r *Record) { r.Found.Findings[0].Replay.Path = "/workspace/lab/./r.sh" }, ReasonInvalidRecord},
 		{"location path with a colon", func(r *Record) { r.Found.Findings[0].Location.Path = "api/h:go" }, ReasonInvalidRecord},
+		{"location path with ESC", func(r *Record) { r.Found.Findings[0].Location.Path = "api/\x1b[2Jh.go" }, ReasonInvalidRecord},
+		{"location path with a newline", func(r *Record) { r.Found.Findings[0].Location.Path = "api/h.go\nfake.go" }, ReasonInvalidRecord},
+		{"location path with C1 CSI", func(r *Record) { r.Found.Findings[0].Location.Path = "api/\u009b2Jh.go" }, ReasonInvalidRecord},
+		{"script path with CR", func(r *Record) { r.Found.Findings[0].Replay.Path = "/workspace/lab/r\r.sh" }, ReasonInvalidRecord},
+		{"oracle path with BEL", func(r *Record) { r.Found.Findings[0].Oracle.Path = "/workspace/lab/o\a.sh" }, ReasonInvalidRecord},
+		{"helper with a tab", func(r *Record) { r.Found.Findings[0].Helpers = []string{"/workspace/lab/a\tb"} }, ReasonInvalidRecord},
+		{"helper with DEL", func(r *Record) { r.Found.Findings[0].Helpers = []string{"/workspace/lab/a\x7fb"} }, ReasonInvalidRecord},
+		{"location path with RLO", func(r *Record) { r.Found.Findings[0].Location.Path = "api/a\u202egnp.go" }, ReasonInvalidRecord},
+		{"script path with LRI", func(r *Record) { r.Found.Findings[0].Replay.Path = "/workspace/lab/r\u2066.sh" }, ReasonInvalidRecord},
+		{"helper with PDI", func(r *Record) { r.Found.Findings[0].Helpers = []string{"/workspace/lab/a\u2069b"} }, ReasonInvalidRecord},
 		{"location path with a backslash", func(r *Record) { r.Found.Findings[0].Location.Path = `api\h.go` }, ReasonInvalidRecord},
 		{"dirty without a commit", func(r *Record) { r.Hunt.Sources[1].Dirty = true }, ReasonInvalidRecord},
 		{"no sources", func(r *Record) { r.Hunt.Sources = nil }, ReasonInvalidRecord},
@@ -1151,6 +1168,67 @@ func TestOmitted(t *testing.T) {
 			_, err = Read(bytes.NewReader(z), int64(len(z)))
 			if re, ok := errors.AsType[*Error](err); !ok || re.Reason != tc.want {
 				t.Errorf("Read: got = %v, want reason %s", err, tc.want)
+			}
+		})
+	}
+}
+
+// withDefaults fills every zero field from [DefaultLimits], so a test case
+// names only the limit it drives.
+func (l Limits) withDefaults() Limits {
+	d := DefaultLimits()
+	return Limits{
+		MaxZipBytes:      stdcmp.Or(l.MaxZipBytes, d.MaxZipBytes),
+		MaxEntries:       stdcmp.Or(l.MaxEntries, d.MaxEntries),
+		MaxEntryBytes:    stdcmp.Or(l.MaxEntryBytes, d.MaxEntryBytes),
+		MaxInflatedBytes: stdcmp.Or(l.MaxInflatedBytes, d.MaxInflatedBytes),
+		MaxRecordBytes:   stdcmp.Or(l.MaxRecordBytes, d.MaxRecordBytes),
+		MaxScriptBytes:   stdcmp.Or(l.MaxScriptBytes, d.MaxScriptBytes),
+		MaxSources:       stdcmp.Or(l.MaxSources, d.MaxSources),
+		MaxFindings:      stdcmp.Or(l.MaxFindings, d.MaxFindings),
+		MaxClosed:        stdcmp.Or(l.MaxClosed, d.MaxClosed),
+		MaxHelpers:       stdcmp.Or(l.MaxHelpers, d.MaxHelpers),
+		MaxOmitted:       stdcmp.Or(l.MaxOmitted, d.MaxOmitted),
+		MaxGaps:          stdcmp.Or(l.MaxGaps, d.MaxGaps),
+		MaxAssumptions:   stdcmp.Or(l.MaxAssumptions, d.MaxAssumptions),
+		MaxAnswers:       stdcmp.Or(l.MaxAnswers, d.MaxAnswers),
+		MaxProseBytes:    stdcmp.Or(l.MaxProseBytes, d.MaxProseBytes),
+		MaxTextBytes:     stdcmp.Or(l.MaxTextBytes, d.MaxTextBytes),
+		MaxPathBytes:     stdcmp.Or(l.MaxPathBytes, d.MaxPathBytes),
+
+		MaxRecordIndicators: stdcmp.Or(l.MaxRecordIndicators, d.MaxRecordIndicators),
+	}
+}
+
+// TestErrorEscapes checks that a refusal's message holds no control bytes,
+// though the record it refuses chose its unknown key, and that Error never panics.
+func TestErrorEscapes(t *testing.T) {
+	tests := []struct {
+		name string
+		err  error
+	}{{
+		name: "unknown key",
+		err: func() error {
+			z := zipped(t, withYAML(minimal+"\"\\e]8;;http://x\\a\\e[2J\": x\n"))
+			_, err := Read(bytes.NewReader(z), int64(len(z)))
+			return err
+		}(),
+	}, {
+		name: "wrapped error",
+		err:  &Error{Reason: ReasonInvalidRecord, Entry: "a\x1bb", err: errors.New("x\x1b[31m\u009b\r")},
+	}, {
+		// A caller can build an Error with no cause.
+		name: "no cause",
+		err:  &Error{Reason: ReasonMalformed},
+	}}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			if tc.err == nil {
+				t.Fatal("got no error")
+			}
+			msg := tc.err.Error()
+			if i := strings.IndexFunc(msg, unicode.IsControl); i >= 0 {
+				t.Errorf("Error(): got = %q, holds a control character at %d", msg, i)
 			}
 		})
 	}

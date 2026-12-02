@@ -23,6 +23,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"gopkg.in/yaml.v3"
@@ -65,24 +66,16 @@ func (a *Archive) Entry(name string) ([]byte, bool) {
 	return nil, false
 }
 
-// Reader reads a report. The zero value is the one production callers use;
-// its Limits default to [DefaultLimits].
-type Reader struct {
-	// Limits bounds the report. A zero field takes its default. Only tests set
-	// it, to drive a guard at a small size.
-	Limits Limits
-}
-
-// Read reads the report zip in r, size bytes long, under [DefaultLimits].
+// Read reads the report zip in r, size bytes long, under [DefaultLimits]. It
+// returns an [*Error] for any report the format refuses, and inflates nothing
+// the record does not name.
 func Read(r io.ReaderAt, size int64) (*Archive, error) {
-	return (&Reader{}).Read(r, size)
+	return read(r, size, DefaultLimits())
 }
 
-// Read reads the report zip in r, size bytes long. It returns an [*Error]
-// for any report the format refuses, and inflates nothing the record does
-// not name.
-func (rd *Reader) Read(r io.ReaderAt, size int64) (*Archive, error) {
-	lim := rd.Limits.withDefaults()
+// read is [Read] under lim. Only tests pass other limits, to drive a guard at
+// a small size; the list caps are part of the format, so no caller may.
+func read(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
 	if size < 0 {
 		return nil, rejectf(ReasonMalformed, "", "negative size")
 	}
@@ -271,16 +264,21 @@ func checkName(name string) error {
 
 // strictBytes are the bytes refused in entry names, which a reader may
 // unpack, and in location paths, which the bundle already keeps free of them.
-const strictBytes = "\x00\\:"
+const strictBytes = "\\:"
 
 // unsafePath says why p is not a relative, slash-separated, clean path free
-// of the bytes in banned, or returns "" when it is one.
+// of control and bidi characters and the bytes in banned, or returns "" when
+// it is one.
 func unsafePath(p, banned string) string {
 	switch {
 	case p == "":
 		return "empty path"
 	case !utf8.ValidString(p), strings.ContainsAny(p, banned):
 		return "path holds a byte paths may not"
+	case strings.ContainsFunc(p, func(r rune) bool { return unicode.IsControl(r) || unicode.Is(unicode.Bidi_Control, r) }):
+		// A path is printed whole; a control character could rewrite the
+		// line, and a bidi one reorder how it reads.
+		return "path holds a control or bidi character"
 	case strings.HasPrefix(p, "/"):
 		return "path is absolute"
 	}

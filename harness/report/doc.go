@@ -62,12 +62,13 @@ SPDX-License-Identifier: Apache-2.0
 // [Limits.MaxRecordIndicators], an unknown field, a missing required field, a
 // scalar of the wrong YAML type (1.75 for a count, null for a flag), a
 // duplicate key, an anchor, an alias, a merge key, an explicit tag or a second
-// document is refused. Paths in the record are clean: a location is relative
-// to its source's root, a helper is under /workspace/lab/ and a script's
-// staged path under /workspace/. Helpers and staged paths are display-only,
-// and a reader never creates a file from them, so unlike entry names, which a
-// reader may unpack, they may hold ':' and '\'. Locations stay strict because
-// the bundle already refuses those bytes in source paths.
+// document is refused. Paths in the record are clean and hold no control
+// characters: a location is relative to its source's root, a helper is under
+// /workspace/lab/ and a script's staged path under /workspace/. Helpers and
+// staged paths are display-only, and a reader never creates a file from them,
+// so unlike entry names, which a reader may unpack, they may hold ':' and '\'.
+// Locations stay strict because the bundle already refuses those bytes in
+// source paths.
 //
 // A list cut at its cap in [Limits] carries the count it left out, such as
 // [Found.FindingsOmitted]; a count beside a list shorter than its cap is
@@ -78,4 +79,13 @@ SPDX-License-Identifier: Apache-2.0
 // names one of the hunt's sources, and is pinned to that source's base commit
 // only when [Source.Pinned] says so; otherwise it is a path in the tree the
 // source's [Source.TreeSHA256] names.
+//
+// # Printing
+//
+// Paths, IDs, digests and tokens in a record hold no control characters,
+// and paths no bidi controls either.
+// Every other string field may, since a hunt's agent writes them: prose and
+// text fields take any valid UTF-8. So may an [*Error]'s Entry and the error
+// it wraps. Escape them before they reach a terminal or a log; [Error.Error]
+// escapes its own message.
 package report

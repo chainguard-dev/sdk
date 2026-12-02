@@ -21,7 +21,8 @@ import (
 const Format = "harness-report-v1alpha1"
 
 // Record is report.yaml. Its fields are the complete list the format
-// carries.
+// carries. Its text and prose fields may hold control characters; escape
+// them before they reach a terminal or a log.
 type Record struct {
 	// Format is always [Format].
 	Format     string       `yaml:"format"`
@@ -489,7 +490,7 @@ func (v *validator) under(field, p, root string) {
 	rel, ok := strings.CutPrefix(p, root)
 	if !ok {
 		v.failf("%s: %q is not under %s", field, p, root)
-	} else if why := unsafePath(rel, "\x00"); why != "" {
+	} else if why := unsafePath(rel, ""); why != "" {
 		v.failf("%s: %s", field, why)
 	}
 }

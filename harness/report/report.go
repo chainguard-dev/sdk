@@ -6,8 +6,11 @@ SPDX-License-Identifier: Apache-2.0
 package report
 
 import (
-	"cmp"
 	"fmt"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // The fixed entry names.
@@ -33,8 +36,8 @@ func ScriptEntry(id, kind string) string {
 
 // Limits bounds a report. One value applies to the writer and every reader.
 //
-// Callers do not pick limits: [DefaultLimits] is the policy. A zero field
-// takes its default, which lets a test drive one guard at a small size.
+// Callers do not pick limits: [DefaultLimits] is the policy, and [Read] and
+// [Encode] apply it.
 type Limits struct {
 	// MaxZipBytes bounds the zip as stored.
 	MaxZipBytes int64
@@ -96,34 +99,9 @@ func DefaultLimits() Limits {
 		MaxTextBytes:     8 << 10,
 		MaxPathBytes:     4 << 10,
 
-		// Over ten times what the list caps need, and one per 32 record bytes.
+		// Over ten times the list caps' structure, and one per 32 record bytes.
+		// Punctuation in text fields counts too, so dense text can still pass it.
 		MaxRecordIndicators: 1 << 18,
-	}
-}
-
-// withDefaults fills every zero field from [DefaultLimits].
-func (l Limits) withDefaults() Limits {
-	d := DefaultLimits()
-	return Limits{
-		MaxZipBytes:      cmp.Or(l.MaxZipBytes, d.MaxZipBytes),
-		MaxEntries:       cmp.Or(l.MaxEntries, d.MaxEntries),
-		MaxEntryBytes:    cmp.Or(l.MaxEntryBytes, d.MaxEntryBytes),
-		MaxInflatedBytes: cmp.Or(l.MaxInflatedBytes, d.MaxInflatedBytes),
-		MaxRecordBytes:   cmp.Or(l.MaxRecordBytes, d.MaxRecordBytes),
-		MaxScriptBytes:   cmp.Or(l.MaxScriptBytes, d.MaxScriptBytes),
-		MaxSources:       cmp.Or(l.MaxSources, d.MaxSources),
-		MaxFindings:      cmp.Or(l.MaxFindings, d.MaxFindings),
-		MaxClosed:        cmp.Or(l.MaxClosed, d.MaxClosed),
-		MaxHelpers:       cmp.Or(l.MaxHelpers, d.MaxHelpers),
-		MaxOmitted:       cmp.Or(l.MaxOmitted, d.MaxOmitted),
-		MaxGaps:          cmp.Or(l.MaxGaps, d.MaxGaps),
-		MaxAssumptions:   cmp.Or(l.MaxAssumptions, d.MaxAssumptions),
-		MaxAnswers:       cmp.Or(l.MaxAnswers, d.MaxAnswers),
-		MaxProseBytes:    cmp.Or(l.MaxProseBytes, d.MaxProseBytes),
-		MaxTextBytes:     cmp.Or(l.MaxTextBytes, d.MaxTextBytes),
-		MaxPathBytes:     cmp.Or(l.MaxPathBytes, d.MaxPathBytes),
-
-		MaxRecordIndicators: cmp.Or(l.MaxRecordIndicators, d.MaxRecordIndicators),
 	}
 }
 
@@ -166,11 +144,18 @@ type Error struct {
 	err error
 }
 
+// Error quotes a message that holds a byte unsafe to print, such as a key the
+// record chose, so the message is safe for a terminal or a log. Sprint keeps
+// a caller-built Error with no cause from panicking.
 func (e *Error) Error() string {
-	if e.Entry != "" {
-		return fmt.Sprintf("%s: %q: %s", e.Reason, e.Entry, e.err)
+	msg := fmt.Sprint(e.err)
+	if !utf8.ValidString(msg) || strings.ContainsFunc(msg, func(r rune) bool { return !unicode.IsPrint(r) }) {
+		msg = strconv.Quote(msg)
 	}
-	return fmt.Sprintf("%s: %s", e.Reason, e.err)
+	if e.Entry != "" {
+		return fmt.Sprintf("%s: %q: %s", e.Reason, e.Entry, msg)
+	}
+	return fmt.Sprintf("%s: %s", e.Reason, msg)
 }
 
 // Unwrap exposes the cause, so a zip or YAML error survives.
