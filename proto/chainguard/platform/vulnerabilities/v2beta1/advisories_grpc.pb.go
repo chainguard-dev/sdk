@@ -22,8 +22,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AdvisoriesService_GetAdvisory_FullMethodName    = "/chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService/GetAdvisory"
-	AdvisoriesService_ListAdvisories_FullMethodName = "/chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService/ListAdvisories"
+	AdvisoriesService_GetAdvisory_FullMethodName      = "/chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService/GetAdvisory"
+	AdvisoriesService_ListAdvisories_FullMethodName   = "/chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService/ListAdvisories"
+	AdvisoriesService_SearchAdvisories_FullMethodName = "/chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService/SearchAdvisories"
 )
 
 // AdvisoriesServiceClient is the client API for AdvisoriesService service.
@@ -36,6 +37,15 @@ type AdvisoriesServiceClient interface {
 	GetAdvisory(ctx context.Context, in *GetAdvisoryRequest, opts ...grpc.CallOption) (*Advisory, error)
 	// ListAdvisories returns advisories based on filter criteria with pagination support.
 	ListAdvisories(ctx context.Context, in *ListAdvisoriesRequest, opts ...grpc.CallOption) (*ListAdvisoriesResponse, error)
+	// SearchAdvisories returns Chainguard's published status for advisories
+	// that match a CVE, advisory ID or package. Each result carries only
+	// allow-listed fields: no identities, notes, UIDs or event history. Only
+	// approved events count, for every caller.
+	// (-- api-linter: core::0136::http-uri-suffix=disabled
+	//     aip.dev/not-precedent: The suffix names the whole method, matching
+	//     SearchAdvisories. --)
+	// protolint:disable:next MAX_LINE_LENGTH
+	SearchAdvisories(ctx context.Context, in *SearchAdvisoriesRequest, opts ...grpc.CallOption) (*SearchAdvisoriesResponse, error)
 }
 
 type advisoriesServiceClient struct {
@@ -66,6 +76,16 @@ func (c *advisoriesServiceClient) ListAdvisories(ctx context.Context, in *ListAd
 	return out, nil
 }
 
+func (c *advisoriesServiceClient) SearchAdvisories(ctx context.Context, in *SearchAdvisoriesRequest, opts ...grpc.CallOption) (*SearchAdvisoriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SearchAdvisoriesResponse)
+	err := c.cc.Invoke(ctx, AdvisoriesService_SearchAdvisories_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AdvisoriesServiceServer is the server API for AdvisoriesService service.
 // All implementations must embed UnimplementedAdvisoriesServiceServer
 // for forward compatibility.
@@ -76,6 +96,15 @@ type AdvisoriesServiceServer interface {
 	GetAdvisory(context.Context, *GetAdvisoryRequest) (*Advisory, error)
 	// ListAdvisories returns advisories based on filter criteria with pagination support.
 	ListAdvisories(context.Context, *ListAdvisoriesRequest) (*ListAdvisoriesResponse, error)
+	// SearchAdvisories returns Chainguard's published status for advisories
+	// that match a CVE, advisory ID or package. Each result carries only
+	// allow-listed fields: no identities, notes, UIDs or event history. Only
+	// approved events count, for every caller.
+	// (-- api-linter: core::0136::http-uri-suffix=disabled
+	//     aip.dev/not-precedent: The suffix names the whole method, matching
+	//     SearchAdvisories. --)
+	// protolint:disable:next MAX_LINE_LENGTH
+	SearchAdvisories(context.Context, *SearchAdvisoriesRequest) (*SearchAdvisoriesResponse, error)
 	mustEmbedUnimplementedAdvisoriesServiceServer()
 }
 
@@ -91,6 +120,9 @@ func (UnimplementedAdvisoriesServiceServer) GetAdvisory(context.Context, *GetAdv
 }
 func (UnimplementedAdvisoriesServiceServer) ListAdvisories(context.Context, *ListAdvisoriesRequest) (*ListAdvisoriesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListAdvisories not implemented")
+}
+func (UnimplementedAdvisoriesServiceServer) SearchAdvisories(context.Context, *SearchAdvisoriesRequest) (*SearchAdvisoriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method SearchAdvisories not implemented")
 }
 func (UnimplementedAdvisoriesServiceServer) mustEmbedUnimplementedAdvisoriesServiceServer() {}
 func (UnimplementedAdvisoriesServiceServer) testEmbeddedByValue()                           {}
@@ -149,6 +181,24 @@ func _AdvisoriesService_ListAdvisories_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AdvisoriesService_SearchAdvisories_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SearchAdvisoriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AdvisoriesServiceServer).SearchAdvisories(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AdvisoriesService_SearchAdvisories_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AdvisoriesServiceServer).SearchAdvisories(ctx, req.(*SearchAdvisoriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AdvisoriesService_ServiceDesc is the grpc.ServiceDesc for AdvisoriesService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -163,6 +213,10 @@ var AdvisoriesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListAdvisories",
 			Handler:    _AdvisoriesService_ListAdvisories_Handler,
+		},
+		{
+			MethodName: "SearchAdvisories",
+			Handler:    _AdvisoriesService_SearchAdvisories_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

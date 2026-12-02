@@ -171,6 +171,84 @@ func (EventTypeFilter) EnumDescriptor() ([]byte, []int) {
 	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescGZIP(), []int{1}
 }
 
+// AdvisoryStatus is an advisory's published status, derived from its latest
+// approved status-bearing event.
+// (-- api-linter: core::0216::synonyms=disabled
+//
+//	aip.dev/not-precedent: this is a vulnerability status, not a resource's
+//	lifecycle state. --)
+type AdvisoryStatus int32
+
+const (
+	// Unspecified. Never returned.
+	AdvisoryStatus_ADVISORY_STATUS_UNSPECIFIED AdvisoryStatus = 0
+	// Fixed, from a fixed or patched event.
+	AdvisoryStatus_ADVISORY_STATUS_FIXED AdvisoryStatus = 1
+	// Not affected, from a false-positive determination.
+	AdvisoryStatus_ADVISORY_STATUS_NOT_AFFECTED AdvisoryStatus = 2
+	// Waiting for an upstream fix.
+	AdvisoryStatus_ADVISORY_STATUS_PENDING_UPSTREAM AdvisoryStatus = 3
+	// A fix is not planned.
+	AdvisoryStatus_ADVISORY_STATUS_FIX_NOT_PLANNED AdvisoryStatus = 4
+	// Analysis is not planned.
+	AdvisoryStatus_ADVISORY_STATUS_ANALYSIS_NOT_PLANNED AdvisoryStatus = 5
+	// A scanner flagged it; not yet confirmed.
+	AdvisoryStatus_ADVISORY_STATUS_UNDER_INVESTIGATION AdvisoryStatus = 6
+	// Confirmed affected, from a true-positive determination.
+	AdvisoryStatus_ADVISORY_STATUS_AFFECTED AdvisoryStatus = 7
+)
+
+// Enum value maps for AdvisoryStatus.
+var (
+	AdvisoryStatus_name = map[int32]string{
+		0: "ADVISORY_STATUS_UNSPECIFIED",
+		1: "ADVISORY_STATUS_FIXED",
+		2: "ADVISORY_STATUS_NOT_AFFECTED",
+		3: "ADVISORY_STATUS_PENDING_UPSTREAM",
+		4: "ADVISORY_STATUS_FIX_NOT_PLANNED",
+		5: "ADVISORY_STATUS_ANALYSIS_NOT_PLANNED",
+		6: "ADVISORY_STATUS_UNDER_INVESTIGATION",
+		7: "ADVISORY_STATUS_AFFECTED",
+	}
+	AdvisoryStatus_value = map[string]int32{
+		"ADVISORY_STATUS_UNSPECIFIED":          0,
+		"ADVISORY_STATUS_FIXED":                1,
+		"ADVISORY_STATUS_NOT_AFFECTED":         2,
+		"ADVISORY_STATUS_PENDING_UPSTREAM":     3,
+		"ADVISORY_STATUS_FIX_NOT_PLANNED":      4,
+		"ADVISORY_STATUS_ANALYSIS_NOT_PLANNED": 5,
+		"ADVISORY_STATUS_UNDER_INVESTIGATION":  6,
+		"ADVISORY_STATUS_AFFECTED":             7,
+	}
+)
+
+func (x AdvisoryStatus) Enum() *AdvisoryStatus {
+	p := new(AdvisoryStatus)
+	*p = x
+	return p
+}
+
+func (x AdvisoryStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AdvisoryStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[2].Descriptor()
+}
+
+func (AdvisoryStatus) Type() protoreflect.EnumType {
+	return &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[2]
+}
+
+func (x AdvisoryStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AdvisoryStatus.Descriptor instead.
+func (AdvisoryStatus) EnumDescriptor() ([]byte, []int) {
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescGZIP(), []int{2}
+}
+
 // Type of severity scoring method.
 type Severity_Type int32
 
@@ -212,11 +290,11 @@ func (x Severity_Type) String() string {
 }
 
 func (Severity_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[2].Descriptor()
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[3].Descriptor()
 }
 
 func (Severity_Type) Type() protoreflect.EnumType {
-	return &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[2]
+	return &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[3]
 }
 
 func (x Severity_Type) Number() protoreflect.EnumNumber {
@@ -319,11 +397,11 @@ func (x AdvisoryEvent_FalsePositiveDetermination_Type) String() string {
 }
 
 func (AdvisoryEvent_FalsePositiveDetermination_Type) Descriptor() protoreflect.EnumDescriptor {
-	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[3].Descriptor()
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[4].Descriptor()
 }
 
 func (AdvisoryEvent_FalsePositiveDetermination_Type) Type() protoreflect.EnumType {
-	return &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[3]
+	return &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes[4]
 }
 
 func (x AdvisoryEvent_FalsePositiveDetermination_Type) Number() protoreflect.EnumNumber {
@@ -1249,6 +1327,357 @@ func (x *ListAdvisoriesResponse) GetSkipped() int32 {
 	return 0
 }
 
+// SearchAdvisoriesRequest selects advisories for SearchAdvisories. At least one
+// of aliases, advisory_ids, origin and artifact_names is required, and origin
+// and artifact_names are mutually exclusive. No field filters or sorts by
+// identity, notes or free text.
+type SearchAdvisoriesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Vulnerability aliases to match (CVE or GHSA IDs).
+	Aliases []string `protobuf:"bytes,1,rep,name=aliases,proto3" json:"aliases,omitempty"`
+	// Exact advisory IDs (CGA IDs) to match.
+	AdvisoryIds []string `protobuf:"bytes,2,rep,name=advisory_ids,json=advisoryIds,proto3" json:"advisory_ids,omitempty"`
+	// Origin package to match, with all of its subpackages. An origin that
+	// matches no package is rejected with INVALID_ARGUMENT.
+	Origin *string `protobuf:"bytes,3,opt,name=origin,proto3,oneof" json:"origin,omitempty"`
+	// Exact package names to match.
+	ArtifactNames []string `protobuf:"bytes,4,rep,name=artifact_names,json=artifactNames,proto3" json:"artifact_names,omitempty"`
+	// Restrict results to the given artifact types.
+	ArtifactTypes []string `protobuf:"bytes,5,rep,name=artifact_types,json=artifactTypes,proto3" json:"artifact_types,omitempty"`
+	// Restrict results to artifacts of the given architectures (e.g., x86_64,
+	// aarch64).
+	// protolint:disable:next MAX_LINE_LENGTH
+	ArtifactArchitectures []string `protobuf:"bytes,6,rep,name=artifact_architectures,json=artifactArchitectures,proto3" json:"artifact_architectures,omitempty"`
+	// Maximum number of results to return per page.
+	// Default: 50, Maximum: 200.
+	PageSize int32 `protobuf:"varint,10,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Page token from a previous SearchAdvisories response.
+	PageToken     string `protobuf:"bytes,11,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchAdvisoriesRequest) Reset() {
+	*x = SearchAdvisoriesRequest{}
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchAdvisoriesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchAdvisoriesRequest) ProtoMessage() {}
+
+func (x *SearchAdvisoriesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchAdvisoriesRequest.ProtoReflect.Descriptor instead.
+func (*SearchAdvisoriesRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *SearchAdvisoriesRequest) GetAliases() []string {
+	if x != nil {
+		return x.Aliases
+	}
+	return nil
+}
+
+func (x *SearchAdvisoriesRequest) GetAdvisoryIds() []string {
+	if x != nil {
+		return x.AdvisoryIds
+	}
+	return nil
+}
+
+func (x *SearchAdvisoriesRequest) GetOrigin() string {
+	if x != nil && x.Origin != nil {
+		return *x.Origin
+	}
+	return ""
+}
+
+func (x *SearchAdvisoriesRequest) GetArtifactNames() []string {
+	if x != nil {
+		return x.ArtifactNames
+	}
+	return nil
+}
+
+func (x *SearchAdvisoriesRequest) GetArtifactTypes() []string {
+	if x != nil {
+		return x.ArtifactTypes
+	}
+	return nil
+}
+
+func (x *SearchAdvisoriesRequest) GetArtifactArchitectures() []string {
+	if x != nil {
+		return x.ArtifactArchitectures
+	}
+	return nil
+}
+
+func (x *SearchAdvisoriesRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *SearchAdvisoriesRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// SearchAdvisoriesResponse is the response to SearchAdvisories.
+type SearchAdvisoriesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Matching advisories, most recently updated first. Pages are not a
+	// snapshot: an advisory updated while paging can be missed or repeated.
+	Results []*AdvisorySearchResult `protobuf:"bytes,1,rep,name=results,proto3" json:"results,omitempty"`
+	// Token for the next page. A page can be short or empty while this is set;
+	// follow it until it is empty.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	// Upper bound on the number of matching advisories.
+	TotalCount    int64 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SearchAdvisoriesResponse) Reset() {
+	*x = SearchAdvisoriesResponse{}
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SearchAdvisoriesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SearchAdvisoriesResponse) ProtoMessage() {}
+
+func (x *SearchAdvisoriesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SearchAdvisoriesResponse.ProtoReflect.Descriptor instead.
+func (*SearchAdvisoriesResponse) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *SearchAdvisoriesResponse) GetResults() []*AdvisorySearchResult {
+	if x != nil {
+		return x.Results
+	}
+	return nil
+}
+
+func (x *SearchAdvisoriesResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *SearchAdvisoriesResponse) GetTotalCount() int64 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+// AdvisorySearchResult is one advisory's published status, carrying only
+// allow-listed fields.
+// (-- api-linter: core::0122::name-suffix=disabled
+//
+//	aip.dev/not-precedent: artifact_name and component_name match
+//	Advisory's fields. --)
+type AdvisorySearchResult struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Advisory ID (CGA ID).
+	AdvisoryId string `protobuf:"bytes,1,opt,name=advisory_id,json=advisoryId,proto3" json:"advisory_id,omitempty"`
+	// Vulnerability aliases (CVE, GHSA, etc.).
+	Aliases []string `protobuf:"bytes,2,rep,name=aliases,proto3" json:"aliases,omitempty"`
+	// Name of the affected artifact (package).
+	ArtifactName string `protobuf:"bytes,3,opt,name=artifact_name,json=artifactName,proto3" json:"artifact_name,omitempty"`
+	// Type of the affected artifact.
+	ArtifactType string `protobuf:"bytes,4,opt,name=artifact_type,json=artifactType,proto3" json:"artifact_type,omitempty"`
+	// Architecture of the affected artifact.
+	ArtifactArchitecture string `protobuf:"bytes,5,opt,name=artifact_architecture,json=artifactArchitecture,proto3" json:"artifact_architecture,omitempty"`
+	// Name of the affected component.
+	ComponentName string `protobuf:"bytes,6,opt,name=component_name,json=componentName,proto3" json:"component_name,omitempty"`
+	// Type of the affected component.
+	ComponentType string `protobuf:"bytes,7,opt,name=component_type,json=componentType,proto3" json:"component_type,omitempty"`
+	// Location of the affected component: a PURL or an absolute path. Any
+	// other value is returned empty.
+	ComponentLocation string `protobuf:"bytes,8,opt,name=component_location,json=componentLocation,proto3" json:"component_location,omitempty"`
+	// Status derived from the advisory's latest approved status-bearing event.
+	Status AdvisoryStatus `protobuf:"varint,9,opt,name=status,proto3,enum=chainguard.platform.vulnerabilities.v2beta1.AdvisoryStatus" json:"status,omitempty"`
+	// When the event that set status was created.
+	StatusTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=status_time,json=statusTime,proto3" json:"status_time,omitempty"`
+	// Fixed version, for a FIXED status from a fixed event.
+	FixedVersion string `protobuf:"bytes,11,opt,name=fixed_version,json=fixedVersion,proto3" json:"fixed_version,omitempty"`
+	// Patched versions, for a FIXED status from a patched event.
+	PatchedVersions []string `protobuf:"bytes,12,rep,name=patched_versions,json=patchedVersions,proto3" json:"patched_versions,omitempty"`
+	// Reason, for a NOT_AFFECTED status.
+	NotAffectedReason AdvisoryEvent_FalsePositiveDetermination_Type `protobuf:"varint,13,opt,name=not_affected_reason,json=notAffectedReason,proto3,enum=chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent_FalsePositiveDetermination_Type" json:"not_affected_reason,omitempty"`
+	// Severities across the advisory's aliases.
+	Severities    []*Severity `protobuf:"bytes,14,rep,name=severities,proto3" json:"severities,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AdvisorySearchResult) Reset() {
+	*x = AdvisorySearchResult{}
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AdvisorySearchResult) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AdvisorySearchResult) ProtoMessage() {}
+
+func (x *AdvisorySearchResult) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AdvisorySearchResult.ProtoReflect.Descriptor instead.
+func (*AdvisorySearchResult) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *AdvisorySearchResult) GetAdvisoryId() string {
+	if x != nil {
+		return x.AdvisoryId
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetAliases() []string {
+	if x != nil {
+		return x.Aliases
+	}
+	return nil
+}
+
+func (x *AdvisorySearchResult) GetArtifactName() string {
+	if x != nil {
+		return x.ArtifactName
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetArtifactType() string {
+	if x != nil {
+		return x.ArtifactType
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetArtifactArchitecture() string {
+	if x != nil {
+		return x.ArtifactArchitecture
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetComponentName() string {
+	if x != nil {
+		return x.ComponentName
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetComponentType() string {
+	if x != nil {
+		return x.ComponentType
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetComponentLocation() string {
+	if x != nil {
+		return x.ComponentLocation
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetStatus() AdvisoryStatus {
+	if x != nil {
+		return x.Status
+	}
+	return AdvisoryStatus_ADVISORY_STATUS_UNSPECIFIED
+}
+
+func (x *AdvisorySearchResult) GetStatusTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.StatusTime
+	}
+	return nil
+}
+
+func (x *AdvisorySearchResult) GetFixedVersion() string {
+	if x != nil {
+		return x.FixedVersion
+	}
+	return ""
+}
+
+func (x *AdvisorySearchResult) GetPatchedVersions() []string {
+	if x != nil {
+		return x.PatchedVersions
+	}
+	return nil
+}
+
+func (x *AdvisorySearchResult) GetNotAffectedReason() AdvisoryEvent_FalsePositiveDetermination_Type {
+	if x != nil {
+		return x.NotAffectedReason
+	}
+	return AdvisoryEvent_FalsePositiveDetermination_TYPE_UNSPECIFIED
+}
+
+func (x *AdvisorySearchResult) GetSeverities() []*Severity {
+	if x != nil {
+		return x.Severities
+	}
+	return nil
+}
+
 // Detection and acknowledgement of a vulnerability via scanner, NVD API, or manually.
 type AdvisoryEvent_Detection struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1266,7 +1695,7 @@ type AdvisoryEvent_Detection struct {
 
 func (x *AdvisoryEvent_Detection) Reset() {
 	*x = AdvisoryEvent_Detection{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[6]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1278,7 +1707,7 @@ func (x *AdvisoryEvent_Detection) String() string {
 func (*AdvisoryEvent_Detection) ProtoMessage() {}
 
 func (x *AdvisoryEvent_Detection) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[6]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1372,7 +1801,7 @@ type AdvisoryEvent_Fixed struct {
 
 func (x *AdvisoryEvent_Fixed) Reset() {
 	*x = AdvisoryEvent_Fixed{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[7]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1384,7 +1813,7 @@ func (x *AdvisoryEvent_Fixed) String() string {
 func (*AdvisoryEvent_Fixed) ProtoMessage() {}
 
 func (x *AdvisoryEvent_Fixed) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[7]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1446,7 +1875,7 @@ type AdvisoryEvent_TruePositiveDetermination struct {
 
 func (x *AdvisoryEvent_TruePositiveDetermination) Reset() {
 	*x = AdvisoryEvent_TruePositiveDetermination{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[8]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1458,7 +1887,7 @@ func (x *AdvisoryEvent_TruePositiveDetermination) String() string {
 func (*AdvisoryEvent_TruePositiveDetermination) ProtoMessage() {}
 
 func (x *AdvisoryEvent_TruePositiveDetermination) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[8]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1495,7 +1924,7 @@ type AdvisoryEvent_FalsePositiveDetermination struct {
 
 func (x *AdvisoryEvent_FalsePositiveDetermination) Reset() {
 	*x = AdvisoryEvent_FalsePositiveDetermination{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[9]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1507,7 +1936,7 @@ func (x *AdvisoryEvent_FalsePositiveDetermination) String() string {
 func (*AdvisoryEvent_FalsePositiveDetermination) ProtoMessage() {}
 
 func (x *AdvisoryEvent_FalsePositiveDetermination) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[9]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1548,7 +1977,7 @@ type AdvisoryEvent_AnalysisNotPlanned struct {
 
 func (x *AdvisoryEvent_AnalysisNotPlanned) Reset() {
 	*x = AdvisoryEvent_AnalysisNotPlanned{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[10]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1560,7 +1989,7 @@ func (x *AdvisoryEvent_AnalysisNotPlanned) String() string {
 func (*AdvisoryEvent_AnalysisNotPlanned) ProtoMessage() {}
 
 func (x *AdvisoryEvent_AnalysisNotPlanned) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[10]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1594,7 +2023,7 @@ type AdvisoryEvent_FixNotPlanned struct {
 
 func (x *AdvisoryEvent_FixNotPlanned) Reset() {
 	*x = AdvisoryEvent_FixNotPlanned{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[11]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1606,7 +2035,7 @@ func (x *AdvisoryEvent_FixNotPlanned) String() string {
 func (*AdvisoryEvent_FixNotPlanned) ProtoMessage() {}
 
 func (x *AdvisoryEvent_FixNotPlanned) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[11]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1640,7 +2069,7 @@ type AdvisoryEvent_PendingUpstreamFix struct {
 
 func (x *AdvisoryEvent_PendingUpstreamFix) Reset() {
 	*x = AdvisoryEvent_PendingUpstreamFix{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[12]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1652,7 +2081,7 @@ func (x *AdvisoryEvent_PendingUpstreamFix) String() string {
 func (*AdvisoryEvent_PendingUpstreamFix) ProtoMessage() {}
 
 func (x *AdvisoryEvent_PendingUpstreamFix) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[12]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1688,7 +2117,7 @@ type AdvisoryEvent_Patched struct {
 
 func (x *AdvisoryEvent_Patched) Reset() {
 	*x = AdvisoryEvent_Patched{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[13]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1700,7 +2129,7 @@ func (x *AdvisoryEvent_Patched) String() string {
 func (*AdvisoryEvent_Patched) ProtoMessage() {}
 
 func (x *AdvisoryEvent_Patched) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[13]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1746,7 +2175,7 @@ type AdvisoryEvent_ComponentLocationChanged struct {
 
 func (x *AdvisoryEvent_ComponentLocationChanged) Reset() {
 	*x = AdvisoryEvent_ComponentLocationChanged{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[14]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1758,7 +2187,7 @@ func (x *AdvisoryEvent_ComponentLocationChanged) String() string {
 func (*AdvisoryEvent_ComponentLocationChanged) ProtoMessage() {}
 
 func (x *AdvisoryEvent_ComponentLocationChanged) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[14]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1808,7 +2237,7 @@ type AdvisoryEvent_Detection_NVDAPI struct {
 
 func (x *AdvisoryEvent_Detection_NVDAPI) Reset() {
 	*x = AdvisoryEvent_Detection_NVDAPI{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[15]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1820,7 +2249,7 @@ func (x *AdvisoryEvent_Detection_NVDAPI) String() string {
 func (*AdvisoryEvent_Detection_NVDAPI) ProtoMessage() {}
 
 func (x *AdvisoryEvent_Detection_NVDAPI) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[15]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1859,7 +2288,7 @@ type AdvisoryEvent_Detection_Manual struct {
 
 func (x *AdvisoryEvent_Detection_Manual) Reset() {
 	*x = AdvisoryEvent_Detection_Manual{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[16]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1871,7 +2300,7 @@ func (x *AdvisoryEvent_Detection_Manual) String() string {
 func (*AdvisoryEvent_Detection_Manual) ProtoMessage() {}
 
 func (x *AdvisoryEvent_Detection_Manual) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[16]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1918,7 +2347,7 @@ type AdvisoryEvent_Detection_ScanV1 struct {
 
 func (x *AdvisoryEvent_Detection_ScanV1) Reset() {
 	*x = AdvisoryEvent_Detection_ScanV1{}
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[17]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1930,7 +2359,7 @@ func (x *AdvisoryEvent_Detection_ScanV1) String() string {
 func (*AdvisoryEvent_Detection_ScanV1) ProtoMessage() {}
 
 func (x *AdvisoryEvent_Detection_ScanV1) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[17]
+	mi := &file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2184,7 +2613,44 @@ const file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc 
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01\x12\x18\n" +
 	"\askipped\x18\x04 \x01(\x05R\askippedB\x0e\n" +
-	"\f_total_count*\x9d\x01\n" +
+	"\f_total_count\"\xef\x02\n" +
+	"\x17SearchAdvisoriesRequest\x12\x1e\n" +
+	"\aaliases\x18\x01 \x03(\tB\x04\xe2A\x01\x01R\aaliases\x12'\n" +
+	"\fadvisory_ids\x18\x02 \x03(\tB\x04\xe2A\x01\x01R\vadvisoryIds\x12!\n" +
+	"\x06origin\x18\x03 \x01(\tB\x04\xe2A\x01\x01H\x00R\x06origin\x88\x01\x01\x12+\n" +
+	"\x0eartifact_names\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\rartifactNames\x12+\n" +
+	"\x0eartifact_types\x18\x05 \x03(\tB\x04\xe2A\x01\x01R\rartifactTypes\x12;\n" +
+	"\x16artifact_architectures\x18\x06 \x03(\tB\x04\xe2A\x01\x01R\x15artifactArchitectures\x12!\n" +
+	"\tpage_size\x18\n" +
+	" \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
+	"\n" +
+	"page_token\x18\v \x01(\tB\x04\xe2A\x01\x01R\tpageTokenB\t\n" +
+	"\a_origin\"\xc0\x01\n" +
+	"\x18SearchAdvisoriesResponse\x12[\n" +
+	"\aresults\x18\x01 \x03(\v2A.chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResultR\aresults\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
+	"\vtotal_count\x18\x03 \x01(\x03R\n" +
+	"totalCount\"\x93\x06\n" +
+	"\x14AdvisorySearchResult\x12\x1f\n" +
+	"\vadvisory_id\x18\x01 \x01(\tR\n" +
+	"advisoryId\x12\x18\n" +
+	"\aaliases\x18\x02 \x03(\tR\aaliases\x12#\n" +
+	"\rartifact_name\x18\x03 \x01(\tR\fartifactName\x12#\n" +
+	"\rartifact_type\x18\x04 \x01(\tR\fartifactType\x123\n" +
+	"\x15artifact_architecture\x18\x05 \x01(\tR\x14artifactArchitecture\x12%\n" +
+	"\x0ecomponent_name\x18\x06 \x01(\tR\rcomponentName\x12%\n" +
+	"\x0ecomponent_type\x18\a \x01(\tR\rcomponentType\x12-\n" +
+	"\x12component_location\x18\b \x01(\tR\x11componentLocation\x12S\n" +
+	"\x06status\x18\t \x01(\x0e2;.chainguard.platform.vulnerabilities.v2beta1.AdvisoryStatusR\x06status\x12;\n" +
+	"\vstatus_time\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"statusTime\x12#\n" +
+	"\rfixed_version\x18\v \x01(\tR\ffixedVersion\x12)\n" +
+	"\x10patched_versions\x18\f \x03(\tR\x0fpatchedVersions\x12\x8a\x01\n" +
+	"\x13not_affected_reason\x18\r \x01(\x0e2Z.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.TypeR\x11notAffectedReason\x12U\n" +
+	"\n" +
+	"severities\x18\x0e \x03(\v25.chainguard.platform.vulnerabilities.v2beta1.SeverityR\n" +
+	"severities*\x9d\x01\n" +
 	"\vReviewState\x12\x1c\n" +
 	"\x18REVIEW_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14REVIEW_STATE_PENDING\x10\x01\x12\x19\n" +
@@ -2201,14 +2667,27 @@ const file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc 
 	"!EVENT_TYPE_FILTER_FIX_NOT_PLANNED\x10\x06\x12*\n" +
 	"&EVENT_TYPE_FILTER_PENDING_UPSTREAM_FIX\x10\a\x12\x1d\n" +
 	"\x19EVENT_TYPE_FILTER_PATCHED\x10\b\x120\n" +
-	",EVENT_TYPE_FILTER_COMPONENT_LOCATION_CHANGED\x10\t2\xf8\x04\n" +
+	",EVENT_TYPE_FILTER_COMPONENT_LOCATION_CHANGED\x10\t*\xaa\x02\n" +
+	"\x0eAdvisoryStatus\x12\x1f\n" +
+	"\x1bADVISORY_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15ADVISORY_STATUS_FIXED\x10\x01\x12 \n" +
+	"\x1cADVISORY_STATUS_NOT_AFFECTED\x10\x02\x12$\n" +
+	" ADVISORY_STATUS_PENDING_UPSTREAM\x10\x03\x12#\n" +
+	"\x1fADVISORY_STATUS_FIX_NOT_PLANNED\x10\x04\x12(\n" +
+	"$ADVISORY_STATUS_ANALYSIS_NOT_PLANNED\x10\x05\x12'\n" +
+	"#ADVISORY_STATUS_UNDER_INVESTIGATION\x10\x06\x12\x1c\n" +
+	"\x18ADVISORY_STATUS_AFFECTED\x10\a2\x93\n" +
+	"\n" +
 	"\x11AdvisoriesService\x12\xfb\x01\n" +
 	"\vGetAdvisory\x12?.chainguard.platform.vulnerabilities.v2beta1.GetAdvisoryRequest\x1a5.chainguard.platform.vulnerabilities.v2beta1.Advisory\"t\x82\xd3\xe4\x93\x02.\x12,/vulnerabilities/v2beta1/advisories/{uid=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xee\x0e\x9a\xaf\xa8\xd2\x05.\n" +
 	"$Get a security advisory by its UIDP.\x18\x01 \x00(\x010\x00\x12\xe4\x02\n" +
 	"\x0eListAdvisories\x12B.chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest\x1aC.chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse\"\xc8\x01\x82\xd3\xe4\x93\x02%\x12#/vulnerabilities/v2beta1/advisories\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xee\x0e\x10\x01\x9a\xaf\xa8\xd2\x05\x88\x01\n" +
-	"|List security advisories the caller has access to. Supports filtering by artifact, component, vulnerability, and pagination.\x10\x01\x18\x01 \x00(\x010\x00B\x8a\x01\n" +
+	"|List security advisories the caller has access to. Supports filtering by artifact, component, vulnerability, and pagination.\x10\x01\x18\x01 \x00(\x010\x00\x12\x98\x05\n" +
+	"\x10SearchAdvisories\x12D.chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesRequest\x1aE.chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse\"\xf6\x03\x82\xd3\xe4\x93\x026\x124/vulnerabilities/v2beta1/advisories:searchAdvisories\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
+	"\x02\xee\x0e\x10\x01\x9a\xaf\xa8\xd2\x05\xa5\x03\n" +
+	"\x98\x03Search Chainguard's published advisory status by CVE or GHSA ID, advisory ID, origin package or package name. Each result is the status of one package for one vulnerability: fixed, not affected, pending upstream, fix not planned, analysis not planned, under investigation or affected. No results means Chainguard has no published status for this CVE and package. It does not mean the package is not affected.\x10\x01\x18\x01 \x00(\x010\x00B\x8a\x01\n" +
 	"/com.chainguard.platform.vulnerabilities.v2beta1B\x0fAdvisoriesProtoP\x01ZDchainguard.dev/sdk/proto/chainguard/platform/vulnerabilities/v2beta1b\x06proto3"
 
 var (
@@ -2223,70 +2702,81 @@ func file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescGZ
 	return file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDescData
 }
 
-var file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
 var file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_goTypes = []any{
 	(ReviewState)(0),     // 0: chainguard.platform.vulnerabilities.v2beta1.ReviewState
 	(EventTypeFilter)(0), // 1: chainguard.platform.vulnerabilities.v2beta1.EventTypeFilter
-	(Severity_Type)(0),   // 2: chainguard.platform.vulnerabilities.v2beta1.Severity.Type
-	(AdvisoryEvent_FalsePositiveDetermination_Type)(0), // 3: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.Type
-	(*Advisory)(nil),                                 // 4: chainguard.platform.vulnerabilities.v2beta1.Advisory
-	(*Severity)(nil),                                 // 5: chainguard.platform.vulnerabilities.v2beta1.Severity
-	(*AdvisoryEvent)(nil),                            // 6: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent
-	(*GetAdvisoryRequest)(nil),                       // 7: chainguard.platform.vulnerabilities.v2beta1.GetAdvisoryRequest
-	(*ListAdvisoriesRequest)(nil),                    // 8: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest
-	(*ListAdvisoriesResponse)(nil),                   // 9: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse
-	(*AdvisoryEvent_Detection)(nil),                  // 10: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection
-	(*AdvisoryEvent_Fixed)(nil),                      // 11: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Fixed
-	(*AdvisoryEvent_TruePositiveDetermination)(nil),  // 12: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.TruePositiveDetermination
-	(*AdvisoryEvent_FalsePositiveDetermination)(nil), // 13: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination
-	(*AdvisoryEvent_AnalysisNotPlanned)(nil),         // 14: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.AnalysisNotPlanned
-	(*AdvisoryEvent_FixNotPlanned)(nil),              // 15: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FixNotPlanned
-	(*AdvisoryEvent_PendingUpstreamFix)(nil),         // 16: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.PendingUpstreamFix
-	(*AdvisoryEvent_Patched)(nil),                    // 17: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Patched
-	(*AdvisoryEvent_ComponentLocationChanged)(nil),   // 18: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.ComponentLocationChanged
-	(*AdvisoryEvent_Detection_NVDAPI)(nil),           // 19: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPI
-	(*AdvisoryEvent_Detection_Manual)(nil),           // 20: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.Manual
-	(*AdvisoryEvent_Detection_ScanV1)(nil),           // 21: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1
-	(*timestamppb.Timestamp)(nil),                    // 22: google.protobuf.Timestamp
-	(*v1.UIDPFilter)(nil),                            // 23: chainguard.platform.common.UIDPFilter
+	(AdvisoryStatus)(0),  // 2: chainguard.platform.vulnerabilities.v2beta1.AdvisoryStatus
+	(Severity_Type)(0),   // 3: chainguard.platform.vulnerabilities.v2beta1.Severity.Type
+	(AdvisoryEvent_FalsePositiveDetermination_Type)(0), // 4: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.Type
+	(*Advisory)(nil),                                 // 5: chainguard.platform.vulnerabilities.v2beta1.Advisory
+	(*Severity)(nil),                                 // 6: chainguard.platform.vulnerabilities.v2beta1.Severity
+	(*AdvisoryEvent)(nil),                            // 7: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent
+	(*GetAdvisoryRequest)(nil),                       // 8: chainguard.platform.vulnerabilities.v2beta1.GetAdvisoryRequest
+	(*ListAdvisoriesRequest)(nil),                    // 9: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest
+	(*ListAdvisoriesResponse)(nil),                   // 10: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse
+	(*SearchAdvisoriesRequest)(nil),                  // 11: chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesRequest
+	(*SearchAdvisoriesResponse)(nil),                 // 12: chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse
+	(*AdvisorySearchResult)(nil),                     // 13: chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult
+	(*AdvisoryEvent_Detection)(nil),                  // 14: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection
+	(*AdvisoryEvent_Fixed)(nil),                      // 15: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Fixed
+	(*AdvisoryEvent_TruePositiveDetermination)(nil),  // 16: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.TruePositiveDetermination
+	(*AdvisoryEvent_FalsePositiveDetermination)(nil), // 17: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination
+	(*AdvisoryEvent_AnalysisNotPlanned)(nil),         // 18: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.AnalysisNotPlanned
+	(*AdvisoryEvent_FixNotPlanned)(nil),              // 19: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FixNotPlanned
+	(*AdvisoryEvent_PendingUpstreamFix)(nil),         // 20: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.PendingUpstreamFix
+	(*AdvisoryEvent_Patched)(nil),                    // 21: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Patched
+	(*AdvisoryEvent_ComponentLocationChanged)(nil),   // 22: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.ComponentLocationChanged
+	(*AdvisoryEvent_Detection_NVDAPI)(nil),           // 23: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPI
+	(*AdvisoryEvent_Detection_Manual)(nil),           // 24: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.Manual
+	(*AdvisoryEvent_Detection_ScanV1)(nil),           // 25: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1
+	(*timestamppb.Timestamp)(nil),                    // 26: google.protobuf.Timestamp
+	(*v1.UIDPFilter)(nil),                            // 27: chainguard.platform.common.UIDPFilter
 }
 var file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_depIdxs = []int32{
-	22, // 0: chainguard.platform.vulnerabilities.v2beta1.Advisory.create_time:type_name -> google.protobuf.Timestamp
-	22, // 1: chainguard.platform.vulnerabilities.v2beta1.Advisory.update_time:type_name -> google.protobuf.Timestamp
-	22, // 2: chainguard.platform.vulnerabilities.v2beta1.Advisory.delete_time:type_name -> google.protobuf.Timestamp
-	6,  // 3: chainguard.platform.vulnerabilities.v2beta1.Advisory.events:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent
-	5,  // 4: chainguard.platform.vulnerabilities.v2beta1.Advisory.severities:type_name -> chainguard.platform.vulnerabilities.v2beta1.Severity
-	2,  // 5: chainguard.platform.vulnerabilities.v2beta1.Severity.type:type_name -> chainguard.platform.vulnerabilities.v2beta1.Severity.Type
-	22, // 6: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.create_time:type_name -> google.protobuf.Timestamp
+	26, // 0: chainguard.platform.vulnerabilities.v2beta1.Advisory.create_time:type_name -> google.protobuf.Timestamp
+	26, // 1: chainguard.platform.vulnerabilities.v2beta1.Advisory.update_time:type_name -> google.protobuf.Timestamp
+	26, // 2: chainguard.platform.vulnerabilities.v2beta1.Advisory.delete_time:type_name -> google.protobuf.Timestamp
+	7,  // 3: chainguard.platform.vulnerabilities.v2beta1.Advisory.events:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent
+	6,  // 4: chainguard.platform.vulnerabilities.v2beta1.Advisory.severities:type_name -> chainguard.platform.vulnerabilities.v2beta1.Severity
+	3,  // 5: chainguard.platform.vulnerabilities.v2beta1.Severity.type:type_name -> chainguard.platform.vulnerabilities.v2beta1.Severity.Type
+	26, // 6: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 7: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.review_state:type_name -> chainguard.platform.vulnerabilities.v2beta1.ReviewState
-	10, // 8: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.detection:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection
-	11, // 9: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.fixed:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Fixed
-	13, // 10: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.false_positive_determination:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination
-	14, // 11: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.analysis_not_planned:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.AnalysisNotPlanned
-	15, // 12: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.fix_not_planned:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FixNotPlanned
-	16, // 13: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.pending_upstream_fix:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.PendingUpstreamFix
-	12, // 14: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.true_positive_determination:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.TruePositiveDetermination
-	17, // 15: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.patched:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Patched
-	18, // 16: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.component_location_changed:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.ComponentLocationChanged
-	23, // 17: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	14, // 8: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.detection:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection
+	15, // 9: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.fixed:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Fixed
+	17, // 10: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.false_positive_determination:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination
+	18, // 11: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.analysis_not_planned:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.AnalysisNotPlanned
+	19, // 12: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.fix_not_planned:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FixNotPlanned
+	20, // 13: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.pending_upstream_fix:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.PendingUpstreamFix
+	16, // 14: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.true_positive_determination:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.TruePositiveDetermination
+	21, // 15: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.patched:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Patched
+	22, // 16: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.component_location_changed:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.ComponentLocationChanged
+	27, // 17: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	0,  // 18: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest.event_review_states:type_name -> chainguard.platform.vulnerabilities.v2beta1.ReviewState
 	1,  // 19: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest.event_types:type_name -> chainguard.platform.vulnerabilities.v2beta1.EventTypeFilter
 	1,  // 20: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest.latest_event_type:type_name -> chainguard.platform.vulnerabilities.v2beta1.EventTypeFilter
-	4,  // 21: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse.advisories:type_name -> chainguard.platform.vulnerabilities.v2beta1.Advisory
-	19, // 22: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.nvdapi:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPI
-	20, // 23: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.manual:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.Manual
-	21, // 24: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.scanv1:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1
-	3,  // 25: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.type:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.Type
-	7,  // 26: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.GetAdvisory:input_type -> chainguard.platform.vulnerabilities.v2beta1.GetAdvisoryRequest
-	8,  // 27: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.ListAdvisories:input_type -> chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest
-	4,  // 28: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.GetAdvisory:output_type -> chainguard.platform.vulnerabilities.v2beta1.Advisory
-	9,  // 29: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.ListAdvisories:output_type -> chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse
-	28, // [28:30] is the sub-list for method output_type
-	26, // [26:28] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	5,  // 21: chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse.advisories:type_name -> chainguard.platform.vulnerabilities.v2beta1.Advisory
+	13, // 22: chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse.results:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult
+	2,  // 23: chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult.status:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryStatus
+	26, // 24: chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult.status_time:type_name -> google.protobuf.Timestamp
+	4,  // 25: chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult.not_affected_reason:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.Type
+	6,  // 26: chainguard.platform.vulnerabilities.v2beta1.AdvisorySearchResult.severities:type_name -> chainguard.platform.vulnerabilities.v2beta1.Severity
+	23, // 27: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.nvdapi:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPI
+	24, // 28: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.manual:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.Manual
+	25, // 29: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.scanv1:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1
+	4,  // 30: chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.type:type_name -> chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.FalsePositiveDetermination.Type
+	8,  // 31: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.GetAdvisory:input_type -> chainguard.platform.vulnerabilities.v2beta1.GetAdvisoryRequest
+	9,  // 32: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.ListAdvisories:input_type -> chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest
+	11, // 33: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.SearchAdvisories:input_type -> chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesRequest
+	5,  // 34: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.GetAdvisory:output_type -> chainguard.platform.vulnerabilities.v2beta1.Advisory
+	10, // 35: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.ListAdvisories:output_type -> chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse
+	12, // 36: chainguard.platform.vulnerabilities.v2beta1.AdvisoriesService.SearchAdvisories:output_type -> chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse
+	34, // [34:37] is the sub-list for method output_type
+	31, // [31:34] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_init() }
@@ -2308,7 +2798,8 @@ func file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_init() {
 	}
 	file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[4].OneofWrappers = []any{}
 	file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[5].OneofWrappers = []any{}
-	file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[6].OneofWrappers = []any{
+	file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[6].OneofWrappers = []any{}
+	file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_msgTypes[9].OneofWrappers = []any{
 		(*AdvisoryEvent_Detection_Nvdapi)(nil),
 		(*AdvisoryEvent_Detection_Manual_)(nil),
 		(*AdvisoryEvent_Detection_Scanv1)(nil),
@@ -2318,8 +2809,8 @@ func file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc), len(file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   18,
+			NumEnums:      5,
+			NumMessages:   21,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

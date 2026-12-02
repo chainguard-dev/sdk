@@ -65,6 +65,42 @@ service AdvisoriesService {
       hidden: true
     };
   }
+
+  // SearchAdvisories returns Chainguard's published status for advisories
+  // that match a CVE, advisory ID or package. Each result carries only
+  // allow-listed fields: no identities, notes, UIDs or event history. Only
+  // approved events count, for every caller.
+  // (-- api-linter: core::0136::http-uri-suffix=disabled
+  //     aip.dev/not-precedent: The suffix names the whole method, matching
+  //     SearchAdvisories. --)
+  // protolint:disable:next MAX_LINE_LENGTH
+  rpc SearchAdvisories(SearchAdvisoriesRequest) returns (SearchAdvisoriesResponse) {
+    // protolint:disable:next MAX_LINE_LENGTH
+    option (google.api.http) = {get: "/vulnerabilities/v2beta1/advisories:searchAdvisories"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_ADVISORIES_LIST]
+        unscoped: true
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "Search Chainguard's published advisory status by CVE or GHSA ID, "
+        "advisory ID, origin package or package name. Each result is the "
+        "status of one package for one vulnerability: fixed, not affected, "
+        "pending upstream, fix not planned, analysis not planned, under "
+        "investigation or affected. No results means Chainguard has no "
+        "published status for this CVE and package. It does not mean the "
+        "package is not affected."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+      // Withheld from the MCP tool surface until the handler and its privacy
+      // tests land. Until then the RPC returns UNIMPLEMENTED.
+      hidden: true
+    };
+  }
 }
 
 // Advisory is a security advisory the defines the relationship between a vulnerability and artifact.
@@ -494,6 +530,82 @@ message ListAdvisoriesResponse {
   int32 skipped = 4;
 }
 
+// SearchAdvisoriesRequest selects advisories for SearchAdvisories. At least one
+// of aliases, advisory_ids, origin and artifact_names is required, and origin
+// and artifact_names are mutually exclusive. No field filters or sorts by
+// identity, notes or free text.
+message SearchAdvisoriesRequest {
+  // Vulnerability aliases to match (CVE or GHSA IDs).
+  repeated string aliases = 1 [(google.api.field_behavior) = OPTIONAL];
+  // Exact advisory IDs (CGA IDs) to match.
+  repeated string advisory_ids = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Origin package to match, with all of its subpackages. An origin that
+  // matches no package is rejected with INVALID_ARGUMENT.
+  optional string origin = 3 [(google.api.field_behavior) = OPTIONAL];
+  // Exact package names to match.
+  repeated string artifact_names = 4 [(google.api.field_behavior) = OPTIONAL];
+  // Restrict results to the given artifact types.
+  repeated string artifact_types = 5 [(google.api.field_behavior) = OPTIONAL];
+  // Restrict results to artifacts of the given architectures (e.g., x86_64,
+  // aarch64).
+  // protolint:disable:next MAX_LINE_LENGTH
+  repeated string artifact_architectures = 6 [(google.api.field_behavior) = OPTIONAL];
+  // Maximum number of results to return per page.
+  // Default: 50, Maximum: 200.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+  // Page token from a previous SearchAdvisories response.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SearchAdvisoriesResponse is the response to SearchAdvisories.
+message SearchAdvisoriesResponse {
+  // Matching advisories, most recently updated first. Pages are not a
+  // snapshot: an advisory updated while paging can be missed or repeated.
+  repeated AdvisorySearchResult results = 1;
+  // Token for the next page. A page can be short or empty while this is set;
+  // follow it until it is empty.
+  string next_page_token = 2;
+  // Upper bound on the number of matching advisories.
+  int64 total_count = 3;
+}
+
+// AdvisorySearchResult is one advisory's published status, carrying only
+// allow-listed fields.
+// (-- api-linter: core::0122::name-suffix=disabled
+//     aip.dev/not-precedent: artifact_name and component_name match
+//     Advisory's fields. --)
+message AdvisorySearchResult {
+  // Advisory ID (CGA ID).
+  string advisory_id = 1;
+  // Vulnerability aliases (CVE, GHSA, etc.).
+  repeated string aliases = 2;
+  // Name of the affected artifact (package).
+  string artifact_name = 3;
+  // Type of the affected artifact.
+  string artifact_type = 4;
+  // Architecture of the affected artifact.
+  string artifact_architecture = 5;
+  // Name of the affected component.
+  string component_name = 6;
+  // Type of the affected component.
+  string component_type = 7;
+  // Location of the affected component: a PURL or an absolute path. Any
+  // other value is returned empty.
+  string component_location = 8;
+  // Status derived from the advisory's latest approved status-bearing event.
+  AdvisoryStatus status = 9;
+  // When the event that set status was created.
+  google.protobuf.Timestamp status_time = 10;
+  // Fixed version, for a FIXED status from a fixed event.
+  string fixed_version = 11;
+  // Patched versions, for a FIXED status from a patched event.
+  repeated string patched_versions = 12;
+  // Reason, for a NOT_AFFECTED status.
+  AdvisoryEvent.FalsePositiveDetermination.Type not_affected_reason = 13;
+  // Severities across the advisory's aliases.
+  repeated Severity severities = 14;
+}
+
 // ReviewState represents the possible states of review for an advisory event
 enum ReviewState {
   // Unknown/unspecified review status. This is not a valid status for an event.
@@ -531,4 +643,28 @@ enum EventTypeFilter {
   EVENT_TYPE_FILTER_PATCHED = 8;
   // Component location changed event
   EVENT_TYPE_FILTER_COMPONENT_LOCATION_CHANGED = 9;
+}
+
+// AdvisoryStatus is an advisory's published status, derived from its latest
+// approved status-bearing event.
+// (-- api-linter: core::0216::synonyms=disabled
+//     aip.dev/not-precedent: this is a vulnerability status, not a resource's
+//     lifecycle state. --)
+enum AdvisoryStatus {
+  // Unspecified. Never returned.
+  ADVISORY_STATUS_UNSPECIFIED = 0;
+  // Fixed, from a fixed or patched event.
+  ADVISORY_STATUS_FIXED = 1;
+  // Not affected, from a false-positive determination.
+  ADVISORY_STATUS_NOT_AFFECTED = 2;
+  // Waiting for an upstream fix.
+  ADVISORY_STATUS_PENDING_UPSTREAM = 3;
+  // A fix is not planned.
+  ADVISORY_STATUS_FIX_NOT_PLANNED = 4;
+  // Analysis is not planned.
+  ADVISORY_STATUS_ANALYSIS_NOT_PLANNED = 5;
+  // A scanner flagged it; not yet confirmed.
+  ADVISORY_STATUS_UNDER_INVESTIGATION = 6;
+  // Confirmed affected, from a true-positive determination.
+  ADVISORY_STATUS_AFFECTED = 7;
 }
