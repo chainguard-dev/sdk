@@ -66,8 +66,8 @@ message ListOrgVulnsRequest {
   // unset when it is given.
   string version = 3;
   // page_token is the next_page_token of the previous page. Send the same
-  // filters, order and cgp_id_prefix on every page. Under has_fix,
-  // disclosed, ecosystem, package_name, version, an embargo bound,
+  // filters, order, cgp_id_prefix and document_uidp on every page. Under
+  // has_fix, disclosed, ecosystem, package_name, version, an embargo bound,
   // severity_levels or an order, a token from a page with other values is
   // InvalidArgument.
   string page_token = 4;
@@ -124,6 +124,13 @@ message ListOrgVulnsRequest {
   // set of strings.
   repeated VulnSeverityLevel severity_levels = 16
       [(google.api.field_behavior) = OPTIONAL];
+  // document_uidp keeps the CGPs bound to this one document. A document
+  // outside parent, or one that doesn't exist, gives an empty list with a
+  // total of 0, never an error, so the API doesn't reveal whether another
+  // organization's document exists. A value that isn't a UIDP, or is longer
+  // than 255 bytes, is InvalidArgument. It combines with every other filter
+  // and order, and a mitigation partner may send it.
+  string document_uidp = 17 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // VulnSeverityLevel is a severity_levels filter value. New values may

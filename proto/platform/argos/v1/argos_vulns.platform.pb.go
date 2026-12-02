@@ -258,8 +258,8 @@ type ListOrgVulnsRequest struct {
 	// unset when it is given.
 	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
 	// page_token is the next_page_token of the previous page. Send the same
-	// filters, order and cgp_id_prefix on every page. Under has_fix,
-	// disclosed, ecosystem, package_name, version, an embargo bound,
+	// filters, order, cgp_id_prefix and document_uidp on every page. Under
+	// has_fix, disclosed, ecosystem, package_name, version, an embargo bound,
 	// severity_levels or an order, a token from a page with other values is
 	// InvalidArgument.
 	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
@@ -315,8 +315,15 @@ type ListOrgVulnsRequest struct {
 	// messages: a level carries no data of its own to grow, as ecosystems is a
 	// set of strings.
 	SeverityLevels []VulnSeverityLevel `protobuf:"varint,16,rep,packed,name=severity_levels,json=severityLevels,proto3,enum=chainguard.platform.argos.VulnSeverityLevel" json:"severity_levels,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// document_uidp keeps the CGPs bound to this one document. A document
+	// outside parent, or one that doesn't exist, gives an empty list with a
+	// total of 0, never an error, so the API doesn't reveal whether another
+	// organization's document exists. A value that isn't a UIDP, or is longer
+	// than 255 bytes, is InvalidArgument. It combines with every other filter
+	// and order, and a mitigation partner may send it.
+	DocumentUidp  string `protobuf:"bytes,17,opt,name=document_uidp,json=documentUidp,proto3" json:"document_uidp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ListOrgVulnsRequest) Reset() {
@@ -463,6 +470,13 @@ func (x *ListOrgVulnsRequest) GetSeverityLevels() []VulnSeverityLevel {
 	return nil
 }
 
+func (x *ListOrgVulnsRequest) GetDocumentUidp() string {
+	if x != nil {
+		return x.DocumentUidp
+	}
+	return ""
+}
+
 type VulnList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// vulns is the list of OSV records returned, reusing the public OSVRecord
@@ -537,7 +551,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\acgp_ids\x18\x02 \x03(\tR\x06cgpIds\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xa8\x06\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xd3\x06\n" +
 	"\x13ListOrgVulnsRequest\x12\x1e\n" +
 	"\x06parent\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12\x1c\n" +
 	"\apackage\x18\x02 \x01(\tB\x02\x18\x01R\apackage\x12\x18\n" +
@@ -558,7 +572,8 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"ecosystems\x18\x0f \x03(\tB\x04\xe2A\x01\x01R\n" +
 	"ecosystems\x12'\n" +
 	"\tdisclosed\x18\x12 \x01(\bB\x04\xe2A\x01\x01H\x01R\tdisclosed\x88\x01\x01\x12[\n" +
-	"\x0fseverity_levels\x18\x10 \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevelsB\n" +
+	"\x0fseverity_levels\x18\x10 \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevels\x12)\n" +
+	"\rdocument_uidp\x18\x11 \x01(\tB\x04\xe2A\x01\x01R\fdocumentUidpB\n" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +
