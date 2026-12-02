@@ -47,6 +47,10 @@ type Limits struct {
 	// MaxRecordBytes bounds report.yaml, and MaxScriptBytes one script.
 	MaxRecordBytes int64
 	MaxScriptBytes int64
+	// MaxRecordIndicators bounds the bytes in report.yaml that can open a YAML
+	// node, so its parse fits in memory. Refusing duplicate and unknown keys
+	// keeps the decode linear.
+	MaxRecordIndicators int
 
 	// MaxSources bounds a hunt's sources, as the datastore bounds its uploads.
 	MaxSources int
@@ -91,6 +95,9 @@ func DefaultLimits() Limits {
 		MaxProseBytes:    32 << 10,
 		MaxTextBytes:     8 << 10,
 		MaxPathBytes:     4 << 10,
+
+		// Over ten times what the list caps need, and one per 32 record bytes.
+		MaxRecordIndicators: 1 << 18,
 	}
 }
 
@@ -115,6 +122,8 @@ func (l Limits) withDefaults() Limits {
 		MaxProseBytes:    cmp.Or(l.MaxProseBytes, d.MaxProseBytes),
 		MaxTextBytes:     cmp.Or(l.MaxTextBytes, d.MaxTextBytes),
 		MaxPathBytes:     cmp.Or(l.MaxPathBytes, d.MaxPathBytes),
+
+		MaxRecordIndicators: cmp.Or(l.MaxRecordIndicators, d.MaxRecordIndicators),
 	}
 }
 

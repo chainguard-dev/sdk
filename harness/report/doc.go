@@ -58,15 +58,16 @@ SPDX-License-Identifier: Apache-2.0
 // The record's field list is closed. [Record.Format] carries the version, and
 // a reader refuses any other value with [ReasonUnknownFormat] before it
 // decodes the rest, so a later version is never rendered partially. The YAML
-// is decoded strictly: an unknown field, a missing required field, a scalar
-// of the wrong YAML type (1.75 for a count, null for a flag), a duplicate key,
-// an anchor, an alias, a merge key, an explicit tag or a second document is
-// refused. Paths in the record are clean: a location is relative to its
-// source's root, a helper is under /workspace/lab/ and a script's staged path
-// under /workspace/. Helpers and staged paths are display-only, and a reader
-// never creates a file from them, so unlike entry names, which a reader may
-// unpack, they may hold ':' and '\'. Locations stay strict because the
-// bundle already refuses those bytes in source paths.
+// is decoded strictly: more bytes that can open a node than
+// [Limits.MaxRecordIndicators], an unknown field, a missing required field, a
+// scalar of the wrong YAML type (1.75 for a count, null for a flag), a
+// duplicate key, an anchor, an alias, a merge key, an explicit tag or a second
+// document is refused. Paths in the record are clean: a location is relative
+// to its source's root, a helper is under /workspace/lab/ and a script's
+// staged path under /workspace/. Helpers and staged paths are display-only,
+// and a reader never creates a file from them, so unlike entry names, which a
+// reader may unpack, they may hold ':' and '\'. Locations stay strict because
+// the bundle already refuses those bytes in source paths.
 //
 // A list cut at its cap in [Limits] carries the count it left out, such as
 // [Found.FindingsOmitted]; a count beside a list shorter than its cap is

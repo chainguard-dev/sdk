@@ -18,6 +18,7 @@ import (
 	"hash/crc32"
 	"io"
 	"math"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -734,6 +735,16 @@ func TestRead(t *testing.T) {
 		},
 		want: ReasonInvalidRecord,
 	}, {
+		name: "unknown field in a list item",
+		zip: func(t *testing.T) []byte {
+			return zipped(t, withYAML(strings.Replace(minimal, "detail: no GPU}", "detail: no GPU, owner: x}", 1)))
+		},
+		want: ReasonInvalidRecord,
+	}, {
+		name: "non-scalar key",
+		zip:  func(t *testing.T) []byte { return zipped(t, withYAML(minimal+"? [found]\n: x\n")) },
+		want: ReasonInvalidRecord,
+	}, {
 		name: "duplicate key",
 		zip:  func(t *testing.T) []byte { return zipped(t, withYAML(minimal+"limits: {}\n")) },
 		want: ReasonInvalidRecord,
@@ -1143,4 +1154,143 @@ func TestOmitted(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestRecordStructure zips report.yaml as one flow sequence of zeros, which
+// deflates to a few KiB. At 8 MiB it would parse to millions of YAML nodes,
+// and Read refuses it before parsing; at the indicator limit it parses.
+func TestRecordStructure(t *testing.T) {
+	lim := DefaultLimits()
+	head := "format: " + Format + "\nx: ["
+	tests := []struct {
+		name  string
+		zeros int
+		want  Reason
+		// maxAlloc bounds what Read allocates: inflating takes two to four times
+		// the record (four under -race), a parse of a dense record a few hundred.
+		maxAlloc uint64
+	}{{
+		name:     "8 MiB",
+		zeros:    (int(lim.MaxRecordBytes) - len(head)) / 2,
+		want:     ReasonEntryTooLarge,
+		maxAlloc: uint64(8 * lim.MaxRecordBytes),
+	}, {
+		// format's and x's colons and the '[' count too.
+		name:     "at the indicator limit",
+		zeros:    lim.MaxRecordIndicators - 2,
+		want:     ReasonInvalidRecord,
+		maxAlloc: 128 << 20,
+	}}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			z := zipped(t, withYAML(head+strings.Repeat("0,", tc.zeros-1)+"0]"))
+			var before, after runtime.MemStats
+			runtime.ReadMemStats(&before)
+			a, err := Read(bytes.NewReader(z), int64(len(z)))
+			runtime.ReadMemStats(&after)
+			if re, ok := errors.AsType[*Error](err); !ok || re.Reason != tc.want {
+				t.Errorf("Read: got = %v, want reason %s", err, tc.want)
+			}
+			if a != nil {
+				t.Error("Read returned an archive with its refusal")
+			}
+			got := after.TotalAlloc - before.TotalAlloc
+			t.Logf("Read allocated %d bytes", got)
+			if got > tc.maxAlloc {
+				t.Errorf("Read allocated %d bytes, want at most %d", got, tc.maxAlloc)
+			}
+		})
+	}
+}
+
+// TestRecordDuplicateKeys repeats a known key 200,000 times ahead of its real
+// value, under the indicator limit. yaml.v3 compares every pair of keys in a
+// mapping it decodes, so Read must refuse the duplicates before decoding.
+func TestRecordDuplicateKeys(t *testing.T) {
+	const n = 200_000
+	tests := []struct {
+		name string
+		yaml string
+	}{{
+		name: "top level",
+		yaml: strings.Repeat("hunt: 0\n", n) + minimal,
+	}, {
+		name: "nested",
+		yaml: strings.Replace(minimal, "hunt:\n", "hunt:\n"+strings.Repeat("  status: x\n", n), 1),
+	}}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			z := zipped(t, withYAML(tc.yaml))
+			var before, after runtime.MemStats
+			runtime.ReadMemStats(&before)
+			start := time.Now()
+			a, err := Read(bytes.NewReader(z), int64(len(z)))
+			elapsed := time.Since(start)
+			runtime.ReadMemStats(&after)
+			if re, ok := errors.AsType[*Error](err); !ok || re.Reason != ReasonInvalidRecord || !strings.Contains(err.Error(), "duplicate field") {
+				t.Errorf("Read: got = %v, want reason %s for a duplicate field", err, ReasonInvalidRecord)
+			}
+			if a != nil {
+				t.Error("Read returned an archive with its refusal")
+			}
+			got := after.TotalAlloc - before.TotalAlloc
+			t.Logf("Read allocated %d bytes in %s", got, elapsed)
+			// The parse is linear in the keys; the pairwise compare is not.
+			if got > 256<<20 {
+				t.Errorf("Read allocated %d bytes, want at most %d", got, 256<<20)
+			}
+		})
+	}
+}
+
+// TestEncodeStructure refuses a record whose prose holds more node-opening
+// bytes than the reader takes, so Encode never writes one Read refuses.
+func TestEncodeStructure(t *testing.T) {
+	rec, _ := fixture(t)
+	lim := DefaultLimits()
+	commas := strings.Repeat(",", lim.MaxTextBytes)
+	for i := 0; len(rec.Explored.Closed)*lim.MaxTextBytes <= lim.MaxRecordIndicators; i++ {
+		rec.Explored.Closed = append(rec.Explored.Closed, ClosedLine{ID: fmt.Sprintf("%032x", i+1), Summary: commas, Status: ClosedRefuted})
+	}
+	b, err := Encode(rec)
+	if re, ok := errors.AsType[*Error](err); !ok || re.Reason != ReasonEntryTooLarge {
+		t.Errorf("Encode: got = %v, want reason %s", err, ReasonEntryTooLarge)
+	}
+	if b != nil {
+		t.Error("Encode returned bytes with its refusal")
+	}
+}
+
+// FuzzIndicators checks the bound the reader relies on: a document holds at
+// most three YAML nodes per byte indicators counts, plus its own two.
+func FuzzIndicators(f *testing.F) {
+	for _, s := range []string{
+		minimal, "[0,0,0]", "{a: b, c}", "[a: b, c: d]", "- - - 0", "-\n-\n-", "? a\n: b",
+		"a:\nb:\n", "{? : }", "[[[[]]]]", "a: |\n  - x\n", "--- a\n...\n--- b", "- a: b\n  c: d",
+		"[*a, &b c]", "x: -\u0085- 1", "\"a\":b", "{\"a\":[1,{b: c}]}",
+	} {
+		f.Add([]byte(s))
+	}
+	f.Fuzz(func(t *testing.T, data []byte) {
+		var count func(n *yaml.Node) int
+		count = func(n *yaml.Node) int {
+			c := 1
+			for _, k := range n.Content {
+				c += count(k)
+			}
+			return c
+		}
+		dec := yaml.NewDecoder(bytes.NewReader(data))
+		nodes := 0
+		for range 2 {
+			var doc yaml.Node
+			if dec.Decode(&doc) != nil {
+				break
+			}
+			nodes += count(&doc)
+		}
+		if bound := 4 + 3*indicators(data); nodes > bound {
+			t.Errorf("%q: %d nodes, more than the bound %d", data, nodes, bound)
+		}
+	})
 }
