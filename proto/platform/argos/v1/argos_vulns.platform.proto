@@ -67,8 +67,9 @@ message ListOrgVulnsRequest {
   string version = 3;
   // page_token is the next_page_token of the previous page. Send the same
   // filters, order and cgp_id_prefix on every page. Under has_fix,
-  // disclosed, ecosystem, package_name, version, an embargo bound or an
-  // order, a token from a page with other values is InvalidArgument.
+  // disclosed, ecosystem, package_name, version, an embargo bound,
+  // severity_levels or an order, a token from a page with other values is
+  // InvalidArgument.
   string page_token = 4;
   int32 page_size = 5;
   // updated_since restricts results to CGP IDs bound to documents last updated
@@ -112,14 +113,47 @@ message ListOrgVulnsRequest {
   // has_fix it is a yes/no predicate, not the status: a new status lands on
   // one side, and a filter on the status itself would be its own field.
   optional bool disclosed = 18 [(google.api.field_behavior) = OPTIONAL];
+  // severity_levels keeps records at any of these levels; empty is no
+  // filter. A record's level is the CVSS v3 band of its highest-scoring
+  // parseable CVSS score, whatever the CVSS version, and
+  // VULN_SEVERITY_LEVEL_UNSCORED selects the records with no parseable CVSS
+  // score. At most six elements, duplicates ignored. An element that is
+  // VULN_SEVERITY_LEVEL_UNSPECIFIED or a value the server does not know is
+  // InvalidArgument on severity_levels. A set of enum values rather than of
+  // messages: a level carries no data of its own to grow, as ecosystems is a
+  // set of strings.
+  repeated VulnSeverityLevel severity_levels = 16
+      [(google.api.field_behavior) = OPTIONAL];
 }
 
-// VulnOrderBy orders ListForOrg by a record timestamp, ties broken by CGP ID
-// in the same direction. MODIFIED is the record's last change, which a
-// disclosure or withdrawal can move past its modified field. A record without
-// a published time sorts as the earliest instant. A record whose time changes
-// between pages can be skipped or returned twice. New values may appear; a
-// client should treat an unknown value as unspecified.
+// VulnSeverityLevel is a severity_levels filter value. New values may
+// appear; the server refuses one it does not know.
+enum VulnSeverityLevel {
+  // Never a valid filter value.
+  VULN_SEVERITY_LEVEL_UNSPECIFIED = 0;
+  // A record with no parseable CVSS score.
+  VULN_SEVERITY_LEVEL_UNSCORED = 1;
+  // A score of 0.0.
+  VULN_SEVERITY_LEVEL_NONE = 2;
+  // A score from 0.1 to 3.9.
+  VULN_SEVERITY_LEVEL_LOW = 3;
+  // A score from 4.0 to 6.9.
+  VULN_SEVERITY_LEVEL_MEDIUM = 4;
+  // A score from 7.0 to 8.9.
+  VULN_SEVERITY_LEVEL_HIGH = 5;
+  // A score from 9.0 to 10.0.
+  VULN_SEVERITY_LEVEL_CRITICAL = 6;
+}
+
+// VulnOrderBy orders ListForOrg by a record timestamp or by severity, ties
+// broken by CGP ID in the same direction. MODIFIED is the record's last
+// change, which a disclosure or withdrawal can move past its modified field.
+// A record without a published time sorts as the earliest instant. SEVERITY
+// is the score severity_levels bands, so it orders by level and by score
+// within a level; a record with no parseable CVSS score sorts last in either
+// direction. A record whose time or score changes between pages can be
+// skipped or returned twice. New values may appear; a client should treat an
+// unknown value as unspecified.
 enum VulnOrderBy {
   // CGP ID order.
   VULN_ORDER_BY_UNSPECIFIED = 0;
@@ -131,6 +165,10 @@ enum VulnOrderBy {
   VULN_ORDER_BY_PUBLISHED_ASC = 3;
   // Latest published first, ties by descending CGP ID.
   VULN_ORDER_BY_PUBLISHED_DESC = 4;
+  // Highest severity score first, ties by descending CGP ID.
+  VULN_ORDER_BY_SEVERITY_DESC = 5;
+  // Lowest severity score first, ties by ascending CGP ID.
+  VULN_ORDER_BY_SEVERITY_ASC = 6;
 }
 
 message VulnList {

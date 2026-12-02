@@ -27,12 +27,85 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-// VulnOrderBy orders ListForOrg by a record timestamp, ties broken by CGP ID
-// in the same direction. MODIFIED is the record's last change, which a
-// disclosure or withdrawal can move past its modified field. A record without
-// a published time sorts as the earliest instant. A record whose time changes
-// between pages can be skipped or returned twice. New values may appear; a
-// client should treat an unknown value as unspecified.
+// VulnSeverityLevel is a severity_levels filter value. New values may
+// appear; the server refuses one it does not know.
+type VulnSeverityLevel int32
+
+const (
+	// Never a valid filter value.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_UNSPECIFIED VulnSeverityLevel = 0
+	// A record with no parseable CVSS score.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_UNSCORED VulnSeverityLevel = 1
+	// A score of 0.0.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_NONE VulnSeverityLevel = 2
+	// A score from 0.1 to 3.9.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_LOW VulnSeverityLevel = 3
+	// A score from 4.0 to 6.9.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_MEDIUM VulnSeverityLevel = 4
+	// A score from 7.0 to 8.9.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_HIGH VulnSeverityLevel = 5
+	// A score from 9.0 to 10.0.
+	VulnSeverityLevel_VULN_SEVERITY_LEVEL_CRITICAL VulnSeverityLevel = 6
+)
+
+// Enum value maps for VulnSeverityLevel.
+var (
+	VulnSeverityLevel_name = map[int32]string{
+		0: "VULN_SEVERITY_LEVEL_UNSPECIFIED",
+		1: "VULN_SEVERITY_LEVEL_UNSCORED",
+		2: "VULN_SEVERITY_LEVEL_NONE",
+		3: "VULN_SEVERITY_LEVEL_LOW",
+		4: "VULN_SEVERITY_LEVEL_MEDIUM",
+		5: "VULN_SEVERITY_LEVEL_HIGH",
+		6: "VULN_SEVERITY_LEVEL_CRITICAL",
+	}
+	VulnSeverityLevel_value = map[string]int32{
+		"VULN_SEVERITY_LEVEL_UNSPECIFIED": 0,
+		"VULN_SEVERITY_LEVEL_UNSCORED":    1,
+		"VULN_SEVERITY_LEVEL_NONE":        2,
+		"VULN_SEVERITY_LEVEL_LOW":         3,
+		"VULN_SEVERITY_LEVEL_MEDIUM":      4,
+		"VULN_SEVERITY_LEVEL_HIGH":        5,
+		"VULN_SEVERITY_LEVEL_CRITICAL":    6,
+	}
+)
+
+func (x VulnSeverityLevel) Enum() *VulnSeverityLevel {
+	p := new(VulnSeverityLevel)
+	*p = x
+	return p
+}
+
+func (x VulnSeverityLevel) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (VulnSeverityLevel) Descriptor() protoreflect.EnumDescriptor {
+	return file_argos_vulns_platform_proto_enumTypes[0].Descriptor()
+}
+
+func (VulnSeverityLevel) Type() protoreflect.EnumType {
+	return &file_argos_vulns_platform_proto_enumTypes[0]
+}
+
+func (x VulnSeverityLevel) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use VulnSeverityLevel.Descriptor instead.
+func (VulnSeverityLevel) EnumDescriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
+}
+
+// VulnOrderBy orders ListForOrg by a record timestamp or by severity, ties
+// broken by CGP ID in the same direction. MODIFIED is the record's last
+// change, which a disclosure or withdrawal can move past its modified field.
+// A record without a published time sorts as the earliest instant. SEVERITY
+// is the score severity_levels bands, so it orders by level and by score
+// within a level; a record with no parseable CVSS score sorts last in either
+// direction. A record whose time or score changes between pages can be
+// skipped or returned twice. New values may appear; a client should treat an
+// unknown value as unspecified.
 type VulnOrderBy int32
 
 const (
@@ -46,6 +119,10 @@ const (
 	VulnOrderBy_VULN_ORDER_BY_PUBLISHED_ASC VulnOrderBy = 3
 	// Latest published first, ties by descending CGP ID.
 	VulnOrderBy_VULN_ORDER_BY_PUBLISHED_DESC VulnOrderBy = 4
+	// Highest severity score first, ties by descending CGP ID.
+	VulnOrderBy_VULN_ORDER_BY_SEVERITY_DESC VulnOrderBy = 5
+	// Lowest severity score first, ties by ascending CGP ID.
+	VulnOrderBy_VULN_ORDER_BY_SEVERITY_ASC VulnOrderBy = 6
 )
 
 // Enum value maps for VulnOrderBy.
@@ -56,6 +133,8 @@ var (
 		2: "VULN_ORDER_BY_MODIFIED_DESC",
 		3: "VULN_ORDER_BY_PUBLISHED_ASC",
 		4: "VULN_ORDER_BY_PUBLISHED_DESC",
+		5: "VULN_ORDER_BY_SEVERITY_DESC",
+		6: "VULN_ORDER_BY_SEVERITY_ASC",
 	}
 	VulnOrderBy_value = map[string]int32{
 		"VULN_ORDER_BY_UNSPECIFIED":    0,
@@ -63,6 +142,8 @@ var (
 		"VULN_ORDER_BY_MODIFIED_DESC":  2,
 		"VULN_ORDER_BY_PUBLISHED_ASC":  3,
 		"VULN_ORDER_BY_PUBLISHED_DESC": 4,
+		"VULN_ORDER_BY_SEVERITY_DESC":  5,
+		"VULN_ORDER_BY_SEVERITY_ASC":   6,
 	}
 )
 
@@ -77,11 +158,11 @@ func (x VulnOrderBy) String() string {
 }
 
 func (VulnOrderBy) Descriptor() protoreflect.EnumDescriptor {
-	return file_argos_vulns_platform_proto_enumTypes[0].Descriptor()
+	return file_argos_vulns_platform_proto_enumTypes[1].Descriptor()
 }
 
 func (VulnOrderBy) Type() protoreflect.EnumType {
-	return &file_argos_vulns_platform_proto_enumTypes[0]
+	return &file_argos_vulns_platform_proto_enumTypes[1]
 }
 
 func (x VulnOrderBy) Number() protoreflect.EnumNumber {
@@ -90,7 +171,7 @@ func (x VulnOrderBy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use VulnOrderBy.Descriptor instead.
 func (VulnOrderBy) EnumDescriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{1}
 }
 
 type BatchGetVulnsRequest struct {
@@ -178,8 +259,9 @@ type ListOrgVulnsRequest struct {
 	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
 	// page_token is the next_page_token of the previous page. Send the same
 	// filters, order and cgp_id_prefix on every page. Under has_fix,
-	// disclosed, ecosystem, package_name, version, an embargo bound or an
-	// order, a token from a page with other values is InvalidArgument.
+	// disclosed, ecosystem, package_name, version, an embargo bound,
+	// severity_levels or an order, a token from a page with other values is
+	// InvalidArgument.
 	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	PageSize  int32  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// updated_since restricts results to CGP IDs bound to documents last updated
@@ -222,9 +304,19 @@ type ListOrgVulnsRequest struct {
 	// is DISCLOSED (true) or any other status (false); unset keeps both. Like
 	// has_fix it is a yes/no predicate, not the status: a new status lands on
 	// one side, and a filter on the status itself would be its own field.
-	Disclosed     *bool `protobuf:"varint,18,opt,name=disclosed,proto3,oneof" json:"disclosed,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Disclosed *bool `protobuf:"varint,18,opt,name=disclosed,proto3,oneof" json:"disclosed,omitempty"`
+	// severity_levels keeps records at any of these levels; empty is no
+	// filter. A record's level is the CVSS v3 band of its highest-scoring
+	// parseable CVSS score, whatever the CVSS version, and
+	// VULN_SEVERITY_LEVEL_UNSCORED selects the records with no parseable CVSS
+	// score. At most six elements, duplicates ignored. An element that is
+	// VULN_SEVERITY_LEVEL_UNSPECIFIED or a value the server does not know is
+	// InvalidArgument on severity_levels. A set of enum values rather than of
+	// messages: a level carries no data of its own to grow, as ecosystems is a
+	// set of strings.
+	SeverityLevels []VulnSeverityLevel `protobuf:"varint,16,rep,packed,name=severity_levels,json=severityLevels,proto3,enum=chainguard.platform.argos.VulnSeverityLevel" json:"severity_levels,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListOrgVulnsRequest) Reset() {
@@ -364,6 +456,13 @@ func (x *ListOrgVulnsRequest) GetDisclosed() bool {
 	return false
 }
 
+func (x *ListOrgVulnsRequest) GetSeverityLevels() []VulnSeverityLevel {
+	if x != nil {
+		return x.SeverityLevels
+	}
+	return nil
+}
+
 type VulnList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// vulns is the list of OSV records returned, reusing the public OSVRecord
@@ -438,7 +537,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\acgp_ids\x18\x02 \x03(\tR\x06cgpIds\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xcb\x05\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xa8\x06\n" +
 	"\x13ListOrgVulnsRequest\x12\x1e\n" +
 	"\x06parent\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12\x1c\n" +
 	"\apackage\x18\x02 \x01(\tB\x02\x18\x01R\apackage\x12\x18\n" +
@@ -458,7 +557,8 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\n" +
 	"ecosystems\x18\x0f \x03(\tB\x04\xe2A\x01\x01R\n" +
 	"ecosystems\x12'\n" +
-	"\tdisclosed\x18\x12 \x01(\bB\x04\xe2A\x01\x01H\x01R\tdisclosed\x88\x01\x01B\n" +
+	"\tdisclosed\x18\x12 \x01(\bB\x04\xe2A\x01\x01H\x01R\tdisclosed\x88\x01\x01\x12[\n" +
+	"\x0fseverity_levels\x18\x10 \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevelsB\n" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +
@@ -468,13 +568,23 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01B\x0e\n" +
-	"\f_total_count*\xb0\x01\n" +
+	"\f_total_count*\xf5\x01\n" +
+	"\x11VulnSeverityLevel\x12#\n" +
+	"\x1fVULN_SEVERITY_LEVEL_UNSPECIFIED\x10\x00\x12 \n" +
+	"\x1cVULN_SEVERITY_LEVEL_UNSCORED\x10\x01\x12\x1c\n" +
+	"\x18VULN_SEVERITY_LEVEL_NONE\x10\x02\x12\x1b\n" +
+	"\x17VULN_SEVERITY_LEVEL_LOW\x10\x03\x12\x1e\n" +
+	"\x1aVULN_SEVERITY_LEVEL_MEDIUM\x10\x04\x12\x1c\n" +
+	"\x18VULN_SEVERITY_LEVEL_HIGH\x10\x05\x12 \n" +
+	"\x1cVULN_SEVERITY_LEVEL_CRITICAL\x10\x06*\xf1\x01\n" +
 	"\vVulnOrderBy\x12\x1d\n" +
 	"\x19VULN_ORDER_BY_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aVULN_ORDER_BY_MODIFIED_ASC\x10\x01\x12\x1f\n" +
 	"\x1bVULN_ORDER_BY_MODIFIED_DESC\x10\x02\x12\x1f\n" +
 	"\x1bVULN_ORDER_BY_PUBLISHED_ASC\x10\x03\x12 \n" +
-	"\x1cVULN_ORDER_BY_PUBLISHED_DESC\x10\x042\xcb\x02\n" +
+	"\x1cVULN_ORDER_BY_PUBLISHED_DESC\x10\x04\x12\x1f\n" +
+	"\x1bVULN_ORDER_BY_SEVERITY_DESC\x10\x05\x12\x1e\n" +
+	"\x1aVULN_ORDER_BY_SEVERITY_ASC\x10\x062\xcb\x02\n" +
 	"\n" +
 	"ArgosVulns\x12\xa2\x01\n" +
 	"\bBatchGet\x12/.chainguard.platform.argos.BatchGetVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"@\x82\xd3\xe4\x93\x02.:\x01*\")/argos/v1/orgs/{parent=**}/vulns:batchGet\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
@@ -495,31 +605,33 @@ func file_argos_vulns_platform_proto_rawDescGZIP() []byte {
 	return file_argos_vulns_platform_proto_rawDescData
 }
 
-var file_argos_vulns_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_argos_vulns_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_argos_vulns_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_argos_vulns_platform_proto_goTypes = []any{
-	(VulnOrderBy)(0),              // 0: chainguard.platform.argos.VulnOrderBy
-	(*BatchGetVulnsRequest)(nil),  // 1: chainguard.platform.argos.BatchGetVulnsRequest
-	(*ListOrgVulnsRequest)(nil),   // 2: chainguard.platform.argos.ListOrgVulnsRequest
-	(*VulnList)(nil),              // 3: chainguard.platform.argos.VulnList
-	(*timestamppb.Timestamp)(nil), // 4: google.protobuf.Timestamp
-	(*OSVRecord)(nil),             // 5: chainguard.platform.argos.OSVRecord
+	(VulnSeverityLevel)(0),        // 0: chainguard.platform.argos.VulnSeverityLevel
+	(VulnOrderBy)(0),              // 1: chainguard.platform.argos.VulnOrderBy
+	(*BatchGetVulnsRequest)(nil),  // 2: chainguard.platform.argos.BatchGetVulnsRequest
+	(*ListOrgVulnsRequest)(nil),   // 3: chainguard.platform.argos.ListOrgVulnsRequest
+	(*VulnList)(nil),              // 4: chainguard.platform.argos.VulnList
+	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
+	(*OSVRecord)(nil),             // 6: chainguard.platform.argos.OSVRecord
 }
 var file_argos_vulns_platform_proto_depIdxs = []int32{
-	4, // 0: chainguard.platform.argos.ListOrgVulnsRequest.updated_since:type_name -> google.protobuf.Timestamp
-	4, // 1: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_after:type_name -> google.protobuf.Timestamp
-	4, // 2: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_before:type_name -> google.protobuf.Timestamp
-	0, // 3: chainguard.platform.argos.ListOrgVulnsRequest.order_by:type_name -> chainguard.platform.argos.VulnOrderBy
-	5, // 4: chainguard.platform.argos.VulnList.vulns:type_name -> chainguard.platform.argos.OSVRecord
-	1, // 5: chainguard.platform.argos.ArgosVulns.BatchGet:input_type -> chainguard.platform.argos.BatchGetVulnsRequest
-	2, // 6: chainguard.platform.argos.ArgosVulns.ListForOrg:input_type -> chainguard.platform.argos.ListOrgVulnsRequest
-	3, // 7: chainguard.platform.argos.ArgosVulns.BatchGet:output_type -> chainguard.platform.argos.VulnList
-	3, // 8: chainguard.platform.argos.ArgosVulns.ListForOrg:output_type -> chainguard.platform.argos.VulnList
-	7, // [7:9] is the sub-list for method output_type
-	5, // [5:7] is the sub-list for method input_type
-	5, // [5:5] is the sub-list for extension type_name
-	5, // [5:5] is the sub-list for extension extendee
-	0, // [0:5] is the sub-list for field type_name
+	5, // 0: chainguard.platform.argos.ListOrgVulnsRequest.updated_since:type_name -> google.protobuf.Timestamp
+	5, // 1: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_after:type_name -> google.protobuf.Timestamp
+	5, // 2: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_before:type_name -> google.protobuf.Timestamp
+	1, // 3: chainguard.platform.argos.ListOrgVulnsRequest.order_by:type_name -> chainguard.platform.argos.VulnOrderBy
+	0, // 4: chainguard.platform.argos.ListOrgVulnsRequest.severity_levels:type_name -> chainguard.platform.argos.VulnSeverityLevel
+	6, // 5: chainguard.platform.argos.VulnList.vulns:type_name -> chainguard.platform.argos.OSVRecord
+	2, // 6: chainguard.platform.argos.ArgosVulns.BatchGet:input_type -> chainguard.platform.argos.BatchGetVulnsRequest
+	3, // 7: chainguard.platform.argos.ArgosVulns.ListForOrg:input_type -> chainguard.platform.argos.ListOrgVulnsRequest
+	4, // 8: chainguard.platform.argos.ArgosVulns.BatchGet:output_type -> chainguard.platform.argos.VulnList
+	4, // 9: chainguard.platform.argos.ArgosVulns.ListForOrg:output_type -> chainguard.platform.argos.VulnList
+	8, // [8:10] is the sub-list for method output_type
+	6, // [6:8] is the sub-list for method input_type
+	6, // [6:6] is the sub-list for extension type_name
+	6, // [6:6] is the sub-list for extension extendee
+	0, // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_argos_vulns_platform_proto_init() }
@@ -535,7 +647,7 @@ func file_argos_vulns_platform_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_vulns_platform_proto_rawDesc), len(file_argos_vulns_platform_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
