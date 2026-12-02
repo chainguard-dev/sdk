@@ -856,8 +856,15 @@ type ArgosDocumentFilter struct {
 	CgpId string `protobuf:"bytes,12,opt,name=cgp_id,json=cgpId,proto3" json:"cgp_id,omitempty"`
 	// include_finding_counts sets finding_counts on each returned document.
 	IncludeFindingCounts bool `protobuf:"varint,13,opt,name=include_finding_counts,json=includeFindingCounts,proto3" json:"include_finding_counts,omitempty"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	// filename_contains returns documents whose filename contains this text,
+	// ignoring case: a substring of at most 512 characters with no control
+	// characters (Unicode Cc, such as a tab or newline). A longer value, or one
+	// with a control character, is INVALID_ARGUMENT. Empty means no filter. %, _
+	// and \ match only themselves. Combines with every other field, filename
+	// included. Text a person typed, so redacted from debug output.
+	FilenameContains string `protobuf:"bytes,14,opt,name=filename_contains,json=filenameContains,proto3" json:"filename_contains,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ArgosDocumentFilter) Reset() {
@@ -979,6 +986,13 @@ func (x *ArgosDocumentFilter) GetIncludeFindingCounts() bool {
 		return x.IncludeFindingCounts
 	}
 	return false
+}
+
+func (x *ArgosDocumentFilter) GetFilenameContains() string {
+	if x != nil {
+		return x.FilenameContains
+	}
+	return ""
 }
 
 type ArgosDocumentList struct {
@@ -1419,7 +1433,7 @@ const file_argos_documents_platform_proto_rawDesc = "" +
 	"\vkey_version\x18\x03 \x01(\tR\n" +
 	"keyVersion\"4\n" +
 	"\x1aDeleteArgosDocumentRequest\x12\x16\n" +
-	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\xe1\x04\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\x97\x05\n" +
 	"\x13ArgosDocumentFilter\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12:\n" +
 	"\x04uidp\x18\x02 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12G\n" +
@@ -1435,7 +1449,8 @@ const file_argos_documents_platform_proto_rawDesc = "" +
 	" \x01(\tR\bfilename\x12?\n" +
 	"\rupdated_since\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\fupdatedSince\x12\x15\n" +
 	"\x06cgp_id\x18\f \x01(\tR\x05cgpId\x12:\n" +
-	"\x16include_finding_counts\x18\r \x01(\bB\x04\xe2A\x01\x01R\x14includeFindingCounts\"\xcb\x01\n" +
+	"\x16include_finding_counts\x18\r \x01(\bB\x04\xe2A\x01\x01R\x14includeFindingCounts\x124\n" +
+	"\x11filename_contains\x18\x0e \x01(\tB\a\xe2A\x01\x01\x80\x01\x01R\x10filenameContains\"\xcb\x01\n" +
 	"\x11ArgosDocumentList\x12>\n" +
 	"\x05items\x18\x01 \x03(\v2(.chainguard.platform.argos.ArgosDocumentR\x05items\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +

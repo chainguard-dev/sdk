@@ -345,6 +345,17 @@ message ArgosDocumentFilter {
 
   // include_finding_counts sets finding_counts on each returned document.
   bool include_finding_counts = 13 [(google.api.field_behavior) = OPTIONAL];
+
+  // filename_contains returns documents whose filename contains this text,
+  // ignoring case: a substring of at most 512 characters with no control
+  // characters (Unicode Cc, such as a tab or newline). A longer value, or one
+  // with a control character, is INVALID_ARGUMENT. Empty means no filter. %, _
+  // and \ match only themselves. Combines with every other field, filename
+  // included. Text a person typed, so redacted from debug output.
+  string filename_contains = 14 [
+    (google.api.field_behavior) = OPTIONAL,
+    debug_redact = true
+  ];
 }
 
 message ArgosDocumentList {
