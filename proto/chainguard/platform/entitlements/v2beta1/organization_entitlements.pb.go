@@ -52,21 +52,24 @@ const (
 	Product_PRODUCT_SANDBOX_WORKSPACES Product = 8
 	// Organization-wide platform capabilities.
 	Product_PRODUCT_PLATFORM Product = 9
+	// Harness hunts. Reported only when requested.
+	Product_PRODUCT_HARNESS_HUNTS Product = 10
 )
 
 // Enum value maps for Product.
 var (
 	Product_name = map[int32]string{
-		0: "PRODUCT_UNSPECIFIED",
-		1: "PRODUCT_IMAGES",
-		2: "PRODUCT_HELM_CHARTS",
-		3: "PRODUCT_LIBRARIES",
-		4: "PRODUCT_PACKAGES",
-		5: "PRODUCT_SKILLS",
-		6: "PRODUCT_ACTIONS",
-		7: "PRODUCT_SANDBOX_CHECKS",
-		8: "PRODUCT_SANDBOX_WORKSPACES",
-		9: "PRODUCT_PLATFORM",
+		0:  "PRODUCT_UNSPECIFIED",
+		1:  "PRODUCT_IMAGES",
+		2:  "PRODUCT_HELM_CHARTS",
+		3:  "PRODUCT_LIBRARIES",
+		4:  "PRODUCT_PACKAGES",
+		5:  "PRODUCT_SKILLS",
+		6:  "PRODUCT_ACTIONS",
+		7:  "PRODUCT_SANDBOX_CHECKS",
+		8:  "PRODUCT_SANDBOX_WORKSPACES",
+		9:  "PRODUCT_PLATFORM",
+		10: "PRODUCT_HARNESS_HUNTS",
 	}
 	Product_value = map[string]int32{
 		"PRODUCT_UNSPECIFIED":        0,
@@ -79,6 +82,7 @@ var (
 		"PRODUCT_SANDBOX_CHECKS":     7,
 		"PRODUCT_SANDBOX_WORKSPACES": 8,
 		"PRODUCT_PLATFORM":           9,
+		"PRODUCT_HARNESS_HUNTS":      10,
 	}
 )
 
@@ -832,7 +836,7 @@ const file_chainguard_platform_entitlements_v2beta1_organization_entitlements_pr
 	"\x0fVISIBILITY_FULL\x10\x01\x12\x1a\n" +
 	"\x16VISIBILITY_STATUS_ONLY\x10\x02B\x06\n" +
 	"\x04_maxB\a\n" +
-	"\x05_used*\xf7\x01\n" +
+	"\x05_used*\x92\x02\n" +
 	"\aProduct\x12\x17\n" +
 	"\x13PRODUCT_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0ePRODUCT_IMAGES\x10\x01\x12\x17\n" +
@@ -843,7 +847,9 @@ const file_chainguard_platform_entitlements_v2beta1_organization_entitlements_pr
 	"\x0fPRODUCT_ACTIONS\x10\x06\x12\x1a\n" +
 	"\x16PRODUCT_SANDBOX_CHECKS\x10\a\x12\x1e\n" +
 	"\x1aPRODUCT_SANDBOX_WORKSPACES\x10\b\x12\x14\n" +
-	"\x10PRODUCT_PLATFORM\x10\t2\x89\x03\n" +
+	"\x10PRODUCT_PLATFORM\x10\t\x12\x19\n" +
+	"\x15PRODUCT_HARNESS_HUNTS\x10\n" +
+	"2\x89\x03\n" +
 	"\x13EntitlementsService\x12\xf1\x02\n" +
 	"\x1bGetOrganizationEntitlements\x12L.chainguard.platform.entitlements.v2beta1.GetOrganizationEntitlementsRequest\x1aB.chainguard.platform.entitlements.v2beta1.OrganizationEntitlements\"\xbf\x01\x82\xd3\xe4\x93\x020\x12./entitlements/v2beta1/organizationEntitlements\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\x83\x19\x9a\xaf\xa8\xd2\x05w\n" +

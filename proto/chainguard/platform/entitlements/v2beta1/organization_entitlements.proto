@@ -203,4 +203,6 @@ enum Product {
   PRODUCT_SANDBOX_WORKSPACES = 8;
   // Organization-wide platform capabilities.
   PRODUCT_PLATFORM = 9;
+  // Harness hunts. Reported only when requested.
+  PRODUCT_HARNESS_HUNTS = 10;
 }
