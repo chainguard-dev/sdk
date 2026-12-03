@@ -1023,8 +1023,16 @@ type LibraryPolicyBlockEvent struct {
 	// set; last_requested_at advances with each request-site block.
 	FirstRequestedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=first_requested_at,json=firstRequestedAt,proto3" json:"first_requested_at,omitempty"`
 	LastRequestedAt  *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=last_requested_at,json=lastRequestedAt,proto3" json:"last_requested_at,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Qualifies reason for the row's window. Empty means the reason stands
+	// on its own. "scan_pending" means the version was withheld under reason
+	// "malware" because its malware scan had not reached a verdict when the
+	// block was recorded. A later block for the same reason can clear the
+	// detail but cannot set it once cleared within the window. A pending
+	// write arriving after that clear leaves the detail empty. Blocks for
+	// another reason leave the pair unchanged.
+	Detail        string `protobuf:"bytes,17,opt,name=detail,proto3" json:"detail,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *LibraryPolicyBlockEvent) Reset() {
@@ -1169,6 +1177,13 @@ func (x *LibraryPolicyBlockEvent) GetLastRequestedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *LibraryPolicyBlockEvent) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
 type LibraryPolicyBlockEventList struct {
 	state         protoimpl.MessageState     `protogen:"open.v1"`
 	Items         []*LibraryPolicyBlockEvent `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
@@ -1267,6 +1282,9 @@ type LibraryPolicyBlockEventFilter struct {
 	// answered to a client that named the version, not just hidden from a
 	// listing.
 	RequestedOnly bool `protobuf:"varint,9,opt,name=requested_only,json=requestedOnly,proto3" json:"requested_only,omitempty"`
+	// Only events whose detail is this value: "scan_pending" for malware blocks
+	// of versions still awaiting a scan verdict. Empty means every detail.
+	Detail        string `protobuf:"bytes,10,opt,name=detail,proto3" json:"detail,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1364,6 +1382,13 @@ func (x *LibraryPolicyBlockEventFilter) GetRequestedOnly() bool {
 	return false
 }
 
+func (x *LibraryPolicyBlockEventFilter) GetDetail() string {
+	if x != nil {
+		return x.Detail
+	}
+	return ""
+}
+
 var File_policy_gates_libraries_platform_proto protoreflect.FileDescriptor
 
 const file_policy_gates_libraries_platform_proto_rawDesc = "" +
@@ -1443,7 +1468,7 @@ const file_policy_gates_libraries_platform_proto_rawDesc = "" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12M\n" +
 	"\abinding\x18\x02 \x01(\v23.chainguard.platform.libraries.LibraryPolicyBindingR\abinding\";\n" +
 	"!DeleteLibraryPolicyBindingRequest\x12\x16\n" +
-	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\x8c\x06\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\xa4\x06\n" +
 	"\x17LibraryPolicyBlockEvent\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x12\n" +
 	"\x04purl\x18\x02 \x01(\tR\x04purl\x12\x1c\n" +
@@ -1462,13 +1487,14 @@ const file_policy_gates_libraries_platform_proto_rawDesc = "" +
 	"\rrepository_id\x18\r \x01(\tR\frepositoryId\x12#\n" +
 	"\rrequest_count\x18\x0e \x01(\x05R\frequestCount\x12H\n" +
 	"\x12first_requested_at\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\x10firstRequestedAt\x12F\n" +
-	"\x11last_requested_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x0flastRequestedAt\"\xce\x01\n" +
+	"\x11last_requested_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\x0flastRequestedAt\x12\x16\n" +
+	"\x06detail\x18\x11 \x01(\tR\x06detail\"\xce\x01\n" +
 	"\x1bLibraryPolicyBlockEventList\x12L\n" +
 	"\x05items\x18\x01 \x03(\v26.chainguard.platform.libraries.LibraryPolicyBlockEventR\x05items\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\xb6\x03\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\xce\x03\n" +
 	"\x1dLibraryPolicyBlockEventFilter\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12F\n" +
 	"\tecosystem\x18\x02 \x01(\x0e2(.chainguard.platform.libraries.EcosystemR\tecosystem\x12!\n" +
@@ -1479,7 +1505,9 @@ const file_policy_gates_libraries_platform_proto_rawDesc = "" +
 	"\n" +
 	"page_token\x18\a \x01(\tR\tpageToken\x12#\n" +
 	"\rrepository_id\x18\b \x01(\tR\frepositoryId\x12%\n" +
-	"\x0erequested_only\x18\t \x01(\bR\rrequestedOnly*x\n" +
+	"\x0erequested_only\x18\t \x01(\bR\rrequestedOnly\x12\x16\n" +
+	"\x06detail\x18\n" +
+	" \x01(\tR\x06detail*x\n" +
 	"\x11LibraryPolicyType\x12#\n" +
 	"\x1fLIBRARY_POLICY_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aLIBRARY_POLICY_TYPE_SYSTEM\x10\x01\x12\x1e\n" +

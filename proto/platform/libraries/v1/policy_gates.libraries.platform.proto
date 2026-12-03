@@ -338,6 +338,14 @@ message LibraryPolicyBlockEvent {
   // set; last_requested_at advances with each request-site block.
   google.protobuf.Timestamp first_requested_at = 15;
   google.protobuf.Timestamp last_requested_at = 16;
+  // Qualifies reason for the row's window. Empty means the reason stands
+  // on its own. "scan_pending" means the version was withheld under reason
+  // "malware" because its malware scan had not reached a verdict when the
+  // block was recorded. A later block for the same reason can clear the
+  // detail but cannot set it once cleared within the window. A pending
+  // write arriving after that clear leaves the detail empty. Blocks for
+  // another reason leave the pair unchanged.
+  string detail = 17;
 }
 
 message LibraryPolicyBlockEventList {
@@ -376,4 +384,7 @@ message LibraryPolicyBlockEventFilter {
   // answered to a client that named the version, not just hidden from a
   // listing.
   bool requested_only = 9;
+  // Only events whose detail is this value: "scan_pending" for malware blocks
+  // of versions still awaiting a scan verdict. Empty means every detail.
+  string detail = 10;
 }
