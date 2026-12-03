@@ -1,0 +1,740 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.libraries.v2beta1;
+
+import "annotations/auth.proto";
+import "annotations/mcp.proto";
+// Ecosystem is shared with the artifacts service rather than redeclared, so a
+// used Python library and a Python artifact name the same ecosystem value.
+import "chainguard/platform/libraries/v2beta1/artifacts.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/libraries/v2beta1";
+option java_multiple_files = true;
+option java_outer_classname = "LibrariesUsageProto";
+option java_package = "com.chainguard.platform.libraries.v2beta1";
+
+// LibrariesUsageService reports, per ecosystem, the libraries an organization
+// pulled through the Chainguard Repository in the last 90 days: the versions
+// in use, the Chainguard subversions of each, when each was last pulled, and
+// their High and Critical CVEs.
+//
+// The window is fixed on the server at 90 days before the request; no request
+// sets it. A version is in use when the organization pulled it in the window,
+// itself or through one of its subversions. A version the organization asked
+// for but never pulled is not reported, and nothing here reads requests.
+//
+// Statuses are computed from CVE and fix data only, never from what the
+// organization pulled, so two organizations using one version read the same
+// status. Pulls appear only as times, and on subversion rows.
+//
+// A subversion is a remediated build Chainguard cut from a version, rendered
+// as served ("1.4.197-0.cgr.3", "2.31.0+cgr.1", "1.2.3-cgr.1"). Every kind of
+// subversion is reported the same way, as a subversion of its base version,
+// and its pulls count toward that version. No request names a subversion by
+// its string: each subversion row carries an opaque handle, and
+// ListUsedLibraryVersionCves takes the handle.
+//
+// An unknown library, version or subversion handle fails with NOT_FOUND, the
+// same error whether it names nothing or something another organization uses.
+//
+// The three RPCs reuse capability libraries.request_groups.list; the name is
+// historical. No RPC writes.
+service LibrariesUsageService {
+  // ListUsedLibraries returns one row per library of one ecosystem that the
+  // organization pulled in the last 90 days, with its remediation status.
+  //
+  // There is no Get: the versions page reads its header from this RPC with
+  // package_name set.
+  rpc ListUsedLibraries(ListUsedLibrariesRequest)
+      returns (ListUsedLibrariesResponse) {
+    option (google.api.http) = {get: "/libraries/v2beta1/usedLibraries"};
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the libraries of one ecosystem that an organization pulled "
+        "through the Chainguard Repository in the last 90 days, with the "
+        "versions in use, the Chainguard build mark, the High/Critical CVE "
+        "remediation status and the latest pull time."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // ListUsedLibraryVersions returns the versions of one library that the
+  // organization pulled in the last 90 days. Each version carries its status,
+  // its High and Critical CVE counts, whether Chainguard maintains it, and
+  // its subversions: every published public one, and every other one the
+  // organization pulled. The response also lists every version of the
+  // library Chainguard maintains, for the banner.
+  //
+  // A used library is an aggregate identified by package name and ecosystem,
+  // not a stored resource with a uid, so this is a custom method on the
+  // collection.
+  rpc ListUsedLibraryVersions(ListUsedLibraryVersionsRequest)
+      returns (ListUsedLibraryVersionsResponse) {
+    option (google.api.http) = {
+      get: "/libraries/v2beta1/usedLibraries:listUsedLibraryVersions"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the versions of one library that an organization pulled in "
+        "the last 90 days, with High/Critical CVE counts, remediation "
+        "status, maintained flag, Chainguard build mark, latest pull times, "
+        "and the Chainguard subversions of each version with their handles "
+        "and open CVE counts."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // ListUsedLibraryVersionCves returns the CVEs of one version in use, or of
+  // one subversion of it named by its handle, and whether each is fixed in
+  // what was asked about.
+  // protolint:disable:next MAX_LINE_LENGTH
+  rpc ListUsedLibraryVersionCves(ListUsedLibraryVersionCvesRequest) returns (ListUsedLibraryVersionCvesResponse) {
+    option (google.api.http) = {
+      get:
+        "/libraries/v2beta1/usedLibraries"
+        ":listUsedLibraryVersionCves"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the CVEs of one library version an organization pulled in the "
+        "last 90 days, or of one Chainguard subversion of it named by its "
+        "handle: severity, whether each is fixed and in which subversion, "
+        "detection time, advisory ids, summary and reference URLs."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+}
+
+// UsedLibrary is one library of one ecosystem that the organization pulled in
+// the last 90 days.
+//
+// Every count and status covers the library's versions in use: the versions
+// the organization pulled in the window, itself or through a subversion.
+//
+// A used library is not an addressable resource: it has no resource name, and
+// package_name with ecosystem identifies it in the other reads.
+message UsedLibrary {
+  // Canonical package name: "groupId:artifactId" for Java, the PEP 503 name
+  // for Python, the npm name with its "@scope/" for JavaScript.
+  string package_name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The ecosystem the library belongs to.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many versions of this library are in use. A subversion pull counts
+  // toward the version it was cut from and never adds a version.
+  int32 version_count = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether Chainguard built at least one version in use.
+  bool chainguard_built = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether at least one version in use has a subversion: a published public
+  // one, or one the organization pulled.
+  bool has_subversions = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Remediation status across the versions in use. See RemediationStatus for
+  // how the versions combine.
+  RemediationStatus remediation_status = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many versions in use have at least one High or Critical CVE, whatever
+  // their status: "2 of 5 versions have high or critical CVEs".
+  int32 affected_version_count = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // All High and Critical CVEs affecting the versions in use, fixed or not,
+  // summed over versions. A CVE on two versions counts twice.
+  CveCounts affected_cves = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The High and Critical CVEs of the versions in use that a published
+  // public subversion of the same version, with known fix data, fixes,
+  // summed over versions. Every CVE counted here is also counted in
+  // affected_cves, in the same band: the two are not a split.
+  CveCounts fixed_cves = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The latest pull of any version in use, subversions included.
+  google.protobuf.Timestamp last_pull_time = 10
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // True when fix_data_incomplete is true on any version in use. The status
+  // can then miss a fix.
+  bool fix_data_incomplete = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why Chainguard does not build this library. Set only when
+  // remediation_status is NOT_BUILT and every version in use gives the same
+  // reason. Customer-facing text from a fixed dictionary.
+  string not_built_reason = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// UsedLibraryVersion is one version of a library that the organization pulled
+// in the last 90 days, itself or through a subversion.
+message UsedLibraryVersion {
+  // The version in use, as the ecosystem spells it. A subversion pulled in
+  // the window is listed under the version it was cut from, not here. A
+  // version whose own string reads like a subversion (an upstream
+  // "1.2.3-cgr.1") is listed under that string.
+  string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether Chainguard maintains this version: it keeps publishing
+  // subversions of it with new fixes.
+  bool maintained = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether Chainguard built this version.
+  bool chainguard_built = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the Chainguard Repository first served Chainguard's build of this
+  // version. Not the upstream release date. Unset when chainguard_built is
+  // false or the time is not known.
+  google.protobuf.Timestamp publish_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Remediation status of this version.
+  RemediationStatus remediation_status = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // High and Critical CVEs that affect this version, fixed or not. Zero with
+  // cross_referenced false means "not checked yet", not "none".
+  CveCounts cves = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // CVEs that affect this version and have no severity recorded yet. They are
+  // not in cves, and ListUsedLibraryVersionCves returns them only when asked
+  // for SEVERITY_UNRATED.
+  int32 unrated_cve_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether Chainguard checked this version against advisory data. False
+  // means there is no answer yet.
+  bool cross_referenced = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The latest pull of this version in any form: the version itself in any
+  // tier, or any of its subversions.
+  google.protobuf.Timestamp last_pull_time = 9
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The latest pull of this version itself served as Chainguard's build.
+  // Unset when the window has none.
+  google.protobuf.Timestamp last_chainguard_pull_time = 10
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The latest pull of this version itself served from the upstream
+  // registry. Unset when the window has none. For Python this records that
+  // an upstream file was served, which can be a wheel Chainguard does not
+  // build; it is not a sign that the Chainguard build was missed.
+  google.protobuf.Timestamp last_upstream_pull_time = 11
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The subversions of this version: every published public subversion,
+  // pulled or not, and every other subversion the organization pulled in the
+  // window.
+  //
+  // Newest first: by publish_time, latest first, whether the organization
+  // pulled the subversion or not. Subversions with no publish_time come last.
+  // Ties are broken by version string.
+  //
+  // Capped at 100, but every subversion the organization pulled is listed.
+  // Past the cap, the oldest subversions it did not pull are left out. The
+  // list then still reads newest first, with gaps where those were.
+  // subversion_count is the total.
+  repeated Subversion subversions = 12
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many subversions the list above covers, including any beyond the
+  // cap.
+  int32 subversion_count = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // True when any listed subversion of this version has fix data UNKNOWN or
+  // NOT_AVAILABLE. The status can then miss a fix.
+  bool fix_data_incomplete = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why Chainguard does not build this version. Set only when
+  // remediation_status is NOT_BUILT and a reason is recorded: customer-facing
+  // text from a fixed dictionary. Empty for a version Chainguard has not
+  // built yet, is building, or failed to build.
+  string not_built_reason = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Subversion is one Chainguard remediated build of a version: a published
+// public one, or one the organization pulled in the window.
+message Subversion {
+  // The version string as served: "1.4.197-0.cgr.3" (Java), "2.31.0+cgr.1"
+  // (Python) or "1.2.3-cgr.1" (JavaScript). No request takes this string;
+  // use handle.
+  string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Opaque handle that names this subversion in
+  // ListUsedLibraryVersionCvesRequest.subversion_handle. Every subversion has
+  // one, whatever its kind. It holds no part of the version string, and it
+  // is scoped to the caller's organization and to this version: it names
+  // nothing for another organization or another version.
+  //
+  // The same subversion keeps the same handle across reads until the server
+  // rotates its key. A handle that no longer resolves fails with NOT_FOUND;
+  // read ListUsedLibraryVersions again for a fresh one. Do not parse it.
+  string handle = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The organization's latest pull of this subversion in the window. Unset
+  // when it did not pull it: the subversion is listed because it is
+  // published. Only the latest pull is kept.
+  google.protobuf.Timestamp last_pull_time = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When Chainguard published this subversion. Unset when it is not known.
+  google.protobuf.Timestamp publish_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether fixed_cves and open_cves are known. Read it before the counts:
+  // an unset count means "not known", never zero.
+  FixDataState fix_data_state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // High and Critical CVEs of the base version that this subversion fixes.
+  // Set only when fix_data_state is KNOWN.
+  CveCounts fixed_cves = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // High and Critical CVEs of the base version that remain open in this
+  // subversion. Set only when fix_data_state is KNOWN.
+  CveCounts open_cves = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// CveCounts counts High and Critical CVEs. Medium, low and unrated CVEs are
+// not counted.
+message CveCounts {
+  // Critical CVEs.
+  int32 critical = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // High CVEs.
+  int32 high = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// UsedLibraryVersionCve is one CVE of a version in use, as it stands for the
+// version or for the subversion asked about.
+message UsedLibraryVersionCve {
+  // A CVE id ("CVE-2026-22145") or a GHSA id ("GHSA-xxxx-xxxx-xxxx"). No
+  // other kind of id is returned.
+  string cve_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Severity band. SEVERITY_UNRATED when no severity is recorded yet; never
+  // SEVERITY_UNSPECIFIED.
+  Severity severity = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether the CVE is fixed in what was asked about: the version itself, or
+  // the subversion its handle names.
+  CveState state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The earliest published public subversion of the same version that fixes
+  // this CVE, e.g. "1.4.197-0.cgr.1". It can name a subversion later than
+  // the one asked about. Empty when no published subversion of this version
+  // is known to fix it, including when the fix is in another version.
+  string fixed_in = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When fixed_in was published. Unset when fixed_in is empty or the time is
+  // not known.
+  google.protobuf.Timestamp fix_time = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When Chainguard first recorded this CVE against this version. Not the
+  // advisory's publication date.
+  google.protobuf.Timestamp detect_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The id of the advisory this CVE was recorded from: the Chainguard
+  // advisory id ("CGA-...") for one from Chainguard's advisory data, or the
+  // upstream advisory id for one an upstream advisory matched.
+  string advisory_id = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The upstream advisory id that matched this version, where one exists.
+  string upstream_advisory_id = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // One-line summary from public vulnerability metadata. Empty when the
+  // metadata has none or could not be read; the other fields are returned
+  // either way.
+  string summary = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Reference URLs from public vulnerability metadata. Empty when the
+  // metadata has none or could not be read.
+  repeated string reference_urls = 10
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListUsedLibrariesRequest lists the libraries of one ecosystem that an
+// organization pulled.
+message ListUsedLibrariesRequest {
+  // The organization whose pulls to read.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The ecosystem to list. Required, so that a page token covers one
+  // ecosystem; UNSPECIFIED fails with INVALID_ARGUMENT.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Case-insensitive substring match on package_name.
+  string query = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Exact match on UsedLibrary.package_name, to read one library's summary.
+  // At most 255 characters. A package the organization does not use returns
+  // no rows.
+  string package_name = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Filter by how Chainguard builds the library. UNSPECIFIED returns all.
+  LibraryBuildFilter build_filter = 5
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Return only libraries with one of these statuses. Empty returns all.
+  repeated RemediationStatus remediation_statuses = 6
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Maximum libraries to return. Default 50, maximum 1000.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Opaque page token from a previous response. It is bound to the filters
+  // and order it was issued for; reused with others it fails with
+  // INVALID_ARGUMENT.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // "last_pull_time desc" (the default) or "package_name". The default order
+  // moves as new pulls are recorded, so a library whose latest pull moves
+  // between two page reads can be skipped or repeated; sort by package_name
+  // for a stable list.
+  string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // Number of results to skip before returning, for random-access
+  // pagination. Counts from the page token's position, or from the start
+  // without a token. Must be non-negative.
+  int32 skip = 13 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListUsedLibrariesResponse returns a page of used libraries.
+message ListUsedLibrariesResponse {
+  // The libraries on this page.
+  repeated UsedLibrary used_libraries = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+
+  // Total libraries matching the request.
+  optional int64 total_count = 3;
+
+  // Number of results skipped, accumulated across paginated requests.
+  int32 skipped = 4;
+
+  // Pulls recorded up to this time are included: "Last updated 2 hours ago".
+  // Unset when the time is not known.
+  google.protobuf.Timestamp usage_update_time = 5;
+}
+
+// ListUsedLibraryVersionsRequest pages one library's versions in use.
+message ListUsedLibraryVersionsRequest {
+  // The organization whose pulls to read.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The library's canonical package name, as UsedLibrary.package_name returns
+  // it. A library the organization does not use fails with NOT_FOUND.
+  string package_name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The library's ecosystem.
+  Ecosystem ecosystem = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Case-insensitive substring match on the version string.
+  string query = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Filter by how Chainguard builds the version. UNSPECIFIED returns all.
+  VersionBuildFilter build_filter = 5
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Filter by the version's High and Critical CVEs. UNSPECIFIED returns all.
+  CveSeverityFilter cve_filter = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Maximum versions to return. Default 50, maximum 1000.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Opaque page token from a previous response. It is bound to the filters
+  // and order it was issued for; reused with others it fails with
+  // INVALID_ARGUMENT.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // "version desc" (the default, in the ecosystem's own version order) or
+  // "last_pull_time desc".
+  string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // Number of results to skip before returning, for random-access
+  // pagination. Counts from the page token's position, or from the start
+  // without a token. Must be non-negative.
+  int32 skip = 13 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListUsedLibraryVersionsResponse returns a page of versions in use.
+message ListUsedLibraryVersionsResponse {
+  // The versions on this page.
+  repeated UsedLibraryVersion used_library_versions = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+
+  // Total versions matching the request.
+  optional int64 total_count = 3;
+
+  // Number of results skipped, accumulated across paginated requests.
+  int32 skipped = 4;
+
+  // Every version of this library Chainguard maintains, in use or not:
+  // "Chainguard maintains X, Y and Z". The same on every page. Empty when it
+  // maintains none.
+  repeated string maintained_versions = 5;
+}
+
+// ListUsedLibraryVersionCvesRequest names one version in use, or one
+// subversion of it by its handle. No field takes a subversion string.
+message ListUsedLibraryVersionCvesRequest {
+  // The organization whose pulls to read.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The library's canonical package name, as UsedLibrary.package_name
+  // returns it.
+  string package_name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The library's ecosystem.
+  Ecosystem ecosystem = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The version in use, as UsedLibraryVersion.version returns it. A version
+  // the organization does not use fails with NOT_FOUND.
+  string version = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // A subversion of version, as Subversion.handle returns it. Empty reads the
+  // version itself. A handle that names no subversion in the list
+  // ListUsedLibraryVersions returns for this version and organization fails
+  // with NOT_FOUND.
+  string subversion_handle = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Severities to return. Empty returns SEVERITY_HIGH and SEVERITY_CRITICAL.
+  // CVEs with no severity recorded are returned only when this lists
+  // SEVERITY_UNRATED. SEVERITY_UNSPECIFIED fails with INVALID_ARGUMENT.
+  repeated Severity severities = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Maximum CVEs to return. Default 50, maximum 1000.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Opaque page token from a previous response. It is bound to the request
+  // it was issued for; reused with other filters it fails with
+  // INVALID_ARGUMENT.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // Number of results to skip before returning, for random-access
+  // pagination. Counts from the page token's position, or from the start
+  // without a token. Must be non-negative.
+  int32 skip = 13 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListUsedLibraryVersionCvesResponse returns a page of CVEs, Critical first,
+// then by CVE id.
+message ListUsedLibraryVersionCvesResponse {
+  // The CVEs on this page.
+  repeated UsedLibraryVersionCve cves = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+
+  // Total CVEs matching the request.
+  optional int64 total_count = 3;
+
+  // Number of results skipped, accumulated across paginated requests.
+  int32 skipped = 4;
+
+  // Whether Chainguard checked the version against advisory data. False
+  // with an empty list means "no answer yet", not "no CVEs".
+  bool cross_referenced = 5;
+
+  // When the request names a subversion: its fix_data_state. UNKNOWN or
+  // NOT_AVAILABLE gives every CVE the matching CveState. UNSPECIFIED when the
+  // request reads the version itself.
+  FixDataState fix_data_state = 6;
+}
+
+// RemediationStatus is the High and Critical CVE status of a version in use,
+// or of a library across its versions in use. It is computed from CVE and
+// published public fix data only, never from what the organization pulled.
+//
+// A version takes the first of these that holds:
+// NOT_BUILT, PENDING (not checked yet), REMEDIATION_AVAILABLE, OPEN_CVES,
+// PENDING (a CVE with no severity), NO_HIGH_CRITICAL_CVES.
+//
+// A library takes the first of these that any of its versions in use has:
+// REMEDIATION_AVAILABLE, OPEN_CVES, PENDING, NO_HIGH_CRITICAL_CVES. A
+// NOT_BUILT version with High or Critical CVEs counts as OPEN_CVES there; a
+// NOT_BUILT version without takes no part. The library is NOT_BUILT only
+// when every version in use is NOT_BUILT with no High or Critical CVE.
+//
+// proto3 enums are open: treat a value this client does not know as
+// UNSPECIFIED, not computed.
+enum RemediationStatus {
+  // Not computed.
+  REMEDIATION_STATUS_UNSPECIFIED = 0;
+
+  // No answer yet, so a clean answer cannot be claimed: the version has not
+  // been checked against advisory data, or it has no High or Critical CVE but
+  // a CVE affecting it has no severity recorded yet.
+  REMEDIATION_STATUS_PENDING = 1;
+
+  // Checked, and no High or Critical CVE affects the version.
+  REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES = 2;
+
+  // High or Critical CVEs affect the version, and a published public
+  // Chainguard subversion of it with known fix data fixes at least one of
+  // them.
+  REMEDIATION_STATUS_REMEDIATION_AVAILABLE = 3;
+
+  // High or Critical CVEs affect the version, and no published public
+  // Chainguard subversion of it is known to fix any of them. It carries no
+  // label of its own: show the CVE counts.
+  REMEDIATION_STATUS_OPEN_CVES = 4;
+
+  // Chainguard does not build the version: it will not build it, the
+  // version is not found upstream, or Chainguard has no build of it and no
+  // published public subversion of it exists. Its counts and CVEs are still
+  // reported. not_built_reason says why, where a reason is recorded.
+  REMEDIATION_STATUS_NOT_BUILT = 5;
+}
+
+// CveState says whether one CVE is fixed in the version or subversion asked
+// about.
+enum CveState {
+  // Not computed.
+  CVE_STATE_UNSPECIFIED = 0;
+
+  // Fixed. For the version itself: a published public subversion of it with
+  // known fix data fixes the CVE, and fixed_in names the earliest. For a
+  // subversion with known fix data: the subversion carries the fix.
+  CVE_STATE_FIXED = 1;
+
+  // Not fixed in what was asked about. fixed_in can still name a later
+  // subversion that fixes it.
+  CVE_STATE_OPEN = 2;
+
+  // The subversion's fix data is UNKNOWN, so whether it fixes this CVE is
+  // not known. Never read it as open or fixed.
+  CVE_STATE_UNKNOWN = 3;
+
+  // The subversion's fix data is NOT_AVAILABLE through this service.
+  CVE_STATE_NOT_AVAILABLE = 4;
+}
+
+// FixDataState says whether a subversion's fixes are known.
+enum FixDataState {
+  // Not computed.
+  FIX_DATA_STATE_UNSPECIFIED = 0;
+
+  // The subversion's recorded fixes are read in full, and the counts beside
+  // this value are set. They can still under-report: a fix recorded under an
+  // id that is not matched to its CVE is not counted.
+  FIX_DATA_STATE_KNOWN = 1;
+
+  // Chainguard has no reliable record of this subversion's fixes yet. The
+  // counts are unset. It may become KNOWN later without a client change.
+  FIX_DATA_STATE_UNKNOWN = 2;
+
+  // Fix data for this subversion is not available through this service. The
+  // counts are unset. It may become KNOWN later without a client change.
+  FIX_DATA_STATE_NOT_AVAILABLE = 3;
+}
+
+// Severity is a CVE's severity band.
+enum Severity {
+  // Not set. Never returned; as a filter value it fails with
+  // INVALID_ARGUMENT.
+  SEVERITY_UNSPECIFIED = 0;
+
+  // Low.
+  SEVERITY_LOW = 1;
+
+  // Medium.
+  SEVERITY_MEDIUM = 2;
+
+  // High.
+  SEVERITY_HIGH = 3;
+
+  // Critical.
+  SEVERITY_CRITICAL = 4;
+
+  // No severity recorded yet. Such CVEs are left out of the CVE counts and
+  // counted in UsedLibraryVersion.unrated_cve_count.
+  SEVERITY_UNRATED = 5;
+}
+
+// LibraryBuildFilter selects libraries by how Chainguard builds them.
+enum LibraryBuildFilter {
+  // No filter.
+  LIBRARY_BUILD_FILTER_UNSPECIFIED = 0;
+
+  // UsedLibrary.chainguard_built is true.
+  LIBRARY_BUILD_FILTER_CHAINGUARD_BUILT = 1;
+
+  // UsedLibrary.has_subversions is true.
+  LIBRARY_BUILD_FILTER_HAS_SUBVERSIONS = 2;
+
+  // UsedLibrary.chainguard_built is false.
+  LIBRARY_BUILD_FILTER_UPSTREAM = 3;
+}
+
+// VersionBuildFilter selects versions by how Chainguard builds them.
+enum VersionBuildFilter {
+  // No filter.
+  VERSION_BUILD_FILTER_UNSPECIFIED = 0;
+
+  // UsedLibraryVersion.chainguard_built is true.
+  VERSION_BUILD_FILTER_CHAINGUARD_BUILT = 1;
+
+  // UsedLibraryVersion.subversions is not empty.
+  VERSION_BUILD_FILTER_HAS_SUBVERSIONS = 2;
+
+  // UsedLibraryVersion.chainguard_built is false.
+  VERSION_BUILD_FILTER_UPSTREAM = 3;
+}
+
+// CveSeverityFilter selects versions by their High and Critical CVEs, as
+// UsedLibraryVersion.cves counts them.
+enum CveSeverityFilter {
+  // No filter.
+  CVE_SEVERITY_FILTER_UNSPECIFIED = 0;
+
+  // At least one High or Critical CVE.
+  CVE_SEVERITY_FILTER_HIGH_OR_CRITICAL = 1;
+
+  // At least one Critical CVE.
+  CVE_SEVERITY_FILTER_CRITICAL = 2;
+
+  // At least one High CVE.
+  CVE_SEVERITY_FILTER_HIGH = 3;
+
+  // Checked against advisory data, with no High or Critical CVE.
+  CVE_SEVERITY_FILTER_NONE = 4;
+}

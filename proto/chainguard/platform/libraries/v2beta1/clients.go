@@ -17,6 +17,7 @@ import (
 // Clients provides access to v2beta1 Libraries service clients.
 type Clients interface {
 	ArtifactsService() ArtifactsServiceClient
+	LibrariesUsageService() LibrariesUsageServiceClient
 	RequestGroupsService() RequestGroupsServiceClient
 	StorageUsageService() StorageUsageServiceClient
 
@@ -32,22 +33,28 @@ type Clients interface {
 // NewClientsFromConnection creates v2beta1 Libraries clients from an existing gRPC connection.
 func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 	return &clients{
-		artifactsService:     NewArtifactsServiceClient(conn),
-		requestGroupsService: NewRequestGroupsServiceClient(conn),
-		storageUsageService:  NewStorageUsageServiceClient(conn),
+		artifactsService:      NewArtifactsServiceClient(conn),
+		librariesUsageService: NewLibrariesUsageServiceClient(conn),
+		requestGroupsService:  NewRequestGroupsServiceClient(conn),
+		storageUsageService:   NewStorageUsageServiceClient(conn),
 	}
 }
 
 type clients struct {
-	artifactsService     ArtifactsServiceClient
-	requestGroupsService RequestGroupsServiceClient
-	storageUsageService  StorageUsageServiceClient
+	artifactsService      ArtifactsServiceClient
+	librariesUsageService LibrariesUsageServiceClient
+	requestGroupsService  RequestGroupsServiceClient
+	storageUsageService   StorageUsageServiceClient
 
 	conn *grpc.ClientConn
 }
 
 func (c *clients) ArtifactsService() ArtifactsServiceClient {
 	return c.artifactsService
+}
+
+func (c *clients) LibrariesUsageService() LibrariesUsageServiceClient {
+	return c.librariesUsageService
 }
 
 func (c *clients) RequestGroupsService() RequestGroupsServiceClient {
