@@ -94,6 +94,11 @@ type PullEvent struct {
 	// delivered for a redirected blob, can be joined to this event.
 	PullID string `json:"pull_id,omitempty"`
 
+	// BlobToken is true when a blob GET or HEAD was redirected with a
+	// download token the registry signed for this pull, rather than to a
+	// presigned storage URL. False, and omitted, for every other request.
+	BlobToken bool `json:"blob_token,omitempty"`
+
 	// When holds when the pull occurred.
 	When civil.DateTime `json:"when"`
 
