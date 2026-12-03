@@ -1505,7 +1505,15 @@ type Decision struct {
 	// The versioned resource type of the evaluated artifact, the
 	// supported_resource_type of the evaluated policy, such as
 	// "libraries.chainguard.dev/PythonPackage@v1".
-	ResourceType  string `protobuf:"bytes,11,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	ResourceType string `protobuf:"bytes,11,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	// How many pulls this decision stood for on pulled_on: one per manifest
+	// GET for a container decision, and one per package file downloaded for a
+	// library decision. Some ecosystems also count the companion files a
+	// client fetches while resolving, such as a Python wheel's .metadata, so
+	// one install can count more than once, and a version only considered
+	// during resolution can have a count. Approximate: a pull recorded twice
+	// counts twice. Unset for a decision recorded before pulls were counted.
+	PullCount     *int64 `protobuf:"varint,12,opt,name=pull_count,json=pullCount,proto3,oneof" json:"pull_count,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1616,6 +1624,13 @@ func (x *Decision) GetResourceType() string {
 		return x.ResourceType
 	}
 	return ""
+}
+
+func (x *Decision) GetPullCount() int64 {
+	if x != nil && x.PullCount != nil {
+		return *x.PullCount
+	}
+	return 0
 }
 
 type DecisionList struct {
@@ -2539,7 +2554,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12B\n" +
 	"\abinding\x18\x02 \x01(\v2(.chainguard.platform.policies.v1.BindingR\abinding\".\n" +
 	"\x14DeleteBindingRequest\x12\x16\n" +
-	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\xdf\x03\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\x98\x04\n" +
 	"\bDecision\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x1d\n" +
 	"\arepo_id\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x06repoId\x12\x1e\n" +
@@ -2554,7 +2569,10 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\vartifact_id\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x03R\n" +
 	"artifactId\x12)\n" +
-	"\rresource_type\x18\v \x01(\tB\x04\xe2A\x01\x03R\fresourceType\"\xb2\x01\n" +
+	"\rresource_type\x18\v \x01(\tB\x04\xe2A\x01\x03R\fresourceType\x12(\n" +
+	"\n" +
+	"pull_count\x18\f \x01(\x03B\x04\xe2A\x01\x03H\x00R\tpullCount\x88\x01\x01B\r\n" +
+	"\v_pull_count\"\xb2\x01\n" +
 	"\fDecisionList\x12?\n" +
 	"\x05items\x18\x01 \x03(\v2).chainguard.platform.policies.v1.DecisionR\x05items\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
@@ -2824,6 +2842,7 @@ func file_policies_platform_proto_init() {
 	if File_policies_platform_proto != nil {
 		return
 	}
+	file_policies_platform_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

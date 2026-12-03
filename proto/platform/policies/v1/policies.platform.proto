@@ -609,6 +609,15 @@ message Decision {
   // supported_resource_type of the evaluated policy, such as
   // "libraries.chainguard.dev/PythonPackage@v1".
   string resource_type = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many pulls this decision stood for on pulled_on: one per manifest
+  // GET for a container decision, and one per package file downloaded for a
+  // library decision. Some ecosystems also count the companion files a
+  // client fetches while resolving, such as a Python wheel's .metadata, so
+  // one install can count more than once, and a version only considered
+  // during resolution can have a count. Approximate: a pull recorded twice
+  // counts twice. Unset for a decision recorded before pulls were counted.
+  optional int64 pull_count = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message DecisionList {
