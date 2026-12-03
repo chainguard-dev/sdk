@@ -18,7 +18,6 @@ import (
 type Clients interface {
 	ArtifactsService() ArtifactsServiceClient
 	LibrariesUsageService() LibrariesUsageServiceClient
-	RequestGroupsService() RequestGroupsServiceClient
 	StorageUsageService() StorageUsageServiceClient
 
 	ListArtifactsIter(ctx context.Context, req *ListArtifactsRequest) iter.Seq2[*Artifact, error]
@@ -35,7 +34,6 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 	return &clients{
 		artifactsService:      NewArtifactsServiceClient(conn),
 		librariesUsageService: NewLibrariesUsageServiceClient(conn),
-		requestGroupsService:  NewRequestGroupsServiceClient(conn),
 		storageUsageService:   NewStorageUsageServiceClient(conn),
 	}
 }
@@ -43,7 +41,6 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 type clients struct {
 	artifactsService      ArtifactsServiceClient
 	librariesUsageService LibrariesUsageServiceClient
-	requestGroupsService  RequestGroupsServiceClient
 	storageUsageService   StorageUsageServiceClient
 
 	conn *grpc.ClientConn
@@ -55,10 +52,6 @@ func (c *clients) ArtifactsService() ArtifactsServiceClient {
 
 func (c *clients) LibrariesUsageService() LibrariesUsageServiceClient {
 	return c.librariesUsageService
-}
-
-func (c *clients) RequestGroupsService() RequestGroupsServiceClient {
-	return c.requestGroupsService
 }
 
 func (c *clients) StorageUsageService() StorageUsageServiceClient {
