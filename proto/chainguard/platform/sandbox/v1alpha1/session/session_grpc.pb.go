@@ -57,6 +57,9 @@ const (
 	Sessions_CompleteGitHubUserAuth_FullMethodName = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/CompleteGitHubUserAuth"
 	Sessions_GetGitHubUserAuth_FullMethodName      = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/GetGitHubUserAuth"
 	Sessions_DeleteGitHubUserAuth_FullMethodName   = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/DeleteGitHubUserAuth"
+	Sessions_CompleteCodexUserAuth_FullMethodName  = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/CompleteCodexUserAuth"
+	Sessions_GetCodexUserAuth_FullMethodName       = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/GetCodexUserAuth"
+	Sessions_DeleteCodexUserAuth_FullMethodName    = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/DeleteCodexUserAuth"
 	Sessions_CompleteClaudeUserAuth_FullMethodName = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/CompleteClaudeUserAuth"
 	Sessions_GetClaudeUserAuth_FullMethodName      = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/GetClaudeUserAuth"
 	Sessions_DeleteClaudeUserAuth_FullMethodName   = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/DeleteClaudeUserAuth"
@@ -409,6 +412,22 @@ type SessionsClient interface {
 	// of the same account may rest on it. NOT_FOUND when the caller has none.
 	// Allowed whatever the instance's policy says.
 	DeleteGitHubUserAuth(ctx context.Context, in *DeleteGitHubUserAuthRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// Enrolls the caller's Codex account using an authorization code and PKCE.
+	// The plane keeps the tokens sealed and serves the caller's OWNER sessions
+	// across instances. An earlier enrollment is replaced only after revocation
+	// at OpenAI succeeds; a revocation failure returns UNAVAILABLE and keeps it.
+	// A refused code or a grant without a refresh token is FAILED_PRECONDITION.
+	// A deployment with no Codex vault returns UNIMPLEMENTED.
+	CompleteCodexUserAuth(ctx context.Context, in *CompleteCodexUserAuthRequest, opts ...grpc.CallOption) (*CodexUserAuth, error)
+	// Gets the caller's Codex enrollment without contacting OpenAI. A caller
+	// who never enrolled reads as not enrolled, not NOT_FOUND.
+	// A deployment with no Codex vault returns UNIMPLEMENTED.
+	GetCodexUserAuth(ctx context.Context, in *GetCodexUserAuthRequest, opts ...grpc.CallOption) (*CodexUserAuth, error)
+	// Revokes the caller's Codex grant at OpenAI and deletes the enrollment.
+	// Revocation failure returns UNAVAILABLE and keeps the enrollment for retry.
+	// Returns NOT_FOUND when nothing is enrolled, or UNIMPLEMENTED when the
+	// deployment has no Codex vault.
+	DeleteCodexUserAuth(ctx context.Context, in *DeleteCodexUserAuthRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// Completes the caller's enrollment of their Claude account in the
 	// plane's Claude vault: chainctl ran Claude Code's OAuth login with PKCE
 	// in the caller's browser and hands over the authorization code, its
@@ -714,6 +733,36 @@ func (c *sessionsClient) DeleteGitHubUserAuth(ctx context.Context, in *DeleteGit
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, Sessions_DeleteGitHubUserAuth_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) CompleteCodexUserAuth(ctx context.Context, in *CompleteCodexUserAuthRequest, opts ...grpc.CallOption) (*CodexUserAuth, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CodexUserAuth)
+	err := c.cc.Invoke(ctx, Sessions_CompleteCodexUserAuth_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) GetCodexUserAuth(ctx context.Context, in *GetCodexUserAuthRequest, opts ...grpc.CallOption) (*CodexUserAuth, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CodexUserAuth)
+	err := c.cc.Invoke(ctx, Sessions_GetCodexUserAuth_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) DeleteCodexUserAuth(ctx context.Context, in *DeleteCodexUserAuthRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Sessions_DeleteCodexUserAuth_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1187,6 +1236,22 @@ type SessionsServer interface {
 	// of the same account may rest on it. NOT_FOUND when the caller has none.
 	// Allowed whatever the instance's policy says.
 	DeleteGitHubUserAuth(context.Context, *DeleteGitHubUserAuthRequest) (*emptypb.Empty, error)
+	// Enrolls the caller's Codex account using an authorization code and PKCE.
+	// The plane keeps the tokens sealed and serves the caller's OWNER sessions
+	// across instances. An earlier enrollment is replaced only after revocation
+	// at OpenAI succeeds; a revocation failure returns UNAVAILABLE and keeps it.
+	// A refused code or a grant without a refresh token is FAILED_PRECONDITION.
+	// A deployment with no Codex vault returns UNIMPLEMENTED.
+	CompleteCodexUserAuth(context.Context, *CompleteCodexUserAuthRequest) (*CodexUserAuth, error)
+	// Gets the caller's Codex enrollment without contacting OpenAI. A caller
+	// who never enrolled reads as not enrolled, not NOT_FOUND.
+	// A deployment with no Codex vault returns UNIMPLEMENTED.
+	GetCodexUserAuth(context.Context, *GetCodexUserAuthRequest) (*CodexUserAuth, error)
+	// Revokes the caller's Codex grant at OpenAI and deletes the enrollment.
+	// Revocation failure returns UNAVAILABLE and keeps the enrollment for retry.
+	// Returns NOT_FOUND when nothing is enrolled, or UNIMPLEMENTED when the
+	// deployment has no Codex vault.
+	DeleteCodexUserAuth(context.Context, *DeleteCodexUserAuthRequest) (*emptypb.Empty, error)
 	// Completes the caller's enrollment of their Claude account in the
 	// plane's Claude vault: chainctl ran Claude Code's OAuth login with PKCE
 	// in the caller's browser and hands over the authorization code, its
@@ -1341,6 +1406,15 @@ func (UnimplementedSessionsServer) GetGitHubUserAuth(context.Context, *GetGitHub
 }
 func (UnimplementedSessionsServer) DeleteGitHubUserAuth(context.Context, *DeleteGitHubUserAuthRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteGitHubUserAuth not implemented")
+}
+func (UnimplementedSessionsServer) CompleteCodexUserAuth(context.Context, *CompleteCodexUserAuthRequest) (*CodexUserAuth, error) {
+	return nil, status.Error(codes.Unimplemented, "method CompleteCodexUserAuth not implemented")
+}
+func (UnimplementedSessionsServer) GetCodexUserAuth(context.Context, *GetCodexUserAuthRequest) (*CodexUserAuth, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCodexUserAuth not implemented")
+}
+func (UnimplementedSessionsServer) DeleteCodexUserAuth(context.Context, *DeleteCodexUserAuthRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteCodexUserAuth not implemented")
 }
 func (UnimplementedSessionsServer) CompleteClaudeUserAuth(context.Context, *CompleteClaudeUserAuthRequest) (*ClaudeUserAuth, error) {
 	return nil, status.Error(codes.Unimplemented, "method CompleteClaudeUserAuth not implemented")
@@ -1691,6 +1765,60 @@ func _Sessions_DeleteGitHubUserAuth_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Sessions_CompleteCodexUserAuth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CompleteCodexUserAuthRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).CompleteCodexUserAuth(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_CompleteCodexUserAuth_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).CompleteCodexUserAuth(ctx, req.(*CompleteCodexUserAuthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_GetCodexUserAuth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCodexUserAuthRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).GetCodexUserAuth(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_GetCodexUserAuth_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).GetCodexUserAuth(ctx, req.(*GetCodexUserAuthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_DeleteCodexUserAuth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteCodexUserAuthRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).DeleteCodexUserAuth(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_DeleteCodexUserAuth_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).DeleteCodexUserAuth(ctx, req.(*DeleteCodexUserAuthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Sessions_CompleteClaudeUserAuth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CompleteClaudeUserAuthRequest)
 	if err := dec(in); err != nil {
@@ -1962,6 +2090,18 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteGitHubUserAuth",
 			Handler:    _Sessions_DeleteGitHubUserAuth_Handler,
+		},
+		{
+			MethodName: "CompleteCodexUserAuth",
+			Handler:    _Sessions_CompleteCodexUserAuth_Handler,
+		},
+		{
+			MethodName: "GetCodexUserAuth",
+			Handler:    _Sessions_GetCodexUserAuth_Handler,
+		},
+		{
+			MethodName: "DeleteCodexUserAuth",
+			Handler:    _Sessions_DeleteCodexUserAuth_Handler,
 		},
 		{
 			MethodName: "CompleteClaudeUserAuth",

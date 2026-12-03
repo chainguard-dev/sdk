@@ -485,6 +485,43 @@ service Sessions {
     option (google.api.method_signature) = "parent";
   }
 
+  // Enrolls the caller's Codex account using an authorization code and PKCE.
+  // The plane keeps the tokens sealed and serves the caller's OWNER sessions
+  // across instances. An earlier enrollment is replaced only after revocation
+  // at OpenAI succeeds; a revocation failure returns UNAVAILABLE and keeps it.
+  // A refused code or a grant without a refresh token is FAILED_PRECONDITION.
+  // A deployment with no Codex vault returns UNIMPLEMENTED.
+  rpc CompleteCodexUserAuth(CompleteCodexUserAuthRequest)
+      returns (CodexUserAuth) {
+    option (google.api.http) = {
+      post: "/v1/{parent=instances/*}/codexUserAuth:complete"
+      body: "*"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Gets the caller's Codex enrollment without contacting OpenAI. A caller
+  // who never enrolled reads as not enrolled, not NOT_FOUND.
+  // A deployment with no Codex vault returns UNIMPLEMENTED.
+  rpc GetCodexUserAuth(GetCodexUserAuthRequest) returns (CodexUserAuth) {
+    option (google.api.http) = {
+      get: "/v1/{parent=instances/*}/codexUserAuth"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Revokes the caller's Codex grant at OpenAI and deletes the enrollment.
+  // Revocation failure returns UNAVAILABLE and keeps the enrollment for retry.
+  // Returns NOT_FOUND when nothing is enrolled, or UNIMPLEMENTED when the
+  // deployment has no Codex vault.
+  rpc DeleteCodexUserAuth(DeleteCodexUserAuthRequest)
+      returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{parent=instances/*}/codexUserAuth"
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
   // Completes the caller's enrollment of their Claude account in the
   // plane's Claude vault: chainctl ran Claude Code's OAuth login with PKCE
   // in the caller's browser and hands over the authorization code, its
@@ -848,6 +885,54 @@ message GetGitHubUserAuthRequest {
 message DeleteGitHubUserAuthRequest {
   // Required. The instance the call is admitted against, of the form
   // `instances/{instance}`.
+  string parent = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CodexUserAuth reports enrollment metadata without exposing tokens.
+message CodexUserAuth {
+  // Whether the caller has enrolled a Codex account.
+  bool enrolled = 1;
+
+  // The enrolled account's email address, when reported by OpenAI.
+  string email_address = 2;
+
+  // The ChatGPT account the grant belongs to.
+  string account_id = 3;
+
+  // Whether the enrollment is usable. False after OpenAI refuses its refresh
+  // token or its refresh deadline passes; the caller must enroll again.
+  bool valid = 4;
+
+  // When the refresh grant expires. Absent when OpenAI reports no deadline.
+  google.protobuf.Timestamp refresh_expire_time = 5;
+}
+
+// The request message for Sessions.CompleteCodexUserAuth.
+message CompleteCodexUserAuthRequest {
+  // Required. The instance the call is admitted against: `instances/{instance}`.
+  // Enrollment belongs to the caller across all instances.
+  string parent = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The authorization code received by the loopback callback.
+  string code = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The redirect URI used for login: http://127.0.0.1 on port 1455
+  // or 1457 with path /auth/callback.
+  string redirect_uri = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. The PKCE code verifier used to start login.
+  string code_verifier = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request message for Sessions.GetCodexUserAuth.
+message GetCodexUserAuthRequest {
+  // Required. The instance the call is admitted against: `instances/{instance}`.
+  string parent = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request message for Sessions.DeleteCodexUserAuth.
+message DeleteCodexUserAuthRequest {
+  // Required. The instance the call is admitted against: `instances/{instance}`.
   string parent = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
