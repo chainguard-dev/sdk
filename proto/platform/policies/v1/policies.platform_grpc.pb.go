@@ -283,6 +283,7 @@ const (
 	Bindings_CreateBinding_FullMethodName = "/chainguard.platform.policies.v1.Bindings/CreateBinding"
 	Bindings_UpdateBinding_FullMethodName = "/chainguard.platform.policies.v1.Bindings/UpdateBinding"
 	Bindings_ListBindings_FullMethodName  = "/chainguard.platform.policies.v1.Bindings/ListBindings"
+	Bindings_CountBindings_FullMethodName = "/chainguard.platform.policies.v1.Bindings/CountBindings"
 	Bindings_DeleteBinding_FullMethodName = "/chainguard.platform.policies.v1.Bindings/DeleteBinding"
 )
 
@@ -293,6 +294,9 @@ type BindingsClient interface {
 	CreateBinding(ctx context.Context, in *CreateBindingRequest, opts ...grpc.CallOption) (*Binding, error)
 	UpdateBinding(ctx context.Context, in *Binding, opts ...grpc.CallOption) (*Binding, error)
 	ListBindings(ctx context.Context, in *BindingFilter, opts ...grpc.CallOption) (*BindingList, error)
+	// CountBindings counts the bindings that match the filter, grouped by
+	// policy and mode. It returns the counts for every policy at once.
+	CountBindings(ctx context.Context, in *BindingCountFilter, opts ...grpc.CallOption) (*BindingCountList, error)
 	DeleteBinding(ctx context.Context, in *DeleteBindingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -334,6 +338,16 @@ func (c *bindingsClient) ListBindings(ctx context.Context, in *BindingFilter, op
 	return out, nil
 }
 
+func (c *bindingsClient) CountBindings(ctx context.Context, in *BindingCountFilter, opts ...grpc.CallOption) (*BindingCountList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BindingCountList)
+	err := c.cc.Invoke(ctx, Bindings_CountBindings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *bindingsClient) DeleteBinding(ctx context.Context, in *DeleteBindingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -351,6 +365,9 @@ type BindingsServer interface {
 	CreateBinding(context.Context, *CreateBindingRequest) (*Binding, error)
 	UpdateBinding(context.Context, *Binding) (*Binding, error)
 	ListBindings(context.Context, *BindingFilter) (*BindingList, error)
+	// CountBindings counts the bindings that match the filter, grouped by
+	// policy and mode. It returns the counts for every policy at once.
+	CountBindings(context.Context, *BindingCountFilter) (*BindingCountList, error)
 	DeleteBinding(context.Context, *DeleteBindingRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedBindingsServer()
 }
@@ -370,6 +387,9 @@ func (UnimplementedBindingsServer) UpdateBinding(context.Context, *Binding) (*Bi
 }
 func (UnimplementedBindingsServer) ListBindings(context.Context, *BindingFilter) (*BindingList, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListBindings not implemented")
+}
+func (UnimplementedBindingsServer) CountBindings(context.Context, *BindingCountFilter) (*BindingCountList, error) {
+	return nil, status.Error(codes.Unimplemented, "method CountBindings not implemented")
 }
 func (UnimplementedBindingsServer) DeleteBinding(context.Context, *DeleteBindingRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteBinding not implemented")
@@ -449,6 +469,24 @@ func _Bindings_ListBindings_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Bindings_CountBindings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(BindingCountFilter)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BindingsServer).CountBindings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Bindings_CountBindings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BindingsServer).CountBindings(ctx, req.(*BindingCountFilter))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Bindings_DeleteBinding_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteBindingRequest)
 	if err := dec(in); err != nil {
@@ -485,6 +523,10 @@ var Bindings_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBindings",
 			Handler:    _Bindings_ListBindings_Handler,
+		},
+		{
+			MethodName: "CountBindings",
+			Handler:    _Bindings_CountBindings_Handler,
 		},
 		{
 			MethodName: "DeleteBinding",

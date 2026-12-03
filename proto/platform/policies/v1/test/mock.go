@@ -167,6 +167,7 @@ type MockBindingsClient struct {
 	OnCreateBinding []OnCreateBinding
 	OnUpdateBinding []OnUpdateBinding
 	OnListBindings  []OnListBindings
+	OnCountBindings []OnCountBindings
 	OnDeleteBinding []OnDeleteBinding
 }
 
@@ -185,6 +186,12 @@ type OnUpdateBinding struct {
 type OnListBindings struct {
 	Given *policies.BindingFilter
 	List  *policies.BindingList
+	Error error
+}
+
+type OnCountBindings struct {
+	Given *policies.BindingCountFilter
+	List  *policies.BindingCountList
 	Error error
 }
 
@@ -213,6 +220,15 @@ func (m *MockBindingsClient) UpdateBinding(_ context.Context, given *policies.Bi
 
 func (m *MockBindingsClient) ListBindings(_ context.Context, given *policies.BindingFilter, _ ...grpc.CallOption) (*policies.BindingList, error) {
 	for _, o := range m.OnListBindings {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.List, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m *MockBindingsClient) CountBindings(_ context.Context, given *policies.BindingCountFilter, _ ...grpc.CallOption) (*policies.BindingCountList, error) {
+	for _, o := range m.OnCountBindings {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.List, o.Error
 		}

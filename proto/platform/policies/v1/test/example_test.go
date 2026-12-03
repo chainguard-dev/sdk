@@ -286,6 +286,35 @@ func ExampleMockBindingsClient_ListBindings() {
 	// Output: Found 2 bindings
 }
 
+// ExampleMockBindingsClient_CountBindings demonstrates mocking binding counts.
+func ExampleMockBindingsClient_CountBindings() {
+	ctx := context.Background()
+
+	mock := &test.MockBindingsClient{
+		OnCountBindings: []test.OnCountBindings{{
+			Given: &policies.BindingCountFilter{},
+			List: &policies.BindingCountList{
+				Items: []*policies.BindingCount{{
+					Policy: "policy-1",
+					Mode:   policies.PolicyMode_POLICY_MODE_ENFORCED,
+					Count:  2,
+				}},
+			},
+		}},
+	}
+
+	counts, err := mock.CountBindings(ctx, &policies.BindingCountFilter{})
+	if err != nil {
+		fmt.Printf("error: %v\n", err)
+		return
+	}
+
+	for _, c := range counts.Items {
+		fmt.Printf("%s %s: %d\n", c.Policy, c.Mode, c.Count)
+	}
+	// Output: policy-1 POLICY_MODE_ENFORCED: 2
+}
+
 // ExampleMockBindingsClient_DeleteBinding demonstrates mocking binding deletion.
 func ExampleMockBindingsClient_DeleteBinding() {
 	ctx := context.Background()

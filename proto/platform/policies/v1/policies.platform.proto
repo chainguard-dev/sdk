@@ -134,6 +134,20 @@ service Bindings {
     };
   }
 
+  // CountBindings counts the bindings that match the filter, grouped by
+  // policy and mode. It returns the counts for every policy at once.
+  rpc CountBindings(BindingCountFilter) returns (BindingCountList) {
+    option (google.api.http) = {
+      get: "/policies/v1/bindings/count"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_POLICIES_BINDING_LIST]
+        unscoped: true
+      }
+    };
+  }
+
   rpc DeleteBinding(DeleteBindingRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       delete: "/policies/v1/bindings/{id=**}"
@@ -493,6 +507,33 @@ message BindingFilter {
   // Empty returns bindings of every policy.
   // Note: Changing policy between pages invalidates the page token.
   string policy = 6;
+}
+
+message BindingCountFilter {
+  // Optional UIDP-based filter for hierarchy navigation. Use descendants_of
+  // an organization to count bindings on its folders too, or children_of to
+  // count only the bindings directly on it. Empty counts every binding in the
+  // caller's scope, which can span several organizations.
+  chainguard.platform.common.UIDPFilter uidp = 1;
+}
+
+// BindingCount is the number of bindings of one policy in one mode.
+message BindingCount {
+  // The UIDP of the policy.
+  string policy = 1;
+
+  // The mode of the counted bindings.
+  PolicyMode mode = 2;
+
+  // The number of bindings of the policy in the mode.
+  int64 count = 3;
+}
+
+message BindingCountList {
+  // One entry for each (policy, mode) pair that has at least one binding,
+  // ordered by policy, then mode. A policy with no entry for a mode has no
+  // bindings in that mode.
+  repeated BindingCount items = 1;
 }
 
 message CreateBindingRequest {
