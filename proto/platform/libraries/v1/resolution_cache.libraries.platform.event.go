@@ -10,10 +10,11 @@ import (
 )
 
 var (
-	_ events.Eventable  = (*ZapResolutionCacheSummary)(nil)
-	_ events.Extendable = (*ZapResolutionCacheSummary)(nil)
-	_ events.Eventable  = (*ResolutionCacheOptOut)(nil)
-	_ events.Extendable = (*ResolutionCacheOptOut)(nil)
+	_ events.Eventable    = (*ZapResolutionCacheSummary)(nil)
+	_ events.Extendable   = (*ZapResolutionCacheSummary)(nil)
+	_ events.Suppressible = (*ZapResolutionCacheSummary)(nil)
+	_ events.Eventable    = (*ResolutionCacheOptOut)(nil)
+	_ events.Extendable   = (*ResolutionCacheOptOut)(nil)
 )
 
 // CloudEventsExtension implements chainguard.dev/sdk/events/Extendable.CloudEventsExtension.
@@ -32,6 +33,13 @@ func (x *ZapResolutionCacheSummary) CloudEventsExtension(key string) (string, bo
 // CloudEventsSubject implements chainguard.dev/sdk/events/Eventable.CloudEventsSubject.
 func (x *ZapResolutionCacheSummary) CloudEventsSubject() string {
 	return x.GetId()
+}
+
+// CloudEventsSuppress implements chainguard.dev/sdk/events/Suppressible.CloudEventsSuppress.
+// A dry run only counts the entries a zap would retire, so it publishes no
+// customer event: the zapped event records entries that were retired.
+func (x *ZapResolutionCacheSummary) CloudEventsSuppress() bool {
+	return x.GetDryRun()
 }
 
 // CloudEventsExtension implements chainguard.dev/sdk/events/Extendable.CloudEventsExtension.

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"testing"
 
+	"chainguard.dev/sdk/events"
 	cgannotations "chainguard.dev/sdk/proto/annotations"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -61,6 +62,33 @@ func TestResolutionCacheEventAnnotations(t *testing.T) {
 		if ext, ok := proto.GetExtension(opts, cgannotations.E_Events).(*cgannotations.EventAttributes); ok && ext != nil {
 			t.Errorf("method %s unexpectedly carries an events annotation: %v", method, ext)
 		}
+	}
+}
+
+// TestZapResolutionCacheSummarySuppress pins that a dry-run zap publishes no
+// event. The events interceptor publishes the response of an annotated method
+// unless it implements events.Suppressible and asks to be suppressed, so the
+// assertion goes through that interface, as the interceptor does.
+func TestZapResolutionCacheSummarySuppress(t *testing.T) {
+	tests := []struct {
+		name    string
+		summary *ZapResolutionCacheSummary
+		want    bool
+	}{
+		{"dry run", &ZapResolutionCacheSummary{DryRun: true}, true},
+		{"live zap", &ZapResolutionCacheSummary{}, false},
+		{"live zap that retired nothing", &ZapResolutionCacheSummary{Results: []*ZapResolutionCacheResult{{}}}, false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			s, ok := any(tc.summary).(events.Suppressible)
+			if !ok {
+				t.Fatal("ZapResolutionCacheSummary does not implement events.Suppressible, so the interceptor publishes every zap")
+			}
+			if got := s.CloudEventsSuppress(); got != tc.want {
+				t.Errorf("CloudEventsSuppress(): got = %v, want = %v", got, tc.want)
+			}
+		})
 	}
 }
 
