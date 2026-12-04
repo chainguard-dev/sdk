@@ -97,15 +97,18 @@ func (VulnSeverityLevel) EnumDescriptor() ([]byte, []int) {
 	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
 }
 
-// VulnOrderBy orders ListForOrg by a record timestamp or by severity, ties
-// broken by CGP ID in the same direction. MODIFIED is the record's last
-// change, which a disclosure or withdrawal can move past its modified field.
-// A record without a published time sorts as the earliest instant. SEVERITY
-// is the score severity_levels bands, so it orders by level and by score
-// within a level; a record with no parseable CVSS score sorts last in either
-// direction. A record whose time or score changes between pages can be
-// skipped or returned twice. New values may appear; a client should treat an
-// unknown value as unspecified.
+// VulnOrderBy orders ListForOrg by a record timestamp, by severity or by
+// embargo end, ties broken by CGP ID in the same direction. MODIFIED is the
+// record's last change, which a disclosure or withdrawal can move past its
+// modified field. A record without a published time sorts as the earliest
+// instant. SEVERITY is the score severity_levels bands, so it orders by level
+// and by score within a level; a record with no parseable CVSS score sorts
+// last in either direction. EMBARGO_ENDS is the public embargo end that
+// embargo_ends_after and embargo_ends_before bound; a record without one, or
+// with an open-ended embargo, sorts last in either direction. Both
+// EMBARGO_ENDS values fail until embargo end times are served. A record whose
+// time or score changes between pages can be skipped or returned twice. New
+// values may appear; a client should treat an unknown value as unspecified.
 type VulnOrderBy int32
 
 const (
@@ -123,6 +126,10 @@ const (
 	VulnOrderBy_VULN_ORDER_BY_SEVERITY_DESC VulnOrderBy = 5
 	// Lowest severity score first, ties by ascending CGP ID.
 	VulnOrderBy_VULN_ORDER_BY_SEVERITY_ASC VulnOrderBy = 6
+	// Soonest embargo end first, ties by ascending CGP ID.
+	VulnOrderBy_VULN_ORDER_BY_EMBARGO_ENDS_ASC VulnOrderBy = 7
+	// Latest embargo end first, ties by descending CGP ID.
+	VulnOrderBy_VULN_ORDER_BY_EMBARGO_ENDS_DESC VulnOrderBy = 8
 )
 
 // Enum value maps for VulnOrderBy.
@@ -135,15 +142,19 @@ var (
 		4: "VULN_ORDER_BY_PUBLISHED_DESC",
 		5: "VULN_ORDER_BY_SEVERITY_DESC",
 		6: "VULN_ORDER_BY_SEVERITY_ASC",
+		7: "VULN_ORDER_BY_EMBARGO_ENDS_ASC",
+		8: "VULN_ORDER_BY_EMBARGO_ENDS_DESC",
 	}
 	VulnOrderBy_value = map[string]int32{
-		"VULN_ORDER_BY_UNSPECIFIED":    0,
-		"VULN_ORDER_BY_MODIFIED_ASC":   1,
-		"VULN_ORDER_BY_MODIFIED_DESC":  2,
-		"VULN_ORDER_BY_PUBLISHED_ASC":  3,
-		"VULN_ORDER_BY_PUBLISHED_DESC": 4,
-		"VULN_ORDER_BY_SEVERITY_DESC":  5,
-		"VULN_ORDER_BY_SEVERITY_ASC":   6,
+		"VULN_ORDER_BY_UNSPECIFIED":       0,
+		"VULN_ORDER_BY_MODIFIED_ASC":      1,
+		"VULN_ORDER_BY_MODIFIED_DESC":     2,
+		"VULN_ORDER_BY_PUBLISHED_ASC":     3,
+		"VULN_ORDER_BY_PUBLISHED_DESC":    4,
+		"VULN_ORDER_BY_SEVERITY_DESC":     5,
+		"VULN_ORDER_BY_SEVERITY_ASC":      6,
+		"VULN_ORDER_BY_EMBARGO_ENDS_ASC":  7,
+		"VULN_ORDER_BY_EMBARGO_ENDS_DESC": 8,
 	}
 )
 
@@ -775,7 +786,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x17VULN_SEVERITY_LEVEL_LOW\x10\x03\x12\x1e\n" +
 	"\x1aVULN_SEVERITY_LEVEL_MEDIUM\x10\x04\x12\x1c\n" +
 	"\x18VULN_SEVERITY_LEVEL_HIGH\x10\x05\x12 \n" +
-	"\x1cVULN_SEVERITY_LEVEL_CRITICAL\x10\x06*\xf1\x01\n" +
+	"\x1cVULN_SEVERITY_LEVEL_CRITICAL\x10\x06*\xba\x02\n" +
 	"\vVulnOrderBy\x12\x1d\n" +
 	"\x19VULN_ORDER_BY_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aVULN_ORDER_BY_MODIFIED_ASC\x10\x01\x12\x1f\n" +
@@ -783,7 +794,9 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x1bVULN_ORDER_BY_PUBLISHED_ASC\x10\x03\x12 \n" +
 	"\x1cVULN_ORDER_BY_PUBLISHED_DESC\x10\x04\x12\x1f\n" +
 	"\x1bVULN_ORDER_BY_SEVERITY_DESC\x10\x05\x12\x1e\n" +
-	"\x1aVULN_ORDER_BY_SEVERITY_ASC\x10\x062\x81\x04\n" +
+	"\x1aVULN_ORDER_BY_SEVERITY_ASC\x10\x06\x12\"\n" +
+	"\x1eVULN_ORDER_BY_EMBARGO_ENDS_ASC\x10\a\x12#\n" +
+	"\x1fVULN_ORDER_BY_EMBARGO_ENDS_DESC\x10\b2\x81\x04\n" +
 	"\n" +
 	"ArgosVulns\x12\xa2\x01\n" +
 	"\bBatchGet\x12/.chainguard.platform.argos.BatchGetVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"@\x82\xd3\xe4\x93\x02.:\x01*\")/argos/v1/orgs/{parent=**}/vulns:batchGet\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +

@@ -198,15 +198,18 @@ enum VulnSeverityLevel {
   VULN_SEVERITY_LEVEL_CRITICAL = 6;
 }
 
-// VulnOrderBy orders ListForOrg by a record timestamp or by severity, ties
-// broken by CGP ID in the same direction. MODIFIED is the record's last
-// change, which a disclosure or withdrawal can move past its modified field.
-// A record without a published time sorts as the earliest instant. SEVERITY
-// is the score severity_levels bands, so it orders by level and by score
-// within a level; a record with no parseable CVSS score sorts last in either
-// direction. A record whose time or score changes between pages can be
-// skipped or returned twice. New values may appear; a client should treat an
-// unknown value as unspecified.
+// VulnOrderBy orders ListForOrg by a record timestamp, by severity or by
+// embargo end, ties broken by CGP ID in the same direction. MODIFIED is the
+// record's last change, which a disclosure or withdrawal can move past its
+// modified field. A record without a published time sorts as the earliest
+// instant. SEVERITY is the score severity_levels bands, so it orders by level
+// and by score within a level; a record with no parseable CVSS score sorts
+// last in either direction. EMBARGO_ENDS is the public embargo end that
+// embargo_ends_after and embargo_ends_before bound; a record without one, or
+// with an open-ended embargo, sorts last in either direction. Both
+// EMBARGO_ENDS values fail until embargo end times are served. A record whose
+// time or score changes between pages can be skipped or returned twice. New
+// values may appear; a client should treat an unknown value as unspecified.
 enum VulnOrderBy {
   // CGP ID order.
   VULN_ORDER_BY_UNSPECIFIED = 0;
@@ -222,6 +225,10 @@ enum VulnOrderBy {
   VULN_ORDER_BY_SEVERITY_DESC = 5;
   // Lowest severity score first, ties by ascending CGP ID.
   VULN_ORDER_BY_SEVERITY_ASC = 6;
+  // Soonest embargo end first, ties by ascending CGP ID.
+  VULN_ORDER_BY_EMBARGO_ENDS_ASC = 7;
+  // Latest embargo end first, ties by descending CGP ID.
+  VULN_ORDER_BY_EMBARGO_ENDS_DESC = 8;
 }
 
 message VulnList {
