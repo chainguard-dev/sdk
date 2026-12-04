@@ -41,8 +41,8 @@ type Identity struct {
 	// authenticate.
 	IssuerKeys string `protobuf:"bytes,4,opt,name=issuer_keys,json=issuerKeys,proto3" json:"issuer_keys,omitempty"`
 	// Expiration of identity / issuer keys. After this date /time the issuer
-	// keys will not be trusted. Defaults / maximum of 30 days after creation
-	// time.
+	// keys will not be trusted. Defaults / maximum of 365 days from
+	// when it is set.
 	Expiration    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expiration,proto3" json:"expiration,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

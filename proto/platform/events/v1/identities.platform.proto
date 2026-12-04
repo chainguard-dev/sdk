@@ -80,8 +80,8 @@ message Identity {
   string issuer_keys = 4;
 
   // Expiration of identity / issuer keys. After this date /time the issuer
-  // keys will not be trusted. Defaults / maximum of 30 days after creation
-  // time.
+  // keys will not be trusted. Defaults / maximum of 365 days from
+  // when it is set.
   google.protobuf.Timestamp expiration = 5;
 }
 

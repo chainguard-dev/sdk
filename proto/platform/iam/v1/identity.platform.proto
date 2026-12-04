@@ -165,7 +165,7 @@ message Identity {
     // providers without an "online" issuer (network accessible to our IdP),
     // such as a KinD/minikube cluster.
     // NOTE: because this path does not have a mechanism for key rotation
-    // the identity will expire, with a maximum lifetime of 30d.
+    // the identity will expire, with a maximum lifetime of 365d.
     StaticKeys static = 11;
 
     // service_principal is the name of the Chainguard service that is
@@ -233,7 +233,7 @@ message Identity {
 
 
     // expiration is the time when the issuer_keys will expire.
-    // Defaults to / Maximum of 30 days after creation time.
+    // Defaults to, and may not exceed, 365 days from when it is set.
     google.protobuf.Timestamp expiration = 5;
 
     // audiences are the accepted OIDC token audiences for this identity.

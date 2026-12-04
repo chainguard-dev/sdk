@@ -290,7 +290,7 @@ type Identity_Static struct {
 	// providers without an "online" issuer (network accessible to our IdP),
 	// such as a KinD/minikube cluster.
 	// NOTE: because this path does not have a mechanism for key rotation
-	// the identity will expire, with a maximum lifetime of 30d.
+	// the identity will expire, with a maximum lifetime of 365d.
 	Static *Identity_StaticKeys `protobuf:"bytes,11,opt,name=static,proto3,oneof"`
 }
 
@@ -788,7 +788,7 @@ type Identity_StaticKeys struct {
 	// Required, otherwise use Literal.
 	IssuerKeys string `protobuf:"bytes,4,opt,name=issuer_keys,json=issuerKeys,proto3" json:"issuer_keys,omitempty"`
 	// expiration is the time when the issuer_keys will expire.
-	// Defaults to / Maximum of 30 days after creation time.
+	// Defaults to, and may not exceed, 365 days from when it is set.
 	Expiration *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=expiration,proto3" json:"expiration,omitempty"`
 	// audiences are the accepted OIDC token audiences for this identity.
 	// When set, the token's audience must match at least one value in this list.
