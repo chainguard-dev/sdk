@@ -4031,6 +4031,25 @@ type Session struct {
 	// session does not take the source-view path; its tree is cloned or
 	// uploaded into the subvolume.
 	AgentContexts bool `protobuf:"varint,41,opt,name=agent_contexts,json=agentContexts,proto3" json:"agent_contexts,omitempty"`
+	// Optional. Immutable. The guest's proxy relays only claude requests the
+	// model answers alone: one whose body names a server-run tool (web search,
+	// web fetch, code execution, or any tool of a type other than custom), an
+	// MCP server, a container, or a source for the provider to fetch is refused
+	// before the credential is presented, and the guest's claude.ai connectors
+	// are not served. It applies whatever claude's source and provider. The
+	// session may turn on only `claude`, `claude-connectors` (never served),
+	// `github`, `cgr.dev`, `chainguard` and `mcp`. It holds none of the owner's
+	// Google, AWS or Azure credentials or Codex login (`gcp`, `aws`, `azure`,
+	// `codex`), each of which would call a model's server-run tools without
+	// passing that check: a create or SetEndpointConsent that turns one on is
+	// refused (FAILED_PRECONDITION), a write turning one off never is, and the
+	// plane pushes none of them into the guest. Settable only at create, and
+	// only on a deployment that enforces it on every replica (else
+	// UNIMPLEMENTED). A server that predates the field ignores it and answers
+	// OK, so a caller that asks for it must check the returned session carries
+	// it, and delete the session otherwise. A guest on a host too old to
+	// enforce it gets no claude credential at all rather than one without it.
+	ClaudeClientToolsOnly bool `protobuf:"varint,67,opt,name=claude_client_tools_only,json=claudeClientToolsOnly,proto3" json:"claude_client_tools_only,omitempty"`
 	// Optional. Immutable. Mount the build caches the session's environment
 	// names, read-only, from its repository's trunk pools. Settable only at
 	// create. A deployment that serves no caches starts the session without
@@ -4487,6 +4506,13 @@ func (x *Session) GetEndpointConsent() []*EndpointConsent {
 func (x *Session) GetAgentContexts() bool {
 	if x != nil {
 		return x.AgentContexts
+	}
+	return false
+}
+
+func (x *Session) GetClaudeClientToolsOnly() bool {
+	if x != nil {
+		return x.ClaudeClientToolsOnly
 	}
 	return false
 }
@@ -13225,7 +13251,7 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\bLastBusy\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x18\n" +
 	"\areasons\x18\x02 \x03(\tR\areasons\x12\x14\n" +
-	"\x05label\x18\x03 \x01(\tR\x05label\"\xd7#\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\"\x97$\n" +
 	"\aSession\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12'\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12\x1f\n" +
@@ -13277,7 +13303,8 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\x0fmodel_push_host\x187 \x01(\bB\x04\xe2A\x01\x03H\x06R\rmodelPushHost\x88\x01\x01\x12N\n" +
 	"\x12keep_running_until\x18$ \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x10keepRunningUntil\x12n\n" +
 	"\x10endpoint_consent\x18& \x03(\v2=.chainguard.platform.sandbox.v1alpha1.session.EndpointConsentB\x04\xe2A\x01\x01R\x0fendpointConsent\x12,\n" +
-	"\x0eagent_contexts\x18) \x01(\bB\x05\xe2A\x02\x01\x05R\ragentContexts\x12\x1d\n" +
+	"\x0eagent_contexts\x18) \x01(\bB\x05\xe2A\x02\x01\x05R\ragentContexts\x12>\n" +
+	"\x18claude_client_tools_only\x18C \x01(\bB\x05\xe2A\x02\x01\x05R\x15claudeClientToolsOnly\x12\x1d\n" +
 	"\x06caches\x182 \x01(\bB\x05\xe2A\x02\x01\x05R\x06caches\x12c\n" +
 	"\n" +
 	"forwarding\x18* \x01(\v2=.chainguard.platform.sandbox.v1alpha1.session.ForwardingClaimB\x04\xe2A\x01\x03R\n" +

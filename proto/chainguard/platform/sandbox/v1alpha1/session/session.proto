@@ -1573,6 +1573,29 @@ message Session {
     (google.api.field_behavior) = IMMUTABLE
   ];
 
+  // Optional. Immutable. The guest's proxy relays only claude requests the
+  // model answers alone: one whose body names a server-run tool (web search,
+  // web fetch, code execution, or any tool of a type other than custom), an
+  // MCP server, a container, or a source for the provider to fetch is refused
+  // before the credential is presented, and the guest's claude.ai connectors
+  // are not served. It applies whatever claude's source and provider. The
+  // session may turn on only `claude`, `claude-connectors` (never served),
+  // `github`, `cgr.dev`, `chainguard` and `mcp`. It holds none of the owner's
+  // Google, AWS or Azure credentials or Codex login (`gcp`, `aws`, `azure`,
+  // `codex`), each of which would call a model's server-run tools without
+  // passing that check: a create or SetEndpointConsent that turns one on is
+  // refused (FAILED_PRECONDITION), a write turning one off never is, and the
+  // plane pushes none of them into the guest. Settable only at create, and
+  // only on a deployment that enforces it on every replica (else
+  // UNIMPLEMENTED). A server that predates the field ignores it and answers
+  // OK, so a caller that asks for it must check the returned session carries
+  // it, and delete the session otherwise. A guest on a host too old to
+  // enforce it gets no claude credential at all rather than one without it.
+  bool claude_client_tools_only = 67 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
   // Optional. Immutable. Mount the build caches the session's environment
   // names, read-only, from its repository's trunk pools. Settable only at
   // create. A deployment that serves no caches starts the session without
