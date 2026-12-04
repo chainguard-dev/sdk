@@ -964,6 +964,15 @@ type ImageContents struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Packages to append to the image config.
 	Packages []string `protobuf:"bytes,1,rep,name=packages,proto3" json:"packages,omitempty"`
+	// Exact package names to remove from the image, so with packages the
+	// two act as a replace. Excludes from every overlay that applies to a
+	// repo add up, and an exclude wins over another overlay's packages entry
+	// for the same name. Entries are bare package names: no versions,
+	// wildcards, "!" prefix, or virtual names (so:, cmd:, pc:). A name can't
+	// appear in both packages and exclude of one config. Not yet available
+	// to every organization.
+	// protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED
+	Exclude []string `protobuf:"bytes,4,rep,name=exclude,proto3" json:"exclude,omitempty"`
 	// Custom APK repository URLs to write to /etc/apk/repositories in the
 	// assembled image. When set, these replace the default virtualapk.cgr.dev
 	// repositories.
@@ -1009,6 +1018,13 @@ func (*ImageContents) Descriptor() ([]byte, []int) {
 func (x *ImageContents) GetPackages() []string {
 	if x != nil {
 		return x.Packages
+	}
+	return nil
+}
+
+func (x *ImageContents) GetExclude() []string {
+	if x != nil {
+		return x.Exclude
 	}
 	return nil
 }
@@ -6691,9 +6707,10 @@ const file_registry_platform_proto_rawDesc = "" +
 	"\bFailMode\x12\x19\n" +
 	"\x15FAIL_MODE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10FAIL_MODE_CLOSED\x10\x01\x12\x12\n" +
-	"\x0eFAIL_MODE_OPEN\x10\x02\"\x8d\x02\n" +
+	"\x0eFAIL_MODE_OPEN\x10\x02\"\xa7\x02\n" +
 	"\rImageContents\x12\x1a\n" +
-	"\bpackages\x18\x01 \x03(\tR\bpackages\x121\n" +
+	"\bpackages\x18\x01 \x03(\tR\bpackages\x12\x18\n" +
+	"\aexclude\x18\x04 \x03(\tR\aexclude\x121\n" +
 	"\x14runtime_repositories\x18\x02 \x03(\tR\x13runtimeRepositories\x12h\n" +
 	"\x0fruntime_keyring\x18\x03 \x03(\v2?.chainguard.platform.registry.ImageContents.RuntimeKeyringEntryR\x0eruntimeKeyring\x1aC\n" +
 	"\x13RuntimeKeyringEntry\x12\x12\n" +

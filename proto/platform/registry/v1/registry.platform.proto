@@ -724,6 +724,16 @@ message ImageContents {
   // Packages to append to the image config.
   repeated string packages = 1;
 
+  // Exact package names to remove from the image, so with packages the
+  // two act as a replace. Excludes from every overlay that applies to a
+  // repo add up, and an exclude wins over another overlay's packages entry
+  // for the same name. Entries are bare package names: no versions,
+  // wildcards, "!" prefix, or virtual names (so:, cmd:, pc:). A name can't
+  // appear in both packages and exclude of one config. Not yet available
+  // to every organization.
+  // protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED
+  repeated string exclude = 4;
+
   // Custom APK repository URLs to write to /etc/apk/repositories in the
   // assembled image. When set, these replace the default virtualapk.cgr.dev
   // repositories.
