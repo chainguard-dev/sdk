@@ -22,8 +22,9 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ArgosVulns_BatchGet_FullMethodName   = "/chainguard.platform.argos.ArgosVulns/BatchGet"
-	ArgosVulns_ListForOrg_FullMethodName = "/chainguard.platform.argos.ArgosVulns/ListForOrg"
+	ArgosVulns_BatchGet_FullMethodName       = "/chainguard.platform.argos.ArgosVulns/BatchGet"
+	ArgosVulns_ListForOrg_FullMethodName     = "/chainguard.platform.argos.ArgosVulns/ListForOrg"
+	ArgosVulns_ListEcosystems_FullMethodName = "/chainguard.platform.argos.ArgosVulns/ListEcosystems"
 )
 
 // ArgosVulnsClient is the client API for ArgosVulns service.
@@ -42,6 +43,12 @@ type ArgosVulnsClient interface {
 	// ListForOrg returns all CGP records associated with the org's documents
 	// (accumulated server-side). Scoped to parent. Paginated.
 	ListForOrg(ctx context.Context, in *ListOrgVulnsRequest, opts ...grpc.CallOption) (*VulnList, error)
+	// ListEcosystems returns the ecosystems the org's CGP records are in: the
+	// values ListOrgVulnsRequest.ecosystems returns at least one record for,
+	// one per case-folded group, ordered by lowered name. It ignores
+	// ListForOrg's other filters. Scoped to parent. Paginated. A mitigation
+	// partner is refused with PermissionDenied, as it is refused the filter.
+	ListEcosystems(ctx context.Context, in *ListVulnEcosystemsRequest, opts ...grpc.CallOption) (*VulnEcosystemList, error)
 }
 
 type argosVulnsClient struct {
@@ -72,6 +79,16 @@ func (c *argosVulnsClient) ListForOrg(ctx context.Context, in *ListOrgVulnsReque
 	return out, nil
 }
 
+func (c *argosVulnsClient) ListEcosystems(ctx context.Context, in *ListVulnEcosystemsRequest, opts ...grpc.CallOption) (*VulnEcosystemList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(VulnEcosystemList)
+	err := c.cc.Invoke(ctx, ArgosVulns_ListEcosystems_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ArgosVulnsServer is the server API for ArgosVulns service.
 // All implementations must embed UnimplementedArgosVulnsServer
 // for forward compatibility.
@@ -88,6 +105,12 @@ type ArgosVulnsServer interface {
 	// ListForOrg returns all CGP records associated with the org's documents
 	// (accumulated server-side). Scoped to parent. Paginated.
 	ListForOrg(context.Context, *ListOrgVulnsRequest) (*VulnList, error)
+	// ListEcosystems returns the ecosystems the org's CGP records are in: the
+	// values ListOrgVulnsRequest.ecosystems returns at least one record for,
+	// one per case-folded group, ordered by lowered name. It ignores
+	// ListForOrg's other filters. Scoped to parent. Paginated. A mitigation
+	// partner is refused with PermissionDenied, as it is refused the filter.
+	ListEcosystems(context.Context, *ListVulnEcosystemsRequest) (*VulnEcosystemList, error)
 	mustEmbedUnimplementedArgosVulnsServer()
 }
 
@@ -103,6 +126,9 @@ func (UnimplementedArgosVulnsServer) BatchGet(context.Context, *BatchGetVulnsReq
 }
 func (UnimplementedArgosVulnsServer) ListForOrg(context.Context, *ListOrgVulnsRequest) (*VulnList, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListForOrg not implemented")
+}
+func (UnimplementedArgosVulnsServer) ListEcosystems(context.Context, *ListVulnEcosystemsRequest) (*VulnEcosystemList, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListEcosystems not implemented")
 }
 func (UnimplementedArgosVulnsServer) mustEmbedUnimplementedArgosVulnsServer() {}
 func (UnimplementedArgosVulnsServer) testEmbeddedByValue()                    {}
@@ -161,6 +187,24 @@ func _ArgosVulns_ListForOrg_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ArgosVulns_ListEcosystems_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListVulnEcosystemsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArgosVulnsServer).ListEcosystems(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ArgosVulns_ListEcosystems_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArgosVulnsServer).ListEcosystems(ctx, req.(*ListVulnEcosystemsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ArgosVulns_ServiceDesc is the grpc.ServiceDesc for ArgosVulns service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -175,6 +219,10 @@ var ArgosVulns_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListForOrg",
 			Handler:    _ArgosVulns_ListForOrg_Handler,
+		},
+		{
+			MethodName: "ListEcosystems",
+			Handler:    _ArgosVulns_ListEcosystems_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

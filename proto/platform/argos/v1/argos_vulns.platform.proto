@@ -44,6 +44,52 @@ service ArgosVulns {
       }
     };
   }
+  // ListEcosystems returns the ecosystems the org's CGP records are in: the
+  // values ListOrgVulnsRequest.ecosystems returns at least one record for,
+  // one per case-folded group, ordered by lowered name. It ignores
+  // ListForOrg's other filters. Scoped to parent. Paginated. A mitigation
+  // partner is refused with PermissionDenied, as it is refused the filter.
+  rpc ListEcosystems(ListVulnEcosystemsRequest) returns (VulnEcosystemList) {
+    option (google.api.http) = {
+      get: "/argos/v1/orgs/{parent=**}/vulnEcosystems"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_ARGOS_DOCUMENTS_LIST]
+      }
+    };
+  }
+}
+
+// ListVulnEcosystemsRequest is the input to ListEcosystems.
+message ListVulnEcosystemsRequest {
+  // parent is the UIDP of the organization (root group) whose records'
+  // ecosystems are listed.
+  string parent = 1 [(chainguard.annotations.iam_scope) = true,
+    (google.api.field_behavior) = REQUIRED];
+  // page_size is the most ecosystems to return: 50 when unset or not
+  // positive, and at most 1000, the server's cap; a larger value is clamped.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+  // page_token is the next_page_token of the previous page; empty for the
+  // first. A malformed token is InvalidArgument.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// VulnEcosystemList is a page of ListEcosystems.
+message VulnEcosystemList {
+  // ecosystems is the page, ordered by lowered name.
+  repeated VulnEcosystem ecosystems = 1;
+  // next_page_token resumes after this page; empty on the last page.
+  string next_page_token = 2;
+}
+
+// VulnEcosystem is one ecosystem the org's CGP records are in.
+message VulnEcosystem {
+  // name is the value to send in ListOrgVulnsRequest.ecosystems: 1 to 64
+  // bytes with no control characters. Of the spellings stored for its
+  // case-folded group, it is the least in byte order, so PyPI is listed
+  // rather than pypi.
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message BatchGetVulnsRequest {

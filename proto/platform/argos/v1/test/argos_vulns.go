@@ -21,8 +21,9 @@ var _ argos.ArgosVulnsClient = (*MockArgosVulnsClient)(nil)
 type MockArgosVulnsClient struct {
 	argos.ArgosVulnsClient
 
-	OnBatchGet   []ArgosVulnsOnBatchGet
-	OnListForOrg []ArgosVulnsOnListForOrg
+	OnBatchGet       []ArgosVulnsOnBatchGet
+	OnListForOrg     []ArgosVulnsOnListForOrg
+	OnListEcosystems []ArgosVulnsOnListEcosystems
 }
 
 type ArgosVulnsOnBatchGet struct {
@@ -37,6 +38,12 @@ type ArgosVulnsOnListForOrg struct {
 	Error    error
 }
 
+type ArgosVulnsOnListEcosystems struct {
+	Given    *argos.ListVulnEcosystemsRequest
+	Response *argos.VulnEcosystemList
+	Error    error
+}
+
 func (m MockArgosVulnsClient) BatchGet(_ context.Context, given *argos.BatchGetVulnsRequest, _ ...grpc.CallOption) (*argos.VulnList, error) {
 	for _, o := range m.OnBatchGet {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
@@ -48,6 +55,15 @@ func (m MockArgosVulnsClient) BatchGet(_ context.Context, given *argos.BatchGetV
 
 func (m MockArgosVulnsClient) ListForOrg(_ context.Context, given *argos.ListOrgVulnsRequest, _ ...grpc.CallOption) (*argos.VulnList, error) {
 	for _, o := range m.OnListForOrg {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Response, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m MockArgosVulnsClient) ListEcosystems(_ context.Context, given *argos.ListVulnEcosystemsRequest, _ ...grpc.CallOption) (*argos.VulnEcosystemList, error) {
+	for _, o := range m.OnListEcosystems {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.Response, o.Error
 		}

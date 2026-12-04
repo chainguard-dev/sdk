@@ -174,6 +174,177 @@ func (VulnOrderBy) EnumDescriptor() ([]byte, []int) {
 	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{1}
 }
 
+// ListVulnEcosystemsRequest is the input to ListEcosystems.
+type ListVulnEcosystemsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// parent is the UIDP of the organization (root group) whose records'
+	// ecosystems are listed.
+	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
+	// page_size is the most ecosystems to return: 50 when unset or not
+	// positive, and at most 1000, the server's cap; a larger value is clamped.
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the next_page_token of the previous page; empty for the
+	// first. A malformed token is InvalidArgument.
+	PageToken     string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListVulnEcosystemsRequest) Reset() {
+	*x = ListVulnEcosystemsRequest{}
+	mi := &file_argos_vulns_platform_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListVulnEcosystemsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListVulnEcosystemsRequest) ProtoMessage() {}
+
+func (x *ListVulnEcosystemsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_vulns_platform_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListVulnEcosystemsRequest.ProtoReflect.Descriptor instead.
+func (*ListVulnEcosystemsRequest) Descriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ListVulnEcosystemsRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
+func (x *ListVulnEcosystemsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListVulnEcosystemsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// VulnEcosystemList is a page of ListEcosystems.
+type VulnEcosystemList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ecosystems is the page, ordered by lowered name.
+	Ecosystems []*VulnEcosystem `protobuf:"bytes,1,rep,name=ecosystems,proto3" json:"ecosystems,omitempty"`
+	// next_page_token resumes after this page; empty on the last page.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VulnEcosystemList) Reset() {
+	*x = VulnEcosystemList{}
+	mi := &file_argos_vulns_platform_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VulnEcosystemList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VulnEcosystemList) ProtoMessage() {}
+
+func (x *VulnEcosystemList) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_vulns_platform_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VulnEcosystemList.ProtoReflect.Descriptor instead.
+func (*VulnEcosystemList) Descriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *VulnEcosystemList) GetEcosystems() []*VulnEcosystem {
+	if x != nil {
+		return x.Ecosystems
+	}
+	return nil
+}
+
+func (x *VulnEcosystemList) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+// VulnEcosystem is one ecosystem the org's CGP records are in.
+type VulnEcosystem struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the value to send in ListOrgVulnsRequest.ecosystems: 1 to 64
+	// bytes with no control characters. Of the spellings stored for its
+	// case-folded group, it is the least in byte order, so PyPI is listed
+	// rather than pypi.
+	Name          string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VulnEcosystem) Reset() {
+	*x = VulnEcosystem{}
+	mi := &file_argos_vulns_platform_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VulnEcosystem) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VulnEcosystem) ProtoMessage() {}
+
+func (x *VulnEcosystem) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_vulns_platform_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VulnEcosystem.ProtoReflect.Descriptor instead.
+func (*VulnEcosystem) Descriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *VulnEcosystem) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type BatchGetVulnsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// parent is the UIDP of the organization (root group) to scope the query to.
@@ -188,7 +359,7 @@ type BatchGetVulnsRequest struct {
 
 func (x *BatchGetVulnsRequest) Reset() {
 	*x = BatchGetVulnsRequest{}
-	mi := &file_argos_vulns_platform_proto_msgTypes[0]
+	mi := &file_argos_vulns_platform_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -200,7 +371,7 @@ func (x *BatchGetVulnsRequest) String() string {
 func (*BatchGetVulnsRequest) ProtoMessage() {}
 
 func (x *BatchGetVulnsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_vulns_platform_proto_msgTypes[0]
+	mi := &file_argos_vulns_platform_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -213,7 +384,7 @@ func (x *BatchGetVulnsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BatchGetVulnsRequest.ProtoReflect.Descriptor instead.
 func (*BatchGetVulnsRequest) Descriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *BatchGetVulnsRequest) GetParent() string {
@@ -328,7 +499,7 @@ type ListOrgVulnsRequest struct {
 
 func (x *ListOrgVulnsRequest) Reset() {
 	*x = ListOrgVulnsRequest{}
-	mi := &file_argos_vulns_platform_proto_msgTypes[1]
+	mi := &file_argos_vulns_platform_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -340,7 +511,7 @@ func (x *ListOrgVulnsRequest) String() string {
 func (*ListOrgVulnsRequest) ProtoMessage() {}
 
 func (x *ListOrgVulnsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_vulns_platform_proto_msgTypes[1]
+	mi := &file_argos_vulns_platform_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -353,7 +524,7 @@ func (x *ListOrgVulnsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOrgVulnsRequest.ProtoReflect.Descriptor instead.
 func (*ListOrgVulnsRequest) Descriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{1}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ListOrgVulnsRequest) GetParent() string {
@@ -492,7 +663,7 @@ type VulnList struct {
 
 func (x *VulnList) Reset() {
 	*x = VulnList{}
-	mi := &file_argos_vulns_platform_proto_msgTypes[2]
+	mi := &file_argos_vulns_platform_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -504,7 +675,7 @@ func (x *VulnList) String() string {
 func (*VulnList) ProtoMessage() {}
 
 func (x *VulnList) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_vulns_platform_proto_msgTypes[2]
+	mi := &file_argos_vulns_platform_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -517,7 +688,7 @@ func (x *VulnList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VulnList.ProtoReflect.Descriptor instead.
 func (*VulnList) Descriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{2}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *VulnList) GetVulns() []*OSVRecord {
@@ -545,7 +716,20 @@ var File_argos_vulns_platform_proto protoreflect.FileDescriptor
 
 const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\n" +
-	"\x1aargos_vulns.platform.proto\x12\x19chainguard.platform.argos\x1a\x16annotations/auth.proto\x1a\x18argos_osv.platform.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\x01\n" +
+	"\x1aargos_vulns.platform.proto\x12\x19chainguard.platform.argos\x1a\x16annotations/auth.proto\x1a\x18argos_osv.platform.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x87\x01\n" +
+	"\x19ListVulnEcosystemsRequest\x12\"\n" +
+	"\x06parent\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x85\x01\n" +
+	"\x11VulnEcosystemList\x12H\n" +
+	"\n" +
+	"ecosystems\x18\x01 \x03(\v2(.chainguard.platform.argos.VulnEcosystemR\n" +
+	"ecosystems\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\")\n" +
+	"\rVulnEcosystem\x12\x18\n" +
+	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\"\x8b\x01\n" +
 	"\x14BatchGetVulnsRequest\x12\x1e\n" +
 	"\x06parent\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12\x17\n" +
 	"\acgp_ids\x18\x02 \x03(\tR\x06cgpIds\x12\x1d\n" +
@@ -599,13 +783,15 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x1bVULN_ORDER_BY_PUBLISHED_ASC\x10\x03\x12 \n" +
 	"\x1cVULN_ORDER_BY_PUBLISHED_DESC\x10\x04\x12\x1f\n" +
 	"\x1bVULN_ORDER_BY_SEVERITY_DESC\x10\x05\x12\x1e\n" +
-	"\x1aVULN_ORDER_BY_SEVERITY_ASC\x10\x062\xcb\x02\n" +
+	"\x1aVULN_ORDER_BY_SEVERITY_ASC\x10\x062\x81\x04\n" +
 	"\n" +
 	"ArgosVulns\x12\xa2\x01\n" +
 	"\bBatchGet\x12/.chainguard.platform.argos.BatchGetVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"@\x82\xd3\xe4\x93\x02.:\x01*\")/argos/v1/orgs/{parent=**}/vulns:batchGet\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xaa\x14\x12\x97\x01\n" +
 	"\n" +
 	"ListForOrg\x12..chainguard.platform.argos.ListOrgVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"4\x82\xd3\xe4\x93\x02\"\x12 /argos/v1/orgs/{parent=**}/vulns\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xaa\x14\x12\xb3\x01\n" +
+	"\x0eListEcosystems\x124.chainguard.platform.argos.ListVulnEcosystemsRequest\x1a,.chainguard.platform.argos.VulnEcosystemList\"=\x82\xd3\xe4\x93\x02+\x12)/argos/v1/orgs/{parent=**}/vulnEcosystems\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xaa\x14B,Z*chainguard.dev/sdk/proto/platform/argos/v1b\x06proto3"
 
 var (
@@ -621,32 +807,38 @@ func file_argos_vulns_platform_proto_rawDescGZIP() []byte {
 }
 
 var file_argos_vulns_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_argos_vulns_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_argos_vulns_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_argos_vulns_platform_proto_goTypes = []any{
-	(VulnSeverityLevel)(0),        // 0: chainguard.platform.argos.VulnSeverityLevel
-	(VulnOrderBy)(0),              // 1: chainguard.platform.argos.VulnOrderBy
-	(*BatchGetVulnsRequest)(nil),  // 2: chainguard.platform.argos.BatchGetVulnsRequest
-	(*ListOrgVulnsRequest)(nil),   // 3: chainguard.platform.argos.ListOrgVulnsRequest
-	(*VulnList)(nil),              // 4: chainguard.platform.argos.VulnList
-	(*timestamppb.Timestamp)(nil), // 5: google.protobuf.Timestamp
-	(*OSVRecord)(nil),             // 6: chainguard.platform.argos.OSVRecord
+	(VulnSeverityLevel)(0),            // 0: chainguard.platform.argos.VulnSeverityLevel
+	(VulnOrderBy)(0),                  // 1: chainguard.platform.argos.VulnOrderBy
+	(*ListVulnEcosystemsRequest)(nil), // 2: chainguard.platform.argos.ListVulnEcosystemsRequest
+	(*VulnEcosystemList)(nil),         // 3: chainguard.platform.argos.VulnEcosystemList
+	(*VulnEcosystem)(nil),             // 4: chainguard.platform.argos.VulnEcosystem
+	(*BatchGetVulnsRequest)(nil),      // 5: chainguard.platform.argos.BatchGetVulnsRequest
+	(*ListOrgVulnsRequest)(nil),       // 6: chainguard.platform.argos.ListOrgVulnsRequest
+	(*VulnList)(nil),                  // 7: chainguard.platform.argos.VulnList
+	(*timestamppb.Timestamp)(nil),     // 8: google.protobuf.Timestamp
+	(*OSVRecord)(nil),                 // 9: chainguard.platform.argos.OSVRecord
 }
 var file_argos_vulns_platform_proto_depIdxs = []int32{
-	5, // 0: chainguard.platform.argos.ListOrgVulnsRequest.updated_since:type_name -> google.protobuf.Timestamp
-	5, // 1: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_after:type_name -> google.protobuf.Timestamp
-	5, // 2: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_before:type_name -> google.protobuf.Timestamp
-	1, // 3: chainguard.platform.argos.ListOrgVulnsRequest.order_by:type_name -> chainguard.platform.argos.VulnOrderBy
-	0, // 4: chainguard.platform.argos.ListOrgVulnsRequest.severity_levels:type_name -> chainguard.platform.argos.VulnSeverityLevel
-	6, // 5: chainguard.platform.argos.VulnList.vulns:type_name -> chainguard.platform.argos.OSVRecord
-	2, // 6: chainguard.platform.argos.ArgosVulns.BatchGet:input_type -> chainguard.platform.argos.BatchGetVulnsRequest
-	3, // 7: chainguard.platform.argos.ArgosVulns.ListForOrg:input_type -> chainguard.platform.argos.ListOrgVulnsRequest
-	4, // 8: chainguard.platform.argos.ArgosVulns.BatchGet:output_type -> chainguard.platform.argos.VulnList
-	4, // 9: chainguard.platform.argos.ArgosVulns.ListForOrg:output_type -> chainguard.platform.argos.VulnList
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	4,  // 0: chainguard.platform.argos.VulnEcosystemList.ecosystems:type_name -> chainguard.platform.argos.VulnEcosystem
+	8,  // 1: chainguard.platform.argos.ListOrgVulnsRequest.updated_since:type_name -> google.protobuf.Timestamp
+	8,  // 2: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_after:type_name -> google.protobuf.Timestamp
+	8,  // 3: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_before:type_name -> google.protobuf.Timestamp
+	1,  // 4: chainguard.platform.argos.ListOrgVulnsRequest.order_by:type_name -> chainguard.platform.argos.VulnOrderBy
+	0,  // 5: chainguard.platform.argos.ListOrgVulnsRequest.severity_levels:type_name -> chainguard.platform.argos.VulnSeverityLevel
+	9,  // 6: chainguard.platform.argos.VulnList.vulns:type_name -> chainguard.platform.argos.OSVRecord
+	5,  // 7: chainguard.platform.argos.ArgosVulns.BatchGet:input_type -> chainguard.platform.argos.BatchGetVulnsRequest
+	6,  // 8: chainguard.platform.argos.ArgosVulns.ListForOrg:input_type -> chainguard.platform.argos.ListOrgVulnsRequest
+	2,  // 9: chainguard.platform.argos.ArgosVulns.ListEcosystems:input_type -> chainguard.platform.argos.ListVulnEcosystemsRequest
+	7,  // 10: chainguard.platform.argos.ArgosVulns.BatchGet:output_type -> chainguard.platform.argos.VulnList
+	7,  // 11: chainguard.platform.argos.ArgosVulns.ListForOrg:output_type -> chainguard.platform.argos.VulnList
+	3,  // 12: chainguard.platform.argos.ArgosVulns.ListEcosystems:output_type -> chainguard.platform.argos.VulnEcosystemList
+	10, // [10:13] is the sub-list for method output_type
+	7,  // [7:10] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_argos_vulns_platform_proto_init() }
@@ -655,15 +847,15 @@ func file_argos_vulns_platform_proto_init() {
 		return
 	}
 	file_argos_osv_platform_proto_init()
-	file_argos_vulns_platform_proto_msgTypes[1].OneofWrappers = []any{}
-	file_argos_vulns_platform_proto_msgTypes[2].OneofWrappers = []any{}
+	file_argos_vulns_platform_proto_msgTypes[4].OneofWrappers = []any{}
+	file_argos_vulns_platform_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_vulns_platform_proto_rawDesc), len(file_argos_vulns_platform_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   3,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
