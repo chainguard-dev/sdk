@@ -1128,6 +1128,19 @@ message GuestMove {
   bytes guest_ref_sha256 = 2;
 }
 
+// GuestRefDrain records that a session's `guest_ref` was written by its
+// guest learning its node's drain deadline: the reference names the same
+// guest as the ones it replaced, and carries the deadline.
+message GuestRefDrain {
+  // The SHA-256 of the `guest_ref` the drain write set. A mark whose digest
+  // is not the row's `guest_ref` is stale and means nothing.
+  bytes guest_ref_sha256 = 1;
+  // The SHA-256 of each earlier `guest_ref` of the same guest that drain
+  // writes replaced on the way to this one, oldest first. Bounded: the
+  // oldest are dropped past a few.
+  repeated bytes replaced_sha256s = 2;
+}
+
 // LastBusy is the most recent time an AUTO_HOLD session was kept live
 // because its guest was busy: a busy probe, or a check run the guest
 // started.
@@ -1330,6 +1343,13 @@ message Session {
   // gone treats it as unreachable, not lost, while the mark is fresh. Unset
   // otherwise.
   GuestMove guest_move = 66 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. Set by a write that replaced `guest_ref` with a reference
+  // to the same guest carrying its node's drain deadline, and naming the
+  // references it replaced, so a step that read one of them knows the row
+  // still names its guest. Unset, or stale, otherwise.
+  GuestRefDrain guest_ref_drain = 68
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Output only. For a session on the `workspace` arm: true from the moment
   // its guest starts until a complete tar of the caller's directory has been
