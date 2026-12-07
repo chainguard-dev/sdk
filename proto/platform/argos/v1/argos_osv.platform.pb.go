@@ -2203,11 +2203,17 @@ type DumpOSVMetadata struct {
 	// generated_at is when the archive was built: nightly for a coalition
 	// member, during the request for a mitigation partner.
 	GeneratedAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=generated_at,proto3" json:"generated_at,omitempty"`
-	// size_bytes is the archive's length in bytes. The chunks that follow add
-	// up to exactly this many; a stream that ends short of it was cut off, and
-	// what arrived is not the archive.
+	// Deprecated: use DumpOSVTrailer.size_bytes. size_bytes is the archive's
+	// length in bytes, or 0 from a streaming server, which does not know it
+	// before sending the archive. When it is not 0, the chunks that follow add
+	// up to exactly this many.
+	//
+	// Deprecated: Marked as deprecated in argos_osv.platform.proto.
 	SizeBytes int64 `protobuf:"varint,2,opt,name=size_bytes,proto3" json:"size_bytes,omitempty"`
-	// sha256 is the lowercase hex SHA-256 of the archive's bytes.
+	// Deprecated: use DumpOSVTrailer.sha256. sha256 is the lowercase hex
+	// SHA-256 of the archive's bytes, or "" from a streaming server.
+	//
+	// Deprecated: Marked as deprecated in argos_osv.platform.proto.
 	Sha256        string `protobuf:"bytes,3,opt,name=sha256,proto3" json:"sha256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2250,6 +2256,7 @@ func (x *DumpOSVMetadata) GetGeneratedAt() *timestamppb.Timestamp {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in argos_osv.platform.proto.
 func (x *DumpOSVMetadata) GetSizeBytes() int64 {
 	if x != nil {
 		return x.SizeBytes
@@ -2257,6 +2264,7 @@ func (x *DumpOSVMetadata) GetSizeBytes() int64 {
 	return 0
 }
 
+// Deprecated: Marked as deprecated in argos_osv.platform.proto.
 func (x *DumpOSVMetadata) GetSha256() string {
 	if x != nil {
 		return x.Sha256
@@ -2264,13 +2272,75 @@ func (x *DumpOSVMetadata) GetSha256() string {
 	return ""
 }
 
-// DumpOSVResponse is either the leading metadata frame or a raw archive chunk.
+// DumpOSVTrailer is the last message of a Dump stream from a streaming
+// server, sent once every chunk has been sent. Where it is present it is
+// authoritative over the size_bytes and sha256 of DumpOSVMetadata. A stream
+// whose DumpOSVMetadata.size_bytes is 0 and that ends without it was cut
+// off, and what arrived is not the archive.
+type DumpOSVTrailer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// size_bytes is the archive's length in bytes: the chunks add up to
+	// exactly this many.
+	SizeBytes int64 `protobuf:"varint,1,opt,name=size_bytes,proto3" json:"size_bytes,omitempty"`
+	// sha256 is the lowercase hex SHA-256 of the archive's bytes.
+	Sha256        string `protobuf:"bytes,2,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DumpOSVTrailer) Reset() {
+	*x = DumpOSVTrailer{}
+	mi := &file_argos_osv_platform_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DumpOSVTrailer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DumpOSVTrailer) ProtoMessage() {}
+
+func (x *DumpOSVTrailer) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_osv_platform_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DumpOSVTrailer.ProtoReflect.Descriptor instead.
+func (*DumpOSVTrailer) Descriptor() ([]byte, []int) {
+	return file_argos_osv_platform_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *DumpOSVTrailer) GetSizeBytes() int64 {
+	if x != nil {
+		return x.SizeBytes
+	}
+	return 0
+}
+
+func (x *DumpOSVTrailer) GetSha256() string {
+	if x != nil {
+		return x.Sha256
+	}
+	return ""
+}
+
+// DumpOSVResponse is the leading metadata frame, a raw archive chunk, or the
+// closing trailer frame.
 type DumpOSVResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Content:
 	//
 	//	*DumpOSVResponse_Metadata
 	//	*DumpOSVResponse_Chunk
+	//	*DumpOSVResponse_Trailer
 	Content       isDumpOSVResponse_Content `protobuf_oneof:"content"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2278,7 +2348,7 @@ type DumpOSVResponse struct {
 
 func (x *DumpOSVResponse) Reset() {
 	*x = DumpOSVResponse{}
-	mi := &file_argos_osv_platform_proto_msgTypes[25]
+	mi := &file_argos_osv_platform_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2290,7 +2360,7 @@ func (x *DumpOSVResponse) String() string {
 func (*DumpOSVResponse) ProtoMessage() {}
 
 func (x *DumpOSVResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_osv_platform_proto_msgTypes[25]
+	mi := &file_argos_osv_platform_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2303,7 +2373,7 @@ func (x *DumpOSVResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DumpOSVResponse.ProtoReflect.Descriptor instead.
 func (*DumpOSVResponse) Descriptor() ([]byte, []int) {
-	return file_argos_osv_platform_proto_rawDescGZIP(), []int{25}
+	return file_argos_osv_platform_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *DumpOSVResponse) GetContent() isDumpOSVResponse_Content {
@@ -2331,6 +2401,15 @@ func (x *DumpOSVResponse) GetChunk() []byte {
 	return nil
 }
 
+func (x *DumpOSVResponse) GetTrailer() *DumpOSVTrailer {
+	if x != nil {
+		if x, ok := x.Content.(*DumpOSVResponse_Trailer); ok {
+			return x.Trailer
+		}
+	}
+	return nil
+}
+
 type isDumpOSVResponse_Content interface {
 	isDumpOSVResponse_Content()
 }
@@ -2345,9 +2424,17 @@ type DumpOSVResponse_Chunk struct {
 	Chunk []byte `protobuf:"bytes,2,opt,name=chunk,proto3,oneof"`
 }
 
+type DumpOSVResponse_Trailer struct {
+	// trailer is set on the last message of the stream only, and only by a
+	// streaming server.
+	Trailer *DumpOSVTrailer `protobuf:"bytes,3,opt,name=trailer,proto3,oneof"`
+}
+
 func (*DumpOSVResponse_Metadata) isDumpOSVResponse_Content() {}
 
 func (*DumpOSVResponse_Chunk) isDumpOSVResponse_Content() {}
+
+func (*DumpOSVResponse_Trailer) isDumpOSVResponse_Content() {}
 
 // Extension is a reviewed decision on an extension request.
 type Embargo_Extension struct {
@@ -2365,7 +2452,7 @@ type Embargo_Extension struct {
 
 func (x *Embargo_Extension) Reset() {
 	*x = Embargo_Extension{}
-	mi := &file_argos_osv_platform_proto_msgTypes[26]
+	mi := &file_argos_osv_platform_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2377,7 +2464,7 @@ func (x *Embargo_Extension) String() string {
 func (*Embargo_Extension) ProtoMessage() {}
 
 func (x *Embargo_Extension) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_osv_platform_proto_msgTypes[26]
+	mi := &file_argos_osv_platform_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2587,16 +2674,22 @@ const file_argos_osv_platform_proto_rawDesc = "" +
 	"\aresults\x18\x01 \x03(\v2..chainguard.platform.argos.OSVQueryBatchResultR\aresults\"\x1f\n" +
 	"\rGetOSVRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x10\n" +
-	"\x0eDumpOSVRequest\"\x89\x01\n" +
+	"\x0eDumpOSVRequest\"\x91\x01\n" +
 	"\x0fDumpOSVMetadata\x12>\n" +
-	"\fgenerated_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\fgenerated_at\x12\x1e\n" +
+	"\fgenerated_at\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\fgenerated_at\x12\"\n" +
 	"\n" +
-	"size_bytes\x18\x02 \x01(\x03R\n" +
+	"size_bytes\x18\x02 \x01(\x03B\x02\x18\x01R\n" +
+	"size_bytes\x12\x1a\n" +
+	"\x06sha256\x18\x03 \x01(\tB\x02\x18\x01R\x06sha256\"H\n" +
+	"\x0eDumpOSVTrailer\x12\x1e\n" +
+	"\n" +
+	"size_bytes\x18\x01 \x01(\x03R\n" +
 	"size_bytes\x12\x16\n" +
-	"\x06sha256\x18\x03 \x01(\tR\x06sha256\"~\n" +
+	"\x06sha256\x18\x02 \x01(\tR\x06sha256\"\xc5\x01\n" +
 	"\x0fDumpOSVResponse\x12H\n" +
 	"\bmetadata\x18\x01 \x01(\v2*.chainguard.platform.argos.DumpOSVMetadataH\x00R\bmetadata\x12\x16\n" +
-	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunkB\t\n" +
+	"\x05chunk\x18\x02 \x01(\fH\x00R\x05chunk\x12E\n" +
+	"\atrailer\x18\x03 \x01(\v2).chainguard.platform.argos.DumpOSVTrailerH\x00R\atrailerB\t\n" +
 	"\acontent*\x9a\x01\n" +
 	"\vPatchStatus\x12\x1c\n" +
 	"\x18PATCH_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
@@ -2640,7 +2733,7 @@ func file_argos_osv_platform_proto_rawDescGZIP() []byte {
 }
 
 var file_argos_osv_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_argos_osv_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
+var file_argos_osv_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
 var file_argos_osv_platform_proto_goTypes = []any{
 	(PatchStatus)(0),                            // 0: chainguard.platform.argos.PatchStatus
 	(EmbargoStatus)(0),                          // 1: chainguard.platform.argos.EmbargoStatus
@@ -2675,10 +2768,11 @@ var file_argos_osv_platform_proto_goTypes = []any{
 	(*GetOSVRequest)(nil),                       // 30: chainguard.platform.argos.GetOSVRequest
 	(*DumpOSVRequest)(nil),                      // 31: chainguard.platform.argos.DumpOSVRequest
 	(*DumpOSVMetadata)(nil),                     // 32: chainguard.platform.argos.DumpOSVMetadata
-	(*DumpOSVResponse)(nil),                     // 33: chainguard.platform.argos.DumpOSVResponse
-	(*Embargo_Extension)(nil),                   // 34: chainguard.platform.argos.Embargo.Extension
-	(*structpb.Struct)(nil),                     // 35: google.protobuf.Struct
-	(*timestamppb.Timestamp)(nil),               // 36: google.protobuf.Timestamp
+	(*DumpOSVTrailer)(nil),                      // 33: chainguard.platform.argos.DumpOSVTrailer
+	(*DumpOSVResponse)(nil),                     // 34: chainguard.platform.argos.DumpOSVResponse
+	(*Embargo_Extension)(nil),                   // 35: chainguard.platform.argos.Embargo.Extension
+	(*structpb.Struct)(nil),                     // 36: google.protobuf.Struct
+	(*timestamppb.Timestamp)(nil),               // 37: google.protobuf.Timestamp
 }
 var file_argos_osv_platform_proto_depIdxs = []int32{
 	3,  // 0: chainguard.platform.argos.Range.type:type_name -> chainguard.platform.argos.Range.RangeType
@@ -2686,57 +2780,58 @@ var file_argos_osv_platform_proto_depIdxs = []int32{
 	11, // 2: chainguard.platform.argos.Range.database_specific:type_name -> chainguard.platform.argos.RangeDatabaseSpecific
 	8,  // 3: chainguard.platform.argos.Affected.package:type_name -> chainguard.platform.argos.Package
 	10, // 4: chainguard.platform.argos.Affected.ranges:type_name -> chainguard.platform.argos.Range
-	35, // 5: chainguard.platform.argos.Affected.ecosystem_specific:type_name -> google.protobuf.Struct
+	36, // 5: chainguard.platform.argos.Affected.ecosystem_specific:type_name -> google.protobuf.Struct
 	13, // 6: chainguard.platform.argos.Affected.database_specific:type_name -> chainguard.platform.argos.DatabaseSpecific
 	16, // 7: chainguard.platform.argos.DatabaseSpecific.sink_locator:type_name -> chainguard.platform.argos.SinkLocator
 	14, // 8: chainguard.platform.argos.DatabaseSpecific.chainguard:type_name -> chainguard.platform.argos.ChainguardExtension
 	15, // 9: chainguard.platform.argos.ChainguardExtension.fixed_artifacts:type_name -> chainguard.platform.argos.FixedArtifact
 	1,  // 10: chainguard.platform.argos.Embargo.status:type_name -> chainguard.platform.argos.EmbargoStatus
-	36, // 11: chainguard.platform.argos.Embargo.started_at:type_name -> google.protobuf.Timestamp
-	36, // 12: chainguard.platform.argos.Embargo.ends_at:type_name -> google.protobuf.Timestamp
-	34, // 13: chainguard.platform.argos.Embargo.extension:type_name -> chainguard.platform.argos.Embargo.Extension
+	37, // 11: chainguard.platform.argos.Embargo.started_at:type_name -> google.protobuf.Timestamp
+	37, // 12: chainguard.platform.argos.Embargo.ends_at:type_name -> google.protobuf.Timestamp
+	35, // 13: chainguard.platform.argos.Embargo.extension:type_name -> chainguard.platform.argos.Embargo.Extension
 	4,  // 14: chainguard.platform.argos.Disclosure.status:type_name -> chainguard.platform.argos.Disclosure.Status
 	5,  // 15: chainguard.platform.argos.Disclosure.type:type_name -> chainguard.platform.argos.Disclosure.Type
-	36, // 16: chainguard.platform.argos.Disclosure.target_date:type_name -> google.protobuf.Timestamp
-	36, // 17: chainguard.platform.argos.Disclosure.disclosed_at:type_name -> google.protobuf.Timestamp
+	37, // 16: chainguard.platform.argos.Disclosure.target_date:type_name -> google.protobuf.Timestamp
+	37, // 17: chainguard.platform.argos.Disclosure.disclosed_at:type_name -> google.protobuf.Timestamp
 	0,  // 18: chainguard.platform.argos.TopLevelDatabaseSpecific.patch_status:type_name -> chainguard.platform.argos.PatchStatus
 	18, // 19: chainguard.platform.argos.TopLevelDatabaseSpecific.embargo:type_name -> chainguard.platform.argos.Embargo
 	19, // 20: chainguard.platform.argos.TopLevelDatabaseSpecific.disclosure:type_name -> chainguard.platform.argos.Disclosure
 	21, // 21: chainguard.platform.argos.TopLevelDatabaseSpecific.assessment:type_name -> chainguard.platform.argos.Assessment
 	6,  // 22: chainguard.platform.argos.TopLevelDatabaseSpecific.severity:type_name -> chainguard.platform.argos.TopLevelDatabaseSpecific.SeverityLevel
-	36, // 23: chainguard.platform.argos.Assessment.assessed_at:type_name -> google.protobuf.Timestamp
+	37, // 23: chainguard.platform.argos.Assessment.assessed_at:type_name -> google.protobuf.Timestamp
 	7,  // 24: chainguard.platform.argos.Reference.type:type_name -> chainguard.platform.argos.Reference.ReferenceType
 	17, // 25: chainguard.platform.argos.OSVRecord.severity:type_name -> chainguard.platform.argos.Severity
 	12, // 26: chainguard.platform.argos.OSVRecord.affected:type_name -> chainguard.platform.argos.Affected
-	36, // 27: chainguard.platform.argos.OSVRecord.published:type_name -> google.protobuf.Timestamp
-	36, // 28: chainguard.platform.argos.OSVRecord.modified:type_name -> google.protobuf.Timestamp
-	36, // 29: chainguard.platform.argos.OSVRecord.withdrawn:type_name -> google.protobuf.Timestamp
+	37, // 27: chainguard.platform.argos.OSVRecord.published:type_name -> google.protobuf.Timestamp
+	37, // 28: chainguard.platform.argos.OSVRecord.modified:type_name -> google.protobuf.Timestamp
+	37, // 29: chainguard.platform.argos.OSVRecord.withdrawn:type_name -> google.protobuf.Timestamp
 	20, // 30: chainguard.platform.argos.OSVRecord.database_specific:type_name -> chainguard.platform.argos.TopLevelDatabaseSpecific
 	22, // 31: chainguard.platform.argos.OSVRecord.references:type_name -> chainguard.platform.argos.Reference
 	8,  // 32: chainguard.platform.argos.OSVQueryRequest.package:type_name -> chainguard.platform.argos.Package
 	23, // 33: chainguard.platform.argos.OSVQueryResponse.vulns:type_name -> chainguard.platform.argos.OSVRecord
-	36, // 34: chainguard.platform.argos.MinimalOSVRecord.modified:type_name -> google.protobuf.Timestamp
+	37, // 34: chainguard.platform.argos.MinimalOSVRecord.modified:type_name -> google.protobuf.Timestamp
 	24, // 35: chainguard.platform.argos.OSVQueryBatchRequest.queries:type_name -> chainguard.platform.argos.OSVQueryRequest
 	26, // 36: chainguard.platform.argos.OSVQueryBatchResult.vulns:type_name -> chainguard.platform.argos.MinimalOSVRecord
 	28, // 37: chainguard.platform.argos.OSVQueryBatchResponse.results:type_name -> chainguard.platform.argos.OSVQueryBatchResult
-	36, // 38: chainguard.platform.argos.DumpOSVMetadata.generated_at:type_name -> google.protobuf.Timestamp
+	37, // 38: chainguard.platform.argos.DumpOSVMetadata.generated_at:type_name -> google.protobuf.Timestamp
 	32, // 39: chainguard.platform.argos.DumpOSVResponse.metadata:type_name -> chainguard.platform.argos.DumpOSVMetadata
-	36, // 40: chainguard.platform.argos.Embargo.Extension.requested_at:type_name -> google.protobuf.Timestamp
-	36, // 41: chainguard.platform.argos.Embargo.Extension.decided_at:type_name -> google.protobuf.Timestamp
-	2,  // 42: chainguard.platform.argos.Embargo.Extension.reason:type_name -> chainguard.platform.argos.ExtensionReason
-	24, // 43: chainguard.platform.argos.ArgosOSV.Query:input_type -> chainguard.platform.argos.OSVQueryRequest
-	27, // 44: chainguard.platform.argos.ArgosOSV.QueryBatch:input_type -> chainguard.platform.argos.OSVQueryBatchRequest
-	30, // 45: chainguard.platform.argos.ArgosOSV.GetVuln:input_type -> chainguard.platform.argos.GetOSVRequest
-	31, // 46: chainguard.platform.argos.ArgosOSV.Dump:input_type -> chainguard.platform.argos.DumpOSVRequest
-	25, // 47: chainguard.platform.argos.ArgosOSV.Query:output_type -> chainguard.platform.argos.OSVQueryResponse
-	29, // 48: chainguard.platform.argos.ArgosOSV.QueryBatch:output_type -> chainguard.platform.argos.OSVQueryBatchResponse
-	23, // 49: chainguard.platform.argos.ArgosOSV.GetVuln:output_type -> chainguard.platform.argos.OSVRecord
-	33, // 50: chainguard.platform.argos.ArgosOSV.Dump:output_type -> chainguard.platform.argos.DumpOSVResponse
-	47, // [47:51] is the sub-list for method output_type
-	43, // [43:47] is the sub-list for method input_type
-	43, // [43:43] is the sub-list for extension type_name
-	43, // [43:43] is the sub-list for extension extendee
-	0,  // [0:43] is the sub-list for field type_name
+	33, // 40: chainguard.platform.argos.DumpOSVResponse.trailer:type_name -> chainguard.platform.argos.DumpOSVTrailer
+	37, // 41: chainguard.platform.argos.Embargo.Extension.requested_at:type_name -> google.protobuf.Timestamp
+	37, // 42: chainguard.platform.argos.Embargo.Extension.decided_at:type_name -> google.protobuf.Timestamp
+	2,  // 43: chainguard.platform.argos.Embargo.Extension.reason:type_name -> chainguard.platform.argos.ExtensionReason
+	24, // 44: chainguard.platform.argos.ArgosOSV.Query:input_type -> chainguard.platform.argos.OSVQueryRequest
+	27, // 45: chainguard.platform.argos.ArgosOSV.QueryBatch:input_type -> chainguard.platform.argos.OSVQueryBatchRequest
+	30, // 46: chainguard.platform.argos.ArgosOSV.GetVuln:input_type -> chainguard.platform.argos.GetOSVRequest
+	31, // 47: chainguard.platform.argos.ArgosOSV.Dump:input_type -> chainguard.platform.argos.DumpOSVRequest
+	25, // 48: chainguard.platform.argos.ArgosOSV.Query:output_type -> chainguard.platform.argos.OSVQueryResponse
+	29, // 49: chainguard.platform.argos.ArgosOSV.QueryBatch:output_type -> chainguard.platform.argos.OSVQueryBatchResponse
+	23, // 50: chainguard.platform.argos.ArgosOSV.GetVuln:output_type -> chainguard.platform.argos.OSVRecord
+	34, // 51: chainguard.platform.argos.ArgosOSV.Dump:output_type -> chainguard.platform.argos.DumpOSVResponse
+	48, // [48:52] is the sub-list for method output_type
+	44, // [44:48] is the sub-list for method input_type
+	44, // [44:44] is the sub-list for extension type_name
+	44, // [44:44] is the sub-list for extension extendee
+	0,  // [0:44] is the sub-list for field type_name
 }
 
 func init() { file_argos_osv_platform_proto_init() }
@@ -2750,9 +2845,10 @@ func file_argos_osv_platform_proto_init() {
 		(*Event_LastAffected)(nil),
 		(*Event_Limit)(nil),
 	}
-	file_argos_osv_platform_proto_msgTypes[25].OneofWrappers = []any{
+	file_argos_osv_platform_proto_msgTypes[26].OneofWrappers = []any{
 		(*DumpOSVResponse_Metadata)(nil),
 		(*DumpOSVResponse_Chunk)(nil),
+		(*DumpOSVResponse_Trailer)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2760,7 +2856,7 @@ func file_argos_osv_platform_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_osv_platform_proto_rawDesc), len(file_argos_osv_platform_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   27,
+			NumMessages:   28,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

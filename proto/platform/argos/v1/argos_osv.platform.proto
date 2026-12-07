@@ -60,10 +60,11 @@ service ArgosOSV {
   // Dump streams a tar.gz archive of the records the caller reads: one
   // <id>.json OSV document per record, and metadata.json, whose
   // total_skipped_records counts the records left out because they could not
-  // be read. The first message is DumpOSVMetadata; every later message is the
-  // next chunk of the archive. A coalition member receives the archive built
-  // nightly. A mitigation partner receives one built for the request, without
-  // withdrawn duplicates. Building it fails with RESOURCE_EXHAUSTED, before
+  // be read. The first message is DumpOSVMetadata; the messages after it are
+  // the archive's chunks, and a streaming server ends with DumpOSVTrailer.
+  // A coalition member receives the archive built nightly. A mitigation
+  // partner receives one built for the request, without withdrawn
+  // duplicates. Building it fails with RESOURCE_EXHAUSTED, before
   // the first message, when the partner started a Dump too recently or when
   // its archive would be too large or take too long to build; the error
   // message names the bound.
@@ -558,20 +559,42 @@ message DumpOSVMetadata {
   // generated_at is when the archive was built: nightly for a coalition
   // member, during the request for a mitigation partner.
   google.protobuf.Timestamp generated_at = 1 [json_name = "generated_at"];
-  // size_bytes is the archive's length in bytes. The chunks that follow add
-  // up to exactly this many; a stream that ends short of it was cut off, and
-  // what arrived is not the archive.
-  int64 size_bytes = 2 [json_name = "size_bytes"];
-  // sha256 is the lowercase hex SHA-256 of the archive's bytes.
-  string sha256 = 3;
+  // Deprecated: use DumpOSVTrailer.size_bytes. size_bytes is the archive's
+  // length in bytes, or 0 from a streaming server, which does not know it
+  // before sending the archive. When it is not 0, the chunks that follow add
+  // up to exactly this many.
+  int64 size_bytes = 2 [
+    json_name = "size_bytes",
+    deprecated = true
+  ];
+  // Deprecated: use DumpOSVTrailer.sha256. sha256 is the lowercase hex
+  // SHA-256 of the archive's bytes, or "" from a streaming server.
+  string sha256 = 3 [deprecated = true];
 }
 
-// DumpOSVResponse is either the leading metadata frame or a raw archive chunk.
+// DumpOSVTrailer is the last message of a Dump stream from a streaming
+// server, sent once every chunk has been sent. Where it is present it is
+// authoritative over the size_bytes and sha256 of DumpOSVMetadata. A stream
+// whose DumpOSVMetadata.size_bytes is 0 and that ends without it was cut
+// off, and what arrived is not the archive.
+message DumpOSVTrailer {
+  // size_bytes is the archive's length in bytes: the chunks add up to
+  // exactly this many.
+  int64 size_bytes = 1 [json_name = "size_bytes"];
+  // sha256 is the lowercase hex SHA-256 of the archive's bytes.
+  string sha256 = 2;
+}
+
+// DumpOSVResponse is the leading metadata frame, a raw archive chunk, or the
+// closing trailer frame.
 message DumpOSVResponse {
   oneof content {
     // metadata is set on the first message of the stream only.
     DumpOSVMetadata metadata = 1;
     // chunk is the next run of the archive's bytes, in order.
     bytes chunk = 2;
+    // trailer is set on the last message of the stream only, and only by a
+    // streaming server.
+    DumpOSVTrailer trailer = 3;
   }
 }
