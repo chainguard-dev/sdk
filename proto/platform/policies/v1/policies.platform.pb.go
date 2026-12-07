@@ -2095,7 +2095,18 @@ type OverrideFilter struct {
 	// returns an empty list.
 	// Empty returns overrides of every type.
 	// Note: Changing resource_type between pages invalidates the page token.
-	ResourceType  string `protobuf:"bytes,6,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	ResourceType string `protobuf:"bytes,6,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	// Only return overrides that apply to the artifact this value names,
+	// ignoring case, so a Decision's artifact_id finds the overrides that waive
+	// it. A PURL with a version (pkg:npm/left-pad@1.3.0) selects the override
+	// for that version and the override for its whole package
+	// (pkg:npm/left-pad). A PURL without a version selects the package's
+	// override and every version's. Qualifiers and a subpath are ignored. A
+	// value ending in "@" and a manifest digest (acme.dev/python@sha256:...)
+	// selects the override for that digest. Any other value matches any part
+	// of the artifact_id, with % and _ taken literally.
+	// Note: Changing artifact_id between pages invalidates the page token.
+	ArtifactId    string `protobuf:"bytes,7,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2168,6 +2179,13 @@ func (x *OverrideFilter) GetSkip() int32 {
 func (x *OverrideFilter) GetResourceType() string {
 	if x != nil {
 		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *OverrideFilter) GetArtifactId() string {
+	if x != nil {
+		return x.ArtifactId
 	}
 	return ""
 }
@@ -2628,7 +2646,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\xe8\x01\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\x89\x02\n" +
 	"\x0eOverrideFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -2636,7 +2654,9 @@ const file_policies_platform_proto_rawDesc = "" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1f\n" +
 	"\border_by\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\aorderBy\x12\x18\n" +
 	"\x04skip\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\x12#\n" +
-	"\rresource_type\x18\x06 \x01(\tR\fresourceType\"\x83\x01\n" +
+	"\rresource_type\x18\x06 \x01(\tR\fresourceType\x12\x1f\n" +
+	"\vartifact_id\x18\a \x01(\tR\n" +
+	"artifactId\"\x83\x01\n" +
 	"\x15CreateOverrideRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12E\n" +
 	"\boverride\x18\x02 \x01(\v2).chainguard.platform.policies.v1.OverrideR\boverride\"/\n" +

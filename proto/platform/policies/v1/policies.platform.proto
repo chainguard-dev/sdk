@@ -777,6 +777,18 @@ message OverrideFilter {
   // Empty returns overrides of every type.
   // Note: Changing resource_type between pages invalidates the page token.
   string resource_type = 6;
+
+  // Only return overrides that apply to the artifact this value names,
+  // ignoring case, so a Decision's artifact_id finds the overrides that waive
+  // it. A PURL with a version (pkg:npm/left-pad@1.3.0) selects the override
+  // for that version and the override for its whole package
+  // (pkg:npm/left-pad). A PURL without a version selects the package's
+  // override and every version's. Qualifiers and a subpath are ignored. A
+  // value ending in "@" and a manifest digest (acme.dev/python@sha256:...)
+  // selects the override for that digest. Any other value matches any part
+  // of the artifact_id, with % and _ taken literally.
+  // Note: Changing artifact_id between pages invalidates the page token.
+  string artifact_id = 7;
 }
 
 message CreateOverrideRequest {
