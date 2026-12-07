@@ -511,6 +511,23 @@ message CustomOverlay {
     Format format = 5 [(google.api.field_behavior) = OPTIONAL];
   }
 
+  // Guarded components are not yet available to every organization.
+  //
+  // Turns the sync of the repo's memory-safe sibling image on or off. An
+  // overlay that sets it binds only with KIND_ALL. The most specific
+  // config that sets enabled wins: the repo, then the deepest folder, then
+  // the organization. A memory-safe sibling repo ignores it. The sync is
+  // off when no config sets it.
+  // protolint:disable:next MAX_LINE_LENGTH
+  GuardedComponents guarded_components = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // GuardedComponents turns the sync of the repo's memory-safe sibling
+  // image on or off.
+  message GuardedComponents {
+    // True turns the sync on and false turns it off.
+    optional bool enabled = 1 [(google.api.field_behavior) = REQUIRED];
+  }
+
   // ImageContents specifies additional image content.
   message ImageContents {
     // Packages to append to the image.

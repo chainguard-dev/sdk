@@ -718,6 +718,22 @@ message CustomOverlay {
     // Format of the store file. Defaults to FORMAT_JKS.
     Format format = 5;
   }
+
+  // Guarded components are not yet available to every organization.
+  //
+  // Turns the sync of the repo's memory-safe sibling image on or off. The
+  // most specific config that sets enabled wins: the repo, then the deepest
+  // folder, then the organization. A memory-safe sibling repo ignores it.
+  // The sync is off when no config sets it.
+  GuardedComponents guarded_components = 10;
+
+  // GuardedComponents turns the sync of the repo's memory-safe sibling
+  // image on or off.
+  message GuardedComponents {
+    // True turns the sync on and false turns it off. Required when
+    // guarded_components is set.
+    optional bool enabled = 1;
+  }
 }
 
 message ImageContents {

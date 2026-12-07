@@ -639,9 +639,18 @@ type CustomOverlay struct {
 	// variable, in list order. The most specific binding that sets this
 	// list replaces broader ones; an empty list is unset. Requires
 	// guarded_entrypoint in the same overlay config.
-	Truststores   []*CustomOverlay_Truststore `protobuf:"bytes,10,rep,name=truststores,proto3" json:"truststores,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Truststores []*CustomOverlay_Truststore `protobuf:"bytes,10,rep,name=truststores,proto3" json:"truststores,omitempty"`
+	// Guarded components are not yet available to every organization.
+	//
+	// Turns the sync of the repo's memory-safe sibling image on or off. An
+	// overlay that sets it binds only with KIND_ALL. The most specific
+	// config that sets enabled wins: the repo, then the deepest folder, then
+	// the organization. A memory-safe sibling repo ignores it. The sync is
+	// off when no config sets it.
+	// protolint:disable:next MAX_LINE_LENGTH
+	GuardedComponents *CustomOverlay_GuardedComponents `protobuf:"bytes,11,opt,name=guarded_components,json=guardedComponents,proto3" json:"guarded_components,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *CustomOverlay) Reset() {
@@ -740,6 +749,13 @@ func (x *CustomOverlay) GetFailMode() CustomOverlay_FailMode {
 func (x *CustomOverlay) GetTruststores() []*CustomOverlay_Truststore {
 	if x != nil {
 		return x.Truststores
+	}
+	return nil
+}
+
+func (x *CustomOverlay) GetGuardedComponents() *CustomOverlay_GuardedComponents {
+	if x != nil {
+		return x.GuardedComponents
 	}
 	return nil
 }
@@ -1638,6 +1654,53 @@ func (x *CustomOverlay_Truststore) GetFormat() CustomOverlay_Truststore_Format {
 	return CustomOverlay_Truststore_FORMAT_UNSPECIFIED
 }
 
+// GuardedComponents turns the sync of the repo's memory-safe sibling
+// image on or off.
+type CustomOverlay_GuardedComponents struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// True turns the sync on and false turns it off.
+	Enabled       *bool `protobuf:"varint,1,opt,name=enabled,proto3,oneof" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CustomOverlay_GuardedComponents) Reset() {
+	*x = CustomOverlay_GuardedComponents{}
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CustomOverlay_GuardedComponents) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CustomOverlay_GuardedComponents) ProtoMessage() {}
+
+func (x *CustomOverlay_GuardedComponents) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CustomOverlay_GuardedComponents.ProtoReflect.Descriptor instead.
+func (*CustomOverlay_GuardedComponents) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 5}
+}
+
+func (x *CustomOverlay_GuardedComponents) GetEnabled() bool {
+	if x != nil && x.Enabled != nil {
+		return *x.Enabled
+	}
+	return false
+}
+
 // ImageContents specifies additional image content.
 type CustomOverlay_ImageContents struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -1666,7 +1729,7 @@ type CustomOverlay_ImageContents struct {
 
 func (x *CustomOverlay_ImageContents) Reset() {
 	*x = CustomOverlay_ImageContents{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[18]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1678,7 +1741,7 @@ func (x *CustomOverlay_ImageContents) String() string {
 func (*CustomOverlay_ImageContents) ProtoMessage() {}
 
 func (x *CustomOverlay_ImageContents) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[18]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1691,7 +1754,7 @@ func (x *CustomOverlay_ImageContents) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomOverlay_ImageContents.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_ImageContents) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 5}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 6}
 }
 
 func (x *CustomOverlay_ImageContents) GetPackages() []string {
@@ -1737,7 +1800,7 @@ type CustomOverlay_Accounts struct {
 
 func (x *CustomOverlay_Accounts) Reset() {
 	*x = CustomOverlay_Accounts{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[19]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1749,7 +1812,7 @@ func (x *CustomOverlay_Accounts) String() string {
 func (*CustomOverlay_Accounts) ProtoMessage() {}
 
 func (x *CustomOverlay_Accounts) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[19]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1762,7 +1825,7 @@ func (x *CustomOverlay_Accounts) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomOverlay_Accounts.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_Accounts) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 6}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 7}
 }
 
 func (x *CustomOverlay_Accounts) GetRunAs() string {
@@ -1799,7 +1862,7 @@ type CustomOverlay_Certificates struct {
 
 func (x *CustomOverlay_Certificates) Reset() {
 	*x = CustomOverlay_Certificates{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[20]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1811,7 +1874,7 @@ func (x *CustomOverlay_Certificates) String() string {
 func (*CustomOverlay_Certificates) ProtoMessage() {}
 
 func (x *CustomOverlay_Certificates) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[20]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1824,7 +1887,7 @@ func (x *CustomOverlay_Certificates) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomOverlay_Certificates.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_Certificates) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 7}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 8}
 }
 
 func (x *CustomOverlay_Certificates) GetAdditional() []*CustomOverlay_Certificates_AdditionalEntry {
@@ -1859,7 +1922,7 @@ type CustomOverlay_ImageContents_RuntimeKeyringEntry struct {
 
 func (x *CustomOverlay_ImageContents_RuntimeKeyringEntry) Reset() {
 	*x = CustomOverlay_ImageContents_RuntimeKeyringEntry{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[21]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1871,7 +1934,7 @@ func (x *CustomOverlay_ImageContents_RuntimeKeyringEntry) String() string {
 func (*CustomOverlay_ImageContents_RuntimeKeyringEntry) ProtoMessage() {}
 
 func (x *CustomOverlay_ImageContents_RuntimeKeyringEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[21]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1884,7 +1947,7 @@ func (x *CustomOverlay_ImageContents_RuntimeKeyringEntry) ProtoReflect() protore
 
 // Deprecated: Use CustomOverlay_ImageContents_RuntimeKeyringEntry.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_ImageContents_RuntimeKeyringEntry) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 5, 0}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 6, 0}
 }
 
 func (x *CustomOverlay_ImageContents_RuntimeKeyringEntry) GetName() string {
@@ -1922,7 +1985,7 @@ type CustomOverlay_Accounts_User struct {
 
 func (x *CustomOverlay_Accounts_User) Reset() {
 	*x = CustomOverlay_Accounts_User{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[22]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1934,7 +1997,7 @@ func (x *CustomOverlay_Accounts_User) String() string {
 func (*CustomOverlay_Accounts_User) ProtoMessage() {}
 
 func (x *CustomOverlay_Accounts_User) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[22]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1947,7 +2010,7 @@ func (x *CustomOverlay_Accounts_User) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomOverlay_Accounts_User.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_Accounts_User) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 6, 0}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 7, 0}
 }
 
 func (x *CustomOverlay_Accounts_User) GetUsername() string {
@@ -2007,7 +2070,7 @@ type CustomOverlay_Accounts_Group struct {
 
 func (x *CustomOverlay_Accounts_Group) Reset() {
 	*x = CustomOverlay_Accounts_Group{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[23]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2019,7 +2082,7 @@ func (x *CustomOverlay_Accounts_Group) String() string {
 func (*CustomOverlay_Accounts_Group) ProtoMessage() {}
 
 func (x *CustomOverlay_Accounts_Group) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[23]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2032,7 +2095,7 @@ func (x *CustomOverlay_Accounts_Group) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CustomOverlay_Accounts_Group.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_Accounts_Group) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 6, 1}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 7, 1}
 }
 
 func (x *CustomOverlay_Accounts_Group) GetGroupname() string {
@@ -2069,7 +2132,7 @@ type CustomOverlay_Certificates_AdditionalEntry struct {
 
 func (x *CustomOverlay_Certificates_AdditionalEntry) Reset() {
 	*x = CustomOverlay_Certificates_AdditionalEntry{}
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[24]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2081,7 +2144,7 @@ func (x *CustomOverlay_Certificates_AdditionalEntry) String() string {
 func (*CustomOverlay_Certificates_AdditionalEntry) ProtoMessage() {}
 
 func (x *CustomOverlay_Certificates_AdditionalEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[24]
+	mi := &file_chainguard_platform_registry_v2_repos_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2094,7 +2157,7 @@ func (x *CustomOverlay_Certificates_AdditionalEntry) ProtoReflect() protoreflect
 
 // Deprecated: Use CustomOverlay_Certificates_AdditionalEntry.ProtoReflect.Descriptor instead.
 func (*CustomOverlay_Certificates_AdditionalEntry) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 7, 0}
+	return file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP(), []int{2, 8, 0}
 }
 
 func (x *CustomOverlay_Certificates_AdditionalEntry) GetName() string {
@@ -2144,7 +2207,7 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\x06amazon\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x06amazon\x12\x1a\n" +
 	"\x05azure\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\x05azure\x12'\n" +
 	"\fapko_overlay\x18\a \x01(\tB\x04\xe2A\x01\x03R\vapkoOverlay\x12'\n" +
-	"\fgrace_period\x18\b \x01(\bB\x04\xe2A\x01\x03R\vgracePeriod\"\xce\x18\n" +
+	"\fgrace_period\x18\b \x01(\bB\x04\xe2A\x01\x03R\vgracePeriod\"\x8b\x1a\n" +
 	"\rCustomOverlay\x12^\n" +
 	"\bcontents\x18\x01 \x01(\v2<.chainguard.platform.registry.v2.CustomOverlay.ImageContentsB\x04\xe2A\x01\x01R\bcontents\x12g\n" +
 	"\venvironment\x18\x02 \x03(\v2?.chainguard.platform.registry.v2.CustomOverlay.EnvironmentEntryB\x04\xe2A\x01\x01R\venvironment\x12g\n" +
@@ -2156,7 +2219,8 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\x10command_override\x18\b \x01(\v2>.chainguard.platform.registry.v2.CustomOverlay.CommandOverrideB\x04\xe2A\x01\x01R\x0fcommandOverride\x12Z\n" +
 	"\tfail_mode\x18\t \x01(\x0e27.chainguard.platform.registry.v2.CustomOverlay.FailModeB\x04\xe2A\x01\x01R\bfailMode\x12a\n" +
 	"\vtruststores\x18\n" +
-	" \x03(\v29.chainguard.platform.registry.v2.CustomOverlay.TruststoreB\x04\xe2A\x01\x01R\vtruststores\x1a>\n" +
+	" \x03(\v29.chainguard.platform.registry.v2.CustomOverlay.TruststoreB\x04\xe2A\x01\x01R\vtruststores\x12u\n" +
+	"\x12guarded_components\x18\v \x01(\v2@.chainguard.platform.registry.v2.CustomOverlay.GuardedComponentsB\x04\xe2A\x01\x01R\x11guardedComponents\x1a>\n" +
 	"\x10EnvironmentEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a>\n" +
@@ -2193,7 +2257,11 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\x12FORMAT_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
 	"FORMAT_JKS\x10\x01B\t\n" +
-	"\a_system\x1a\xdc\x02\n" +
+	"\a_system\x1aD\n" +
+	"\x11GuardedComponents\x12#\n" +
+	"\aenabled\x18\x01 \x01(\bB\x04\xe2A\x01\x02H\x00R\aenabled\x88\x01\x01B\n" +
+	"\n" +
+	"\b_enabled\x1a\xdc\x02\n" +
 	"\rImageContents\x12 \n" +
 	"\bpackages\x18\x01 \x03(\tB\x04\xe2A\x01\x01R\bpackages\x12\x1e\n" +
 	"\aexclude\x18\x04 \x03(\tB\x04\xe2A\x01\x01R\aexclude\x127\n" +
@@ -2341,7 +2409,7 @@ func file_chainguard_platform_registry_v2_repos_proto_rawDescGZIP() []byte {
 }
 
 var file_chainguard_platform_registry_v2_repos_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_chainguard_platform_registry_v2_repos_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_chainguard_platform_registry_v2_repos_proto_msgTypes = make([]protoimpl.MessageInfo, 26)
 var file_chainguard_platform_registry_v2_repos_proto_goTypes = []any{
 	(CatalogTier)(0),                                        // 0: chainguard.platform.registry.v2.CatalogTier
 	(CustomOverlay_FailMode)(0),                             // 1: chainguard.platform.registry.v2.CustomOverlay.FailMode
@@ -2366,69 +2434,71 @@ var file_chainguard_platform_registry_v2_repos_proto_goTypes = []any{
 	(*CustomOverlay_Preflight)(nil),                         // 20: chainguard.platform.registry.v2.CustomOverlay.Preflight
 	(*CustomOverlay_CommandOverride)(nil),                   // 21: chainguard.platform.registry.v2.CustomOverlay.CommandOverride
 	(*CustomOverlay_Truststore)(nil),                        // 22: chainguard.platform.registry.v2.CustomOverlay.Truststore
-	(*CustomOverlay_ImageContents)(nil),                     // 23: chainguard.platform.registry.v2.CustomOverlay.ImageContents
-	(*CustomOverlay_Accounts)(nil),                          // 24: chainguard.platform.registry.v2.CustomOverlay.Accounts
-	(*CustomOverlay_Certificates)(nil),                      // 25: chainguard.platform.registry.v2.CustomOverlay.Certificates
-	(*CustomOverlay_ImageContents_RuntimeKeyringEntry)(nil), // 26: chainguard.platform.registry.v2.CustomOverlay.ImageContents.RuntimeKeyringEntry
-	(*CustomOverlay_Accounts_User)(nil),                     // 27: chainguard.platform.registry.v2.CustomOverlay.Accounts.User
-	(*CustomOverlay_Accounts_Group)(nil),                    // 28: chainguard.platform.registry.v2.CustomOverlay.Accounts.Group
-	(*CustomOverlay_Certificates_AdditionalEntry)(nil),      // 29: chainguard.platform.registry.v2.CustomOverlay.Certificates.AdditionalEntry
-	(*timestamppb.Timestamp)(nil),                           // 30: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),                           // 31: google.protobuf.FieldMask
-	(*v1.UIDPFilter)(nil),                                   // 32: chainguard.platform.common.UIDPFilter
-	(*emptypb.Empty)(nil),                                   // 33: google.protobuf.Empty
+	(*CustomOverlay_GuardedComponents)(nil),                 // 23: chainguard.platform.registry.v2.CustomOverlay.GuardedComponents
+	(*CustomOverlay_ImageContents)(nil),                     // 24: chainguard.platform.registry.v2.CustomOverlay.ImageContents
+	(*CustomOverlay_Accounts)(nil),                          // 25: chainguard.platform.registry.v2.CustomOverlay.Accounts
+	(*CustomOverlay_Certificates)(nil),                      // 26: chainguard.platform.registry.v2.CustomOverlay.Certificates
+	(*CustomOverlay_ImageContents_RuntimeKeyringEntry)(nil), // 27: chainguard.platform.registry.v2.CustomOverlay.ImageContents.RuntimeKeyringEntry
+	(*CustomOverlay_Accounts_User)(nil),                     // 28: chainguard.platform.registry.v2.CustomOverlay.Accounts.User
+	(*CustomOverlay_Accounts_Group)(nil),                    // 29: chainguard.platform.registry.v2.CustomOverlay.Accounts.Group
+	(*CustomOverlay_Certificates_AdditionalEntry)(nil),      // 30: chainguard.platform.registry.v2.CustomOverlay.Certificates.AdditionalEntry
+	(*timestamppb.Timestamp)(nil),                           // 31: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),                           // 32: google.protobuf.FieldMask
+	(*v1.UIDPFilter)(nil),                                   // 33: chainguard.platform.common.UIDPFilter
+	(*emptypb.Empty)(nil),                                   // 34: google.protobuf.Empty
 }
 var file_chainguard_platform_registry_v2_repos_proto_depIdxs = []int32{
 	0,  // 0: chainguard.platform.registry.v2.Repo.catalog_tier:type_name -> chainguard.platform.registry.v2.CatalogTier
 	6,  // 1: chainguard.platform.registry.v2.Repo.sync_config:type_name -> chainguard.platform.registry.v2.SyncConfig
 	7,  // 2: chainguard.platform.registry.v2.Repo.custom_overlay:type_name -> chainguard.platform.registry.v2.CustomOverlay
-	30, // 3: chainguard.platform.registry.v2.Repo.create_time:type_name -> google.protobuf.Timestamp
-	30, // 4: chainguard.platform.registry.v2.Repo.update_time:type_name -> google.protobuf.Timestamp
-	30, // 5: chainguard.platform.registry.v2.SyncConfig.expiration_time:type_name -> google.protobuf.Timestamp
-	23, // 6: chainguard.platform.registry.v2.CustomOverlay.contents:type_name -> chainguard.platform.registry.v2.CustomOverlay.ImageContents
+	31, // 3: chainguard.platform.registry.v2.Repo.create_time:type_name -> google.protobuf.Timestamp
+	31, // 4: chainguard.platform.registry.v2.Repo.update_time:type_name -> google.protobuf.Timestamp
+	31, // 5: chainguard.platform.registry.v2.SyncConfig.expiration_time:type_name -> google.protobuf.Timestamp
+	24, // 6: chainguard.platform.registry.v2.CustomOverlay.contents:type_name -> chainguard.platform.registry.v2.CustomOverlay.ImageContents
 	18, // 7: chainguard.platform.registry.v2.CustomOverlay.environment:type_name -> chainguard.platform.registry.v2.CustomOverlay.EnvironmentEntry
 	19, // 8: chainguard.platform.registry.v2.CustomOverlay.annotations:type_name -> chainguard.platform.registry.v2.CustomOverlay.AnnotationsEntry
-	24, // 9: chainguard.platform.registry.v2.CustomOverlay.accounts:type_name -> chainguard.platform.registry.v2.CustomOverlay.Accounts
-	25, // 10: chainguard.platform.registry.v2.CustomOverlay.certificates:type_name -> chainguard.platform.registry.v2.CustomOverlay.Certificates
+	25, // 9: chainguard.platform.registry.v2.CustomOverlay.accounts:type_name -> chainguard.platform.registry.v2.CustomOverlay.Accounts
+	26, // 10: chainguard.platform.registry.v2.CustomOverlay.certificates:type_name -> chainguard.platform.registry.v2.CustomOverlay.Certificates
 	20, // 11: chainguard.platform.registry.v2.CustomOverlay.preflight:type_name -> chainguard.platform.registry.v2.CustomOverlay.Preflight
 	21, // 12: chainguard.platform.registry.v2.CustomOverlay.command_override:type_name -> chainguard.platform.registry.v2.CustomOverlay.CommandOverride
 	1,  // 13: chainguard.platform.registry.v2.CustomOverlay.fail_mode:type_name -> chainguard.platform.registry.v2.CustomOverlay.FailMode
 	22, // 14: chainguard.platform.registry.v2.CustomOverlay.truststores:type_name -> chainguard.platform.registry.v2.CustomOverlay.Truststore
-	5,  // 15: chainguard.platform.registry.v2.CreateRepoRequest.repo:type_name -> chainguard.platform.registry.v2.Repo
-	5,  // 16: chainguard.platform.registry.v2.UpdateRepoRequest.repo:type_name -> chainguard.platform.registry.v2.Repo
-	31, // 17: chainguard.platform.registry.v2.UpdateRepoRequest.update_mask:type_name -> google.protobuf.FieldMask
-	32, // 18: chainguard.platform.registry.v2.ListReposRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	5,  // 19: chainguard.platform.registry.v2.ListReposResponse.repos:type_name -> chainguard.platform.registry.v2.Repo
-	15, // 20: chainguard.platform.registry.v2.UpdateRepoReadmeRequest.repo_readme:type_name -> chainguard.platform.registry.v2.RepoReadme
-	31, // 21: chainguard.platform.registry.v2.UpdateRepoReadmeRequest.update_mask:type_name -> google.protobuf.FieldMask
-	2,  // 22: chainguard.platform.registry.v2.CustomOverlay.Preflight.on_failure:type_name -> chainguard.platform.registry.v2.CustomOverlay.Preflight.OnFailure
-	3,  // 23: chainguard.platform.registry.v2.CustomOverlay.CommandOverride.mode:type_name -> chainguard.platform.registry.v2.CustomOverlay.CommandOverride.Mode
-	4,  // 24: chainguard.platform.registry.v2.CustomOverlay.Truststore.format:type_name -> chainguard.platform.registry.v2.CustomOverlay.Truststore.Format
-	26, // 25: chainguard.platform.registry.v2.CustomOverlay.ImageContents.runtime_keyring:type_name -> chainguard.platform.registry.v2.CustomOverlay.ImageContents.RuntimeKeyringEntry
-	27, // 26: chainguard.platform.registry.v2.CustomOverlay.Accounts.users:type_name -> chainguard.platform.registry.v2.CustomOverlay.Accounts.User
-	28, // 27: chainguard.platform.registry.v2.CustomOverlay.Accounts.groups:type_name -> chainguard.platform.registry.v2.CustomOverlay.Accounts.Group
-	29, // 28: chainguard.platform.registry.v2.CustomOverlay.Certificates.additional:type_name -> chainguard.platform.registry.v2.CustomOverlay.Certificates.AdditionalEntry
-	8,  // 29: chainguard.platform.registry.v2.ReposService.GetRepo:input_type -> chainguard.platform.registry.v2.GetRepoRequest
-	10, // 30: chainguard.platform.registry.v2.ReposService.CreateRepo:input_type -> chainguard.platform.registry.v2.CreateRepoRequest
-	11, // 31: chainguard.platform.registry.v2.ReposService.UpdateRepo:input_type -> chainguard.platform.registry.v2.UpdateRepoRequest
-	9,  // 32: chainguard.platform.registry.v2.ReposService.DeleteRepo:input_type -> chainguard.platform.registry.v2.DeleteRepoRequest
-	13, // 33: chainguard.platform.registry.v2.ReposService.ListRepos:input_type -> chainguard.platform.registry.v2.ListReposRequest
-	12, // 34: chainguard.platform.registry.v2.ReposService.ListCatalogImages:input_type -> chainguard.platform.registry.v2.ListCatalogImagesRequest
-	16, // 35: chainguard.platform.registry.v2.ReposService.GetRepoReadme:input_type -> chainguard.platform.registry.v2.GetRepoReadmeRequest
-	17, // 36: chainguard.platform.registry.v2.ReposService.UpdateRepoReadme:input_type -> chainguard.platform.registry.v2.UpdateRepoReadmeRequest
-	5,  // 37: chainguard.platform.registry.v2.ReposService.GetRepo:output_type -> chainguard.platform.registry.v2.Repo
-	5,  // 38: chainguard.platform.registry.v2.ReposService.CreateRepo:output_type -> chainguard.platform.registry.v2.Repo
-	5,  // 39: chainguard.platform.registry.v2.ReposService.UpdateRepo:output_type -> chainguard.platform.registry.v2.Repo
-	33, // 40: chainguard.platform.registry.v2.ReposService.DeleteRepo:output_type -> google.protobuf.Empty
-	14, // 41: chainguard.platform.registry.v2.ReposService.ListRepos:output_type -> chainguard.platform.registry.v2.ListReposResponse
-	14, // 42: chainguard.platform.registry.v2.ReposService.ListCatalogImages:output_type -> chainguard.platform.registry.v2.ListReposResponse
-	15, // 43: chainguard.platform.registry.v2.ReposService.GetRepoReadme:output_type -> chainguard.platform.registry.v2.RepoReadme
-	15, // 44: chainguard.platform.registry.v2.ReposService.UpdateRepoReadme:output_type -> chainguard.platform.registry.v2.RepoReadme
-	37, // [37:45] is the sub-list for method output_type
-	29, // [29:37] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	23, // 15: chainguard.platform.registry.v2.CustomOverlay.guarded_components:type_name -> chainguard.platform.registry.v2.CustomOverlay.GuardedComponents
+	5,  // 16: chainguard.platform.registry.v2.CreateRepoRequest.repo:type_name -> chainguard.platform.registry.v2.Repo
+	5,  // 17: chainguard.platform.registry.v2.UpdateRepoRequest.repo:type_name -> chainguard.platform.registry.v2.Repo
+	32, // 18: chainguard.platform.registry.v2.UpdateRepoRequest.update_mask:type_name -> google.protobuf.FieldMask
+	33, // 19: chainguard.platform.registry.v2.ListReposRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	5,  // 20: chainguard.platform.registry.v2.ListReposResponse.repos:type_name -> chainguard.platform.registry.v2.Repo
+	15, // 21: chainguard.platform.registry.v2.UpdateRepoReadmeRequest.repo_readme:type_name -> chainguard.platform.registry.v2.RepoReadme
+	32, // 22: chainguard.platform.registry.v2.UpdateRepoReadmeRequest.update_mask:type_name -> google.protobuf.FieldMask
+	2,  // 23: chainguard.platform.registry.v2.CustomOverlay.Preflight.on_failure:type_name -> chainguard.platform.registry.v2.CustomOverlay.Preflight.OnFailure
+	3,  // 24: chainguard.platform.registry.v2.CustomOverlay.CommandOverride.mode:type_name -> chainguard.platform.registry.v2.CustomOverlay.CommandOverride.Mode
+	4,  // 25: chainguard.platform.registry.v2.CustomOverlay.Truststore.format:type_name -> chainguard.platform.registry.v2.CustomOverlay.Truststore.Format
+	27, // 26: chainguard.platform.registry.v2.CustomOverlay.ImageContents.runtime_keyring:type_name -> chainguard.platform.registry.v2.CustomOverlay.ImageContents.RuntimeKeyringEntry
+	28, // 27: chainguard.platform.registry.v2.CustomOverlay.Accounts.users:type_name -> chainguard.platform.registry.v2.CustomOverlay.Accounts.User
+	29, // 28: chainguard.platform.registry.v2.CustomOverlay.Accounts.groups:type_name -> chainguard.platform.registry.v2.CustomOverlay.Accounts.Group
+	30, // 29: chainguard.platform.registry.v2.CustomOverlay.Certificates.additional:type_name -> chainguard.platform.registry.v2.CustomOverlay.Certificates.AdditionalEntry
+	8,  // 30: chainguard.platform.registry.v2.ReposService.GetRepo:input_type -> chainguard.platform.registry.v2.GetRepoRequest
+	10, // 31: chainguard.platform.registry.v2.ReposService.CreateRepo:input_type -> chainguard.platform.registry.v2.CreateRepoRequest
+	11, // 32: chainguard.platform.registry.v2.ReposService.UpdateRepo:input_type -> chainguard.platform.registry.v2.UpdateRepoRequest
+	9,  // 33: chainguard.platform.registry.v2.ReposService.DeleteRepo:input_type -> chainguard.platform.registry.v2.DeleteRepoRequest
+	13, // 34: chainguard.platform.registry.v2.ReposService.ListRepos:input_type -> chainguard.platform.registry.v2.ListReposRequest
+	12, // 35: chainguard.platform.registry.v2.ReposService.ListCatalogImages:input_type -> chainguard.platform.registry.v2.ListCatalogImagesRequest
+	16, // 36: chainguard.platform.registry.v2.ReposService.GetRepoReadme:input_type -> chainguard.platform.registry.v2.GetRepoReadmeRequest
+	17, // 37: chainguard.platform.registry.v2.ReposService.UpdateRepoReadme:input_type -> chainguard.platform.registry.v2.UpdateRepoReadmeRequest
+	5,  // 38: chainguard.platform.registry.v2.ReposService.GetRepo:output_type -> chainguard.platform.registry.v2.Repo
+	5,  // 39: chainguard.platform.registry.v2.ReposService.CreateRepo:output_type -> chainguard.platform.registry.v2.Repo
+	5,  // 40: chainguard.platform.registry.v2.ReposService.UpdateRepo:output_type -> chainguard.platform.registry.v2.Repo
+	34, // 41: chainguard.platform.registry.v2.ReposService.DeleteRepo:output_type -> google.protobuf.Empty
+	14, // 42: chainguard.platform.registry.v2.ReposService.ListRepos:output_type -> chainguard.platform.registry.v2.ListReposResponse
+	14, // 43: chainguard.platform.registry.v2.ReposService.ListCatalogImages:output_type -> chainguard.platform.registry.v2.ListReposResponse
+	15, // 44: chainguard.platform.registry.v2.ReposService.GetRepoReadme:output_type -> chainguard.platform.registry.v2.RepoReadme
+	15, // 45: chainguard.platform.registry.v2.ReposService.UpdateRepoReadme:output_type -> chainguard.platform.registry.v2.RepoReadme
+	38, // [38:46] is the sub-list for method output_type
+	30, // [30:38] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_registry_v2_repos_proto_init() }
@@ -2440,13 +2510,14 @@ func file_chainguard_platform_registry_v2_repos_proto_init() {
 	file_chainguard_platform_registry_v2_repos_proto_msgTypes[8].OneofWrappers = []any{}
 	file_chainguard_platform_registry_v2_repos_proto_msgTypes[9].OneofWrappers = []any{}
 	file_chainguard_platform_registry_v2_repos_proto_msgTypes[17].OneofWrappers = []any{}
+	file_chainguard_platform_registry_v2_repos_proto_msgTypes[18].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_registry_v2_repos_proto_rawDesc), len(file_chainguard_platform_registry_v2_repos_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   25,
+			NumMessages:   26,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
