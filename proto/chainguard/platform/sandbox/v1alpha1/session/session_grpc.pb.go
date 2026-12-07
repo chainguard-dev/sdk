@@ -389,10 +389,12 @@ type SessionsClient interface {
 	// Completes the caller's enrollment of their GitHub account: chainctl ran
 	// the GitHub App's OAuth flow with PKCE on the laptop and hands over the
 	// code, which the plane exchanges and keeps, sealed, as the caller's
-	// GitHub App user token. Sessions the caller creates from then on act on
-	// GitHub as the caller with it (Session.github_identity OWNER), in every
-	// instance whose `InstancePolicy.user_github` does not ban it. An earlier
-	// enrollment of the caller is replaced.
+	// GitHub App user token. Through the default App (`app` unset), sessions
+	// the caller creates from then on act on GitHub as the caller with it
+	// (Session.github_identity OWNER), in every instance whose
+	// `InstancePolicy.user_github` does not ban it; an enrollment through
+	// another App never reaches a session. An earlier enrollment of the
+	// caller through the same App is replaced.
 	//
 	// The enrollment is the caller's subject's, in every instance; `parent`
 	// is the instance the call is admitted against, and its policy is not
@@ -1213,10 +1215,12 @@ type SessionsServer interface {
 	// Completes the caller's enrollment of their GitHub account: chainctl ran
 	// the GitHub App's OAuth flow with PKCE on the laptop and hands over the
 	// code, which the plane exchanges and keeps, sealed, as the caller's
-	// GitHub App user token. Sessions the caller creates from then on act on
-	// GitHub as the caller with it (Session.github_identity OWNER), in every
-	// instance whose `InstancePolicy.user_github` does not ban it. An earlier
-	// enrollment of the caller is replaced.
+	// GitHub App user token. Through the default App (`app` unset), sessions
+	// the caller creates from then on act on GitHub as the caller with it
+	// (Session.github_identity OWNER), in every instance whose
+	// `InstancePolicy.user_github` does not ban it; an enrollment through
+	// another App never reaches a session. An earlier enrollment of the
+	// caller through the same App is replaced.
 	//
 	// The enrollment is the caller's subject's, in every instance; `parent`
 	// is the instance the call is admitted against, and its policy is not

@@ -2510,8 +2510,11 @@ type GitHubUserAuth struct {
 	// see, rather than unknown (a plane older than the field, or a read that
 	// failed).
 	InstallationsKnown bool `protobuf:"varint,9,opt,name=installations_known,json=installationsKnown,proto3" json:"installations_known,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	// The GitHub App this enrollment is through. Unset from a plane older
+	// than the field, whose only App is its default.
+	App           *GitHubAppRef `protobuf:"bytes,10,opt,name=app,proto3" json:"app,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GitHubUserAuth) Reset() {
@@ -2607,6 +2610,13 @@ func (x *GitHubUserAuth) GetInstallationsKnown() bool {
 	return false
 }
 
+func (x *GitHubUserAuth) GetApp() *GitHubAppRef {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
 // The request message for Sessions.CompleteGitHubUserAuth.
 type CompleteGitHubUserAuthRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2618,7 +2628,13 @@ type CompleteGitHubUserAuthRequest struct {
 	// Required. The redirect URI the code was issued for.
 	RedirectUri string `protobuf:"bytes,3,opt,name=redirect_uri,json=redirectUri,proto3" json:"redirect_uri,omitempty"`
 	// Required. The PKCE code verifier the flow was started with.
-	CodeVerifier  string `protobuf:"bytes,4,opt,name=code_verifier,json=codeVerifier,proto3" json:"code_verifier,omitempty"`
+	CodeVerifier string `protobuf:"bytes,4,opt,name=code_verifier,json=codeVerifier,proto3" json:"code_verifier,omitempty"`
+	// Optional. The GitHub App whose enrollment this is; unset is the plane's
+	// default App. Only the default App's enrollment makes sessions act on
+	// GitHub as the caller: another App's is kept for reads such as
+	// GitHubUsers.ListInstallations, and never reaches a session. A plane
+	// that holds no such App returns NOT_FOUND.
+	App           *GitHubAppRef `protobuf:"bytes,5,opt,name=app,proto3" json:"app,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2681,6 +2697,13 @@ func (x *CompleteGitHubUserAuthRequest) GetCodeVerifier() string {
 	return ""
 }
 
+func (x *CompleteGitHubUserAuthRequest) GetApp() *GitHubAppRef {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
 // The request message for Sessions.GetGitHubUserAuth.
 type GetGitHubUserAuthRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2691,6 +2714,12 @@ type GetGitHubUserAuthRequest struct {
 	// install_url), which reads GitHub as the enrolled account. Left out when
 	// there is no usable enrollment, or GitHub cannot be read.
 	Installations bool `protobuf:"varint,2,opt,name=installations,proto3" json:"installations,omitempty"`
+	// Optional. The GitHub App whose enrollment this is; unset is the plane's
+	// default App. Only the default App's enrollment makes sessions act on
+	// GitHub as the caller: another App's is kept for reads such as
+	// GitHubUsers.ListInstallations, and never reaches a session. A plane
+	// that holds no such App returns NOT_FOUND.
+	App           *GitHubAppRef `protobuf:"bytes,3,opt,name=app,proto3" json:"app,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2739,12 +2768,28 @@ func (x *GetGitHubUserAuthRequest) GetInstallations() bool {
 	return false
 }
 
+func (x *GetGitHubUserAuthRequest) GetApp() *GitHubAppRef {
+	if x != nil {
+		return x.App
+	}
+	return nil
+}
+
 // The request message for Sessions.DeleteGitHubUserAuth.
 type DeleteGitHubUserAuthRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Required. The instance the call is admitted against, of the form
 	// `instances/{instance}`.
-	Parent        string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
+	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
+	// Optional. The GitHub App whose enrollment this is; unset is the plane's
+	// default App. Only the default App's enrollment makes sessions act on
+	// GitHub as the caller: another App's is kept for reads such as
+	// GitHubUsers.ListInstallations, and never reaches a session. A plane
+	// that holds no such App returns NOT_FOUND. A plane that predates this
+	// field ignores it and deletes the default App's enrollment, and the empty
+	// response cannot show that: confirm the App through GitHubUsers.ListApps,
+	// which such a plane answers UNIMPLEMENTED, before naming it here.
+	App           *GitHubAppRef `protobuf:"bytes,2,opt,name=app,proto3" json:"app,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2784,6 +2829,13 @@ func (x *DeleteGitHubUserAuthRequest) GetParent() string {
 		return x.Parent
 	}
 	return ""
+}
+
+func (x *DeleteGitHubUserAuthRequest) GetApp() *GitHubAppRef {
+	if x != nil {
+		return x.App
+	}
+	return nil
 }
 
 // CodexUserAuth reports enrollment metadata without exposing tokens.
@@ -8883,6 +8935,64 @@ func (x *ClaudeVertex) GetRegion() string {
 	return ""
 }
 
+// GitHubAppRef names a GitHub App by where it is registered: the host
+// (github.com, or a GitHub Enterprise Server's) and its App ID, which is
+// unique only within that host. A request that names no App means the
+// plane's default App, Chainguard Develop on Chainguard's plane.
+type GitHubAppRef struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The host the App is registered on, e.g. `github.com`.
+	Host string `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	// The App's ID on that host.
+	Id            int64 `protobuf:"varint,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GitHubAppRef) Reset() {
+	*x = GitHubAppRef{}
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[65]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GitHubAppRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GitHubAppRef) ProtoMessage() {}
+
+func (x *GitHubAppRef) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[65]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GitHubAppRef.ProtoReflect.Descriptor instead.
+func (*GitHubAppRef) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDescGZIP(), []int{65}
+}
+
+func (x *GitHubAppRef) GetHost() string {
+	if x != nil {
+		return x.Host
+	}
+	return ""
+}
+
+func (x *GitHubAppRef) GetId() int64 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
 // What a shared item is, which sharing it again replaces.
 type SharedItem_Key struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -8896,7 +9006,7 @@ type SharedItem_Key struct {
 
 func (x *SharedItem_Key) Reset() {
 	*x = SharedItem_Key{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[65]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8908,7 +9018,7 @@ func (x *SharedItem_Key) String() string {
 func (*SharedItem_Key) ProtoMessage() {}
 
 func (x *SharedItem_Key) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[65]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8955,7 +9065,7 @@ type WorkspaceBaseHint_Remote struct {
 
 func (x *WorkspaceBaseHint_Remote) Reset() {
 	*x = WorkspaceBaseHint_Remote{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[66]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8967,7 +9077,7 @@ func (x *WorkspaceBaseHint_Remote) String() string {
 func (*WorkspaceBaseHint_Remote) ProtoMessage() {}
 
 func (x *WorkspaceBaseHint_Remote) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[66]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9103,7 +9213,7 @@ type AttachRequest_Open struct {
 
 func (x *AttachRequest_Open) Reset() {
 	*x = AttachRequest_Open{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[67]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9115,7 +9225,7 @@ func (x *AttachRequest_Open) String() string {
 func (*AttachRequest_Open) ProtoMessage() {}
 
 func (x *AttachRequest_Open) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[67]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9227,7 +9337,7 @@ type AttachRequest_Resume struct {
 
 func (x *AttachRequest_Resume) Reset() {
 	*x = AttachRequest_Resume{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[68]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9239,7 +9349,7 @@ func (x *AttachRequest_Resume) String() string {
 func (*AttachRequest_Resume) ProtoMessage() {}
 
 func (x *AttachRequest_Resume) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[68]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9298,7 +9408,7 @@ type AttachRequest_PtyControl struct {
 
 func (x *AttachRequest_PtyControl) Reset() {
 	*x = AttachRequest_PtyControl{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[69]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9310,7 +9420,7 @@ func (x *AttachRequest_PtyControl) String() string {
 func (*AttachRequest_PtyControl) ProtoMessage() {}
 
 func (x *AttachRequest_PtyControl) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[69]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9365,7 +9475,7 @@ type AttachRequest_Resize struct {
 
 func (x *AttachRequest_Resize) Reset() {
 	*x = AttachRequest_Resize{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[70]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9377,7 +9487,7 @@ func (x *AttachRequest_Resize) String() string {
 func (*AttachRequest_Resize) ProtoMessage() {}
 
 func (x *AttachRequest_Resize) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[70]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9432,7 +9542,7 @@ type AttachRequest_WorkspaceChunk struct {
 
 func (x *AttachRequest_WorkspaceChunk) Reset() {
 	*x = AttachRequest_WorkspaceChunk{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[71]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9444,7 +9554,7 @@ func (x *AttachRequest_WorkspaceChunk) String() string {
 func (*AttachRequest_WorkspaceChunk) ProtoMessage() {}
 
 func (x *AttachRequest_WorkspaceChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[71]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9507,7 +9617,7 @@ type AttachRequest_ShareChunk struct {
 
 func (x *AttachRequest_ShareChunk) Reset() {
 	*x = AttachRequest_ShareChunk{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[72]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9519,7 +9629,7 @@ func (x *AttachRequest_ShareChunk) String() string {
 func (*AttachRequest_ShareChunk) ProtoMessage() {}
 
 func (x *AttachRequest_ShareChunk) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[72]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9584,7 +9694,7 @@ type AttachRequest_ModelCredential struct {
 
 func (x *AttachRequest_ModelCredential) Reset() {
 	*x = AttachRequest_ModelCredential{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[73]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9596,7 +9706,7 @@ func (x *AttachRequest_ModelCredential) String() string {
 func (*AttachRequest_ModelCredential) ProtoMessage() {}
 
 func (x *AttachRequest_ModelCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[73]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9690,7 +9800,7 @@ type AttachRequest_Grant struct {
 
 func (x *AttachRequest_Grant) Reset() {
 	*x = AttachRequest_Grant{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[74]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9702,7 +9812,7 @@ func (x *AttachRequest_Grant) String() string {
 func (*AttachRequest_Grant) ProtoMessage() {}
 
 func (x *AttachRequest_Grant) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[74]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9763,7 +9873,7 @@ type AttachRequest_GoogleCredential struct {
 
 func (x *AttachRequest_GoogleCredential) Reset() {
 	*x = AttachRequest_GoogleCredential{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[75]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9775,7 +9885,7 @@ func (x *AttachRequest_GoogleCredential) String() string {
 func (*AttachRequest_GoogleCredential) ProtoMessage() {}
 
 func (x *AttachRequest_GoogleCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[75]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9860,7 +9970,7 @@ type AttachRequest_AWSCredential struct {
 
 func (x *AttachRequest_AWSCredential) Reset() {
 	*x = AttachRequest_AWSCredential{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[76]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9872,7 +9982,7 @@ func (x *AttachRequest_AWSCredential) String() string {
 func (*AttachRequest_AWSCredential) ProtoMessage() {}
 
 func (x *AttachRequest_AWSCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[76]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9932,7 +10042,7 @@ type AttachRequest_AzureCredential struct {
 
 func (x *AttachRequest_AzureCredential) Reset() {
 	*x = AttachRequest_AzureCredential{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[77]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9944,7 +10054,7 @@ func (x *AttachRequest_AzureCredential) String() string {
 func (*AttachRequest_AzureCredential) ProtoMessage() {}
 
 func (x *AttachRequest_AzureCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[77]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9998,7 +10108,7 @@ type AttachRequest_MCPCredential struct {
 
 func (x *AttachRequest_MCPCredential) Reset() {
 	*x = AttachRequest_MCPCredential{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[78]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10010,7 +10120,7 @@ func (x *AttachRequest_MCPCredential) String() string {
 func (*AttachRequest_MCPCredential) ProtoMessage() {}
 
 func (x *AttachRequest_MCPCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[78]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10072,7 +10182,7 @@ type AttachRequest_ModelCredential_Anthropic struct {
 
 func (x *AttachRequest_ModelCredential_Anthropic) Reset() {
 	*x = AttachRequest_ModelCredential_Anthropic{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[79]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10084,7 +10194,7 @@ func (x *AttachRequest_ModelCredential_Anthropic) String() string {
 func (*AttachRequest_ModelCredential_Anthropic) ProtoMessage() {}
 
 func (x *AttachRequest_ModelCredential_Anthropic) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[79]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10144,7 +10254,7 @@ type AttachRequest_GoogleCredential_Access struct {
 
 func (x *AttachRequest_GoogleCredential_Access) Reset() {
 	*x = AttachRequest_GoogleCredential_Access{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[80]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10156,7 +10266,7 @@ func (x *AttachRequest_GoogleCredential_Access) String() string {
 func (*AttachRequest_GoogleCredential_Access) ProtoMessage() {}
 
 func (x *AttachRequest_GoogleCredential_Access) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[80]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10204,7 +10314,7 @@ type AttachRequest_GoogleCredential_Refresh struct {
 
 func (x *AttachRequest_GoogleCredential_Refresh) Reset() {
 	*x = AttachRequest_GoogleCredential_Refresh{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[81]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10216,7 +10326,7 @@ func (x *AttachRequest_GoogleCredential_Refresh) String() string {
 func (*AttachRequest_GoogleCredential_Refresh) ProtoMessage() {}
 
 func (x *AttachRequest_GoogleCredential_Refresh) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[81]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10270,7 +10380,7 @@ type AttachRequest_AzureCredential_Token struct {
 
 func (x *AttachRequest_AzureCredential_Token) Reset() {
 	*x = AttachRequest_AzureCredential_Token{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[82]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10282,7 +10392,7 @@ func (x *AttachRequest_AzureCredential_Token) String() string {
 func (*AttachRequest_AzureCredential_Token) ProtoMessage() {}
 
 func (x *AttachRequest_AzureCredential_Token) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[82]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10346,7 +10456,7 @@ type AttachRequest_MCPCredential_Server struct {
 
 func (x *AttachRequest_MCPCredential_Server) Reset() {
 	*x = AttachRequest_MCPCredential_Server{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[83]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10358,7 +10468,7 @@ func (x *AttachRequest_MCPCredential_Server) String() string {
 func (*AttachRequest_MCPCredential_Server) ProtoMessage() {}
 
 func (x *AttachRequest_MCPCredential_Server) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[83]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10500,7 +10610,7 @@ type AttachResponse_Opened struct {
 
 func (x *AttachResponse_Opened) Reset() {
 	*x = AttachResponse_Opened{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[84]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10512,7 +10622,7 @@ func (x *AttachResponse_Opened) String() string {
 func (*AttachResponse_Opened) ProtoMessage() {}
 
 func (x *AttachResponse_Opened) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[84]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10662,7 +10772,7 @@ type AttachResponse_ModelCredentialRequest struct {
 
 func (x *AttachResponse_ModelCredentialRequest) Reset() {
 	*x = AttachResponse_ModelCredentialRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[85]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10674,7 +10784,7 @@ func (x *AttachResponse_ModelCredentialRequest) String() string {
 func (*AttachResponse_ModelCredentialRequest) ProtoMessage() {}
 
 func (x *AttachResponse_ModelCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[85]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10737,7 +10847,7 @@ type AttachResponse_GoogleCredentialRequest struct {
 
 func (x *AttachResponse_GoogleCredentialRequest) Reset() {
 	*x = AttachResponse_GoogleCredentialRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[86]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10749,7 +10859,7 @@ func (x *AttachResponse_GoogleCredentialRequest) String() string {
 func (*AttachResponse_GoogleCredentialRequest) ProtoMessage() {}
 
 func (x *AttachResponse_GoogleCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[86]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10787,7 +10897,7 @@ type AttachResponse_WorkspaceReady struct {
 
 func (x *AttachResponse_WorkspaceReady) Reset() {
 	*x = AttachResponse_WorkspaceReady{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[87]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10799,7 +10909,7 @@ func (x *AttachResponse_WorkspaceReady) String() string {
 func (*AttachResponse_WorkspaceReady) ProtoMessage() {}
 
 func (x *AttachResponse_WorkspaceReady) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[87]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10840,7 +10950,7 @@ type AttachResponse_Exit struct {
 
 func (x *AttachResponse_Exit) Reset() {
 	*x = AttachResponse_Exit{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[88]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10852,7 +10962,7 @@ func (x *AttachResponse_Exit) String() string {
 func (*AttachResponse_Exit) ProtoMessage() {}
 
 func (x *AttachResponse_Exit) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[88]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10885,7 +10995,7 @@ type AttachResponse_Detached struct {
 
 func (x *AttachResponse_Detached) Reset() {
 	*x = AttachResponse_Detached{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[89]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10897,7 +11007,7 @@ func (x *AttachResponse_Detached) String() string {
 func (*AttachResponse_Detached) ProtoMessage() {}
 
 func (x *AttachResponse_Detached) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[89]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10928,7 +11038,7 @@ type AttachResponse_Draining struct {
 
 func (x *AttachResponse_Draining) Reset() {
 	*x = AttachResponse_Draining{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[90]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10940,7 +11050,7 @@ func (x *AttachResponse_Draining) String() string {
 func (*AttachResponse_Draining) ProtoMessage() {}
 
 func (x *AttachResponse_Draining) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[90]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10968,7 +11078,7 @@ type AttachResponse_HandoffReady struct {
 
 func (x *AttachResponse_HandoffReady) Reset() {
 	*x = AttachResponse_HandoffReady{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[91]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10980,7 +11090,7 @@ func (x *AttachResponse_HandoffReady) String() string {
 func (*AttachResponse_HandoffReady) ProtoMessage() {}
 
 func (x *AttachResponse_HandoffReady) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[91]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11010,7 +11120,7 @@ type AttachResponse_ForwardingEnded struct {
 
 func (x *AttachResponse_ForwardingEnded) Reset() {
 	*x = AttachResponse_ForwardingEnded{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[92]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11022,7 +11132,7 @@ func (x *AttachResponse_ForwardingEnded) String() string {
 func (*AttachResponse_ForwardingEnded) ProtoMessage() {}
 
 func (x *AttachResponse_ForwardingEnded) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[92]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11075,7 +11185,7 @@ type AttachResponse_Preface struct {
 
 func (x *AttachResponse_Preface) Reset() {
 	*x = AttachResponse_Preface{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[93]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11087,7 +11197,7 @@ func (x *AttachResponse_Preface) String() string {
 func (*AttachResponse_Preface) ProtoMessage() {}
 
 func (x *AttachResponse_Preface) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[93]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11153,7 +11263,7 @@ type AttachResponse_PtySnapshot struct {
 
 func (x *AttachResponse_PtySnapshot) Reset() {
 	*x = AttachResponse_PtySnapshot{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[94]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11165,7 +11275,7 @@ func (x *AttachResponse_PtySnapshot) String() string {
 func (*AttachResponse_PtySnapshot) ProtoMessage() {}
 
 func (x *AttachResponse_PtySnapshot) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[94]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11215,7 +11325,7 @@ type AttachResponse_PtyInfo struct {
 
 func (x *AttachResponse_PtyInfo) Reset() {
 	*x = AttachResponse_PtyInfo{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[95]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11227,7 +11337,7 @@ func (x *AttachResponse_PtyInfo) String() string {
 func (*AttachResponse_PtyInfo) ProtoMessage() {}
 
 func (x *AttachResponse_PtyInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[95]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11306,7 +11416,7 @@ type AttachResponse_PtyList struct {
 
 func (x *AttachResponse_PtyList) Reset() {
 	*x = AttachResponse_PtyList{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[96]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11318,7 +11428,7 @@ func (x *AttachResponse_PtyList) String() string {
 func (*AttachResponse_PtyList) ProtoMessage() {}
 
 func (x *AttachResponse_PtyList) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[96]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11369,7 +11479,7 @@ type AttachResponse_PtyEvent struct {
 
 func (x *AttachResponse_PtyEvent) Reset() {
 	*x = AttachResponse_PtyEvent{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[97]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11381,7 +11491,7 @@ func (x *AttachResponse_PtyEvent) String() string {
 func (*AttachResponse_PtyEvent) ProtoMessage() {}
 
 func (x *AttachResponse_PtyEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[97]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11453,7 +11563,7 @@ type AttachResponse_PtyControlResult struct {
 
 func (x *AttachResponse_PtyControlResult) Reset() {
 	*x = AttachResponse_PtyControlResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[98]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11465,7 +11575,7 @@ func (x *AttachResponse_PtyControlResult) String() string {
 func (*AttachResponse_PtyControlResult) ProtoMessage() {}
 
 func (x *AttachResponse_PtyControlResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[98]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11519,7 +11629,7 @@ type AttachResponse_GrantResult struct {
 
 func (x *AttachResponse_GrantResult) Reset() {
 	*x = AttachResponse_GrantResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[99]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11531,7 +11641,7 @@ func (x *AttachResponse_GrantResult) String() string {
 func (*AttachResponse_GrantResult) ProtoMessage() {}
 
 func (x *AttachResponse_GrantResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[99]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11582,7 +11692,7 @@ type AttachResponse_AWSCredentialRequest struct {
 
 func (x *AttachResponse_AWSCredentialRequest) Reset() {
 	*x = AttachResponse_AWSCredentialRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[100]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11594,7 +11704,7 @@ func (x *AttachResponse_AWSCredentialRequest) String() string {
 func (*AttachResponse_AWSCredentialRequest) ProtoMessage() {}
 
 func (x *AttachResponse_AWSCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[100]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11631,7 +11741,7 @@ type AttachResponse_AWSCredentialResult struct {
 
 func (x *AttachResponse_AWSCredentialResult) Reset() {
 	*x = AttachResponse_AWSCredentialResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[101]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11643,7 +11753,7 @@ func (x *AttachResponse_AWSCredentialResult) String() string {
 func (*AttachResponse_AWSCredentialResult) ProtoMessage() {}
 
 func (x *AttachResponse_AWSCredentialResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[101]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11687,7 +11797,7 @@ type AttachResponse_AzureCredentialRequest struct {
 
 func (x *AttachResponse_AzureCredentialRequest) Reset() {
 	*x = AttachResponse_AzureCredentialRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[102]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11699,7 +11809,7 @@ func (x *AttachResponse_AzureCredentialRequest) String() string {
 func (*AttachResponse_AzureCredentialRequest) ProtoMessage() {}
 
 func (x *AttachResponse_AzureCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[102]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11735,7 +11845,7 @@ type AttachResponse_AzureCredentialResult struct {
 
 func (x *AttachResponse_AzureCredentialResult) Reset() {
 	*x = AttachResponse_AzureCredentialResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[103]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11747,7 +11857,7 @@ func (x *AttachResponse_AzureCredentialResult) String() string {
 func (*AttachResponse_AzureCredentialResult) ProtoMessage() {}
 
 func (x *AttachResponse_AzureCredentialResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[103]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11795,7 +11905,7 @@ type AttachResponse_MCPCredentialRequest struct {
 
 func (x *AttachResponse_MCPCredentialRequest) Reset() {
 	*x = AttachResponse_MCPCredentialRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[104]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[105]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11807,7 +11917,7 @@ func (x *AttachResponse_MCPCredentialRequest) String() string {
 func (*AttachResponse_MCPCredentialRequest) ProtoMessage() {}
 
 func (x *AttachResponse_MCPCredentialRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[104]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[105]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11856,7 +11966,7 @@ type AttachResponse_MCPCredentialResult struct {
 
 func (x *AttachResponse_MCPCredentialResult) Reset() {
 	*x = AttachResponse_MCPCredentialResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[105]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[106]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11868,7 +11978,7 @@ func (x *AttachResponse_MCPCredentialResult) String() string {
 func (*AttachResponse_MCPCredentialResult) ProtoMessage() {}
 
 func (x *AttachResponse_MCPCredentialResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[105]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[106]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11919,7 +12029,7 @@ type AttachResponse_GoogleCredentialResult struct {
 
 func (x *AttachResponse_GoogleCredentialResult) Reset() {
 	*x = AttachResponse_GoogleCredentialResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[106]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[107]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11931,7 +12041,7 @@ func (x *AttachResponse_GoogleCredentialResult) String() string {
 func (*AttachResponse_GoogleCredentialResult) ProtoMessage() {}
 
 func (x *AttachResponse_GoogleCredentialResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[106]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[107]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -11975,7 +12085,7 @@ type AttachResponse_ModelCredentialResult struct {
 
 func (x *AttachResponse_ModelCredentialResult) Reset() {
 	*x = AttachResponse_ModelCredentialResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[107]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[108]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -11987,7 +12097,7 @@ func (x *AttachResponse_ModelCredentialResult) String() string {
 func (*AttachResponse_ModelCredentialResult) ProtoMessage() {}
 
 func (x *AttachResponse_ModelCredentialResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[107]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[108]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12034,7 +12144,7 @@ type AttachResponse_ShareResult struct {
 
 func (x *AttachResponse_ShareResult) Reset() {
 	*x = AttachResponse_ShareResult{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[108]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[109]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12046,7 +12156,7 @@ func (x *AttachResponse_ShareResult) String() string {
 func (*AttachResponse_ShareResult) ProtoMessage() {}
 
 func (x *AttachResponse_ShareResult) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[108]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[109]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12110,7 +12220,7 @@ type AttachResponse_ShareResult_Item struct {
 
 func (x *AttachResponse_ShareResult_Item) Reset() {
 	*x = AttachResponse_ShareResult_Item{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[109]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[110]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12122,7 +12232,7 @@ func (x *AttachResponse_ShareResult_Item) String() string {
 func (*AttachResponse_ShareResult_Item) ProtoMessage() {}
 
 func (x *AttachResponse_ShareResult_Item) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[109]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[110]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12181,7 +12291,7 @@ type ExecResponse_Exited struct {
 
 func (x *ExecResponse_Exited) Reset() {
 	*x = ExecResponse_Exited{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[110]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[111]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12193,7 +12303,7 @@ func (x *ExecResponse_Exited) String() string {
 func (*ExecResponse_Exited) ProtoMessage() {}
 
 func (x *ExecResponse_Exited) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[110]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[111]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12248,7 +12358,7 @@ type RunCIResponse_Started struct {
 
 func (x *RunCIResponse_Started) Reset() {
 	*x = RunCIResponse_Started{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[111]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[112]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12260,7 +12370,7 @@ func (x *RunCIResponse_Started) String() string {
 func (*RunCIResponse_Started) ProtoMessage() {}
 
 func (x *RunCIResponse_Started) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[111]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[112]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12318,7 +12428,7 @@ type RunCIResponse_Skipped struct {
 
 func (x *RunCIResponse_Skipped) Reset() {
 	*x = RunCIResponse_Skipped{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[112]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[113]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12330,7 +12440,7 @@ func (x *RunCIResponse_Skipped) String() string {
 func (*RunCIResponse_Skipped) ProtoMessage() {}
 
 func (x *RunCIResponse_Skipped) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[112]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[113]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12377,7 +12487,7 @@ type RunCIResponse_StepStarted struct {
 
 func (x *RunCIResponse_StepStarted) Reset() {
 	*x = RunCIResponse_StepStarted{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[113]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[114]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12389,7 +12499,7 @@ func (x *RunCIResponse_StepStarted) String() string {
 func (*RunCIResponse_StepStarted) ProtoMessage() {}
 
 func (x *RunCIResponse_StepStarted) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[113]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[114]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12448,7 +12558,7 @@ type RunCIResponse_StepFinished struct {
 
 func (x *RunCIResponse_StepFinished) Reset() {
 	*x = RunCIResponse_StepFinished{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[114]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[115]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12460,7 +12570,7 @@ func (x *RunCIResponse_StepFinished) String() string {
 func (*RunCIResponse_StepFinished) ProtoMessage() {}
 
 func (x *RunCIResponse_StepFinished) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[114]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[115]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12520,7 +12630,7 @@ type RunCIResponse_Finished struct {
 
 func (x *RunCIResponse_Finished) Reset() {
 	*x = RunCIResponse_Finished{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[115]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[116]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12532,7 +12642,7 @@ func (x *RunCIResponse_Finished) String() string {
 func (*RunCIResponse_Finished) ProtoMessage() {}
 
 func (x *RunCIResponse_Finished) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[115]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[116]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12589,7 +12699,7 @@ type GenerateEnvironmentResponse_Progress struct {
 
 func (x *GenerateEnvironmentResponse_Progress) Reset() {
 	*x = GenerateEnvironmentResponse_Progress{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[116]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[117]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12601,7 +12711,7 @@ func (x *GenerateEnvironmentResponse_Progress) String() string {
 func (*GenerateEnvironmentResponse_Progress) ProtoMessage() {}
 
 func (x *GenerateEnvironmentResponse_Progress) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[116]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[117]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12653,7 +12763,7 @@ type GenerateEnvironmentResponse_Result struct {
 
 func (x *GenerateEnvironmentResponse_Result) Reset() {
 	*x = GenerateEnvironmentResponse_Result{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[117]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[118]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12665,7 +12775,7 @@ func (x *GenerateEnvironmentResponse_Result) String() string {
 func (*GenerateEnvironmentResponse_Result) ProtoMessage() {}
 
 func (x *GenerateEnvironmentResponse_Result) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[117]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[118]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12733,7 +12843,7 @@ type GenerateEnvironmentResponse_Blocked struct {
 
 func (x *GenerateEnvironmentResponse_Blocked) Reset() {
 	*x = GenerateEnvironmentResponse_Blocked{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[118]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[119]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12745,7 +12855,7 @@ func (x *GenerateEnvironmentResponse_Blocked) String() string {
 func (*GenerateEnvironmentResponse_Blocked) ProtoMessage() {}
 
 func (x *GenerateEnvironmentResponse_Blocked) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[118]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[119]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12804,7 +12914,7 @@ type ForwardRequest_Begin struct {
 
 func (x *ForwardRequest_Begin) Reset() {
 	*x = ForwardRequest_Begin{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[119]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[120]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12816,7 +12926,7 @@ func (x *ForwardRequest_Begin) String() string {
 func (*ForwardRequest_Begin) ProtoMessage() {}
 
 func (x *ForwardRequest_Begin) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[119]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[120]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12898,7 +13008,7 @@ type ForwardRequest_Body struct {
 
 func (x *ForwardRequest_Body) Reset() {
 	*x = ForwardRequest_Body{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[120]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[121]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12910,7 +13020,7 @@ func (x *ForwardRequest_Body) String() string {
 func (*ForwardRequest_Body) ProtoMessage() {}
 
 func (x *ForwardRequest_Body) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[120]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[121]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12949,7 +13059,7 @@ type ForwardRequest_End struct {
 
 func (x *ForwardRequest_End) Reset() {
 	*x = ForwardRequest_End{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[121]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[122]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -12961,7 +13071,7 @@ func (x *ForwardRequest_End) String() string {
 func (*ForwardRequest_End) ProtoMessage() {}
 
 func (x *ForwardRequest_End) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[121]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[122]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -12998,7 +13108,7 @@ type ForwardRequest_Cancel struct {
 
 func (x *ForwardRequest_Cancel) Reset() {
 	*x = ForwardRequest_Cancel{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[122]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[123]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13010,7 +13120,7 @@ func (x *ForwardRequest_Cancel) String() string {
 func (*ForwardRequest_Cancel) ProtoMessage() {}
 
 func (x *ForwardRequest_Cancel) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[122]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[123]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13044,7 +13154,7 @@ type ForwardResponse_Begin struct {
 
 func (x *ForwardResponse_Begin) Reset() {
 	*x = ForwardResponse_Begin{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[123]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[124]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13056,7 +13166,7 @@ func (x *ForwardResponse_Begin) String() string {
 func (*ForwardResponse_Begin) ProtoMessage() {}
 
 func (x *ForwardResponse_Begin) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[123]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[124]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13103,7 +13213,7 @@ type ForwardResponse_Body struct {
 
 func (x *ForwardResponse_Body) Reset() {
 	*x = ForwardResponse_Body{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[124]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[125]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13115,7 +13225,7 @@ func (x *ForwardResponse_Body) String() string {
 func (*ForwardResponse_Body) ProtoMessage() {}
 
 func (x *ForwardResponse_Body) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[124]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[125]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13162,7 +13272,7 @@ type ForwardResponse_End struct {
 
 func (x *ForwardResponse_End) Reset() {
 	*x = ForwardResponse_End{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[125]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[126]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -13174,7 +13284,7 @@ func (x *ForwardResponse_End) String() string {
 func (*ForwardResponse_End) ProtoMessage() {}
 
 func (x *ForwardResponse_End) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[125]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[126]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -13244,7 +13354,7 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\x1bUpdateInstancePolicyRequest\x12Z\n" +
 	"\x06policy\x18\x01 \x01(\v2<.chainguard.platform.sandbox.v1alpha1.session.InstancePolicyB\x04\xe2A\x01\x02R\x06policy\x12;\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskR\n" +
-	"updateMask\"\xaa\x02\n" +
+	"updateMask\"\xf8\x02\n" +
 	"\x0eGitHubUserAuth\x12\x1a\n" +
 	"\benrolled\x18\x01 \x01(\bR\benrolled\x12\x14\n" +
 	"\x05login\x18\x02 \x01(\tR\x05login\x12\x17\n" +
@@ -13255,17 +13365,22 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\tclient_id\x18\x06 \x01(\tR\bclientId\x12\x19\n" +
 	"\bapp_slug\x18\a \x01(\tR\aappSlug\x12-\n" +
 	"\x12installed_accounts\x18\b \x03(\tR\x11installedAccounts\x12/\n" +
-	"\x13installations_known\x18\t \x01(\bR\x12installationsKnown\"\xab\x01\n" +
+	"\x13installations_known\x18\t \x01(\bR\x12installationsKnown\x12L\n" +
+	"\x03app\x18\n" +
+	" \x01(\v2:.chainguard.platform.sandbox.v1alpha1.session.GitHubAppRefR\x03app\"\xff\x01\n" +
 	"\x1dCompleteGitHubUserAuthRequest\x12\x1c\n" +
 	"\x06parent\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06parent\x12\x18\n" +
 	"\x04code\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04code\x12'\n" +
 	"\fredirect_uri\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\vredirectUri\x12)\n" +
-	"\rcode_verifier\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fcodeVerifier\"d\n" +
+	"\rcode_verifier\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fcodeVerifier\x12R\n" +
+	"\x03app\x18\x05 \x01(\v2:.chainguard.platform.sandbox.v1alpha1.session.GitHubAppRefB\x04\xe2A\x01\x01R\x03app\"\xb8\x01\n" +
 	"\x18GetGitHubUserAuthRequest\x12\x1c\n" +
 	"\x06parent\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06parent\x12*\n" +
-	"\rinstallations\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\rinstallations\";\n" +
+	"\rinstallations\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\rinstallations\x12R\n" +
+	"\x03app\x18\x03 \x01(\v2:.chainguard.platform.sandbox.v1alpha1.session.GitHubAppRefB\x04\xe2A\x01\x01R\x03app\"\x8f\x01\n" +
 	"\x1bDeleteGitHubUserAuthRequest\x12\x1c\n" +
-	"\x06parent\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06parent\"\xd1\x01\n" +
+	"\x06parent\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06parent\x12R\n" +
+	"\x03app\x18\x02 \x01(\v2:.chainguard.platform.sandbox.v1alpha1.session.GitHubAppRefB\x04\xe2A\x01\x01R\x03app\"\xd1\x01\n" +
 	"\rCodexUserAuth\x12\x1a\n" +
 	"\benrolled\x18\x01 \x01(\bR\benrolled\x12#\n" +
 	"\remail_address\x18\x02 \x01(\tR\femailAddress\x12\x1d\n" +
@@ -14152,7 +14267,10 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\x05frame\"L\n" +
 	"\fClaudeVertex\x12\x1e\n" +
 	"\aproject\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\aproject\x12\x1c\n" +
-	"\x06region\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06region*\\\n" +
+	"\x06region\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06region\"2\n" +
+	"\fGitHubAppRef\x12\x12\n" +
+	"\x04host\x18\x01 \x01(\tR\x04host\x12\x0e\n" +
+	"\x02id\x18\x02 \x01(\x03R\x02id*\\\n" +
 	"\x05Phase\x12\x15\n" +
 	"\x11PHASE_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bCREATING\x10\x01\x12\f\n" +
@@ -14223,7 +14341,7 @@ func file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDescGZIP
 }
 
 var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_enumTypes = make([]protoimpl.EnumInfo, 32)
-var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes = make([]protoimpl.MessageInfo, 126)
+var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes = make([]protoimpl.MessageInfo, 127)
 var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_goTypes = []any{
 	(Phase)(0),                                          // 0: chainguard.platform.sandbox.v1alpha1.session.Phase
 	(IdlePolicy)(0),                                     // 1: chainguard.platform.sandbox.v1alpha1.session.IdlePolicy
@@ -14322,349 +14440,354 @@ var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_goTypes = []
 	(*ForwardRequest)(nil),                              // 94: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest
 	(*ForwardResponse)(nil),                             // 95: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse
 	(*ClaudeVertex)(nil),                                // 96: chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
-	(*SharedItem_Key)(nil),                              // 97: chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
-	(*WorkspaceBaseHint_Remote)(nil),                    // 98: chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint.Remote
-	(*AttachRequest_Open)(nil),                          // 99: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Open
-	(*AttachRequest_Resume)(nil),                        // 100: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
-	(*AttachRequest_PtyControl)(nil),                    // 101: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl
-	(*AttachRequest_Resize)(nil),                        // 102: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resize
-	(*AttachRequest_WorkspaceChunk)(nil),                // 103: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk
-	(*AttachRequest_ShareChunk)(nil),                    // 104: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ShareChunk
-	(*AttachRequest_ModelCredential)(nil),               // 105: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential
-	(*AttachRequest_Grant)(nil),                         // 106: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Grant
-	(*AttachRequest_GoogleCredential)(nil),              // 107: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential
-	(*AttachRequest_AWSCredential)(nil),                 // 108: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AWSCredential
-	(*AttachRequest_AzureCredential)(nil),               // 109: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential
-	(*AttachRequest_MCPCredential)(nil),                 // 110: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential
-	(*AttachRequest_ModelCredential_Anthropic)(nil),     // 111: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic
-	(*AttachRequest_GoogleCredential_Access)(nil),       // 112: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Access
-	(*AttachRequest_GoogleCredential_Refresh)(nil),      // 113: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Refresh
-	(*AttachRequest_AzureCredential_Token)(nil),         // 114: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.Token
-	(*AttachRequest_MCPCredential_Server)(nil),          // 115: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server
-	(*AttachResponse_Opened)(nil),                       // 116: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened
-	(*AttachResponse_ModelCredentialRequest)(nil),       // 117: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest
-	(*AttachResponse_GoogleCredentialRequest)(nil),      // 118: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest
-	(*AttachResponse_WorkspaceReady)(nil),               // 119: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.WorkspaceReady
-	(*AttachResponse_Exit)(nil),                         // 120: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Exit
-	(*AttachResponse_Detached)(nil),                     // 121: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Detached
-	(*AttachResponse_Draining)(nil),                     // 122: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Draining
-	(*AttachResponse_HandoffReady)(nil),                 // 123: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.HandoffReady
-	(*AttachResponse_ForwardingEnded)(nil),              // 124: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded
-	(*AttachResponse_Preface)(nil),                      // 125: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Preface
-	(*AttachResponse_PtySnapshot)(nil),                  // 126: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtySnapshot
-	(*AttachResponse_PtyInfo)(nil),                      // 127: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo
-	(*AttachResponse_PtyList)(nil),                      // 128: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyList
-	(*AttachResponse_PtyEvent)(nil),                     // 129: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent
-	(*AttachResponse_PtyControlResult)(nil),             // 130: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult
-	(*AttachResponse_GrantResult)(nil),                  // 131: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult
-	(*AttachResponse_AWSCredentialRequest)(nil),         // 132: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialRequest
-	(*AttachResponse_AWSCredentialResult)(nil),          // 133: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult
-	(*AttachResponse_AzureCredentialRequest)(nil),       // 134: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialRequest
-	(*AttachResponse_AzureCredentialResult)(nil),        // 135: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult
-	(*AttachResponse_MCPCredentialRequest)(nil),         // 136: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialRequest
-	(*AttachResponse_MCPCredentialResult)(nil),          // 137: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult
-	(*AttachResponse_GoogleCredentialResult)(nil),       // 138: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult
-	(*AttachResponse_ModelCredentialResult)(nil),        // 139: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult
-	(*AttachResponse_ShareResult)(nil),                  // 140: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult
-	(*AttachResponse_ShareResult_Item)(nil),             // 141: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item
-	(*ExecResponse_Exited)(nil),                         // 142: chainguard.platform.sandbox.v1alpha1.session.ExecResponse.Exited
-	(*RunCIResponse_Started)(nil),                       // 143: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started
-	(*RunCIResponse_Skipped)(nil),                       // 144: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Skipped
-	(*RunCIResponse_StepStarted)(nil),                   // 145: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepStarted
-	(*RunCIResponse_StepFinished)(nil),                  // 146: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepFinished
-	(*RunCIResponse_Finished)(nil),                      // 147: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Finished
-	(*GenerateEnvironmentResponse_Progress)(nil),        // 148: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress
-	(*GenerateEnvironmentResponse_Result)(nil),          // 149: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result
-	(*GenerateEnvironmentResponse_Blocked)(nil),         // 150: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Blocked
-	(*ForwardRequest_Begin)(nil),                        // 151: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin
-	(*ForwardRequest_Body)(nil),                         // 152: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Body
-	(*ForwardRequest_End)(nil),                          // 153: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.End
-	(*ForwardRequest_Cancel)(nil),                       // 154: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Cancel
-	(*ForwardResponse_Begin)(nil),                       // 155: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Begin
-	(*ForwardResponse_Body)(nil),                        // 156: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Body
-	(*ForwardResponse_End)(nil),                         // 157: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End
-	(*timestamppb.Timestamp)(nil),                       // 158: google.protobuf.Timestamp
-	(*fieldmaskpb.FieldMask)(nil),                       // 159: google.protobuf.FieldMask
-	(*digest.Digest)(nil),                               // 160: chainguard.platform.sandbox.v1alpha1.digest.Digest
-	(*environment.KernelModules)(nil),                   // 161: chainguard.platform.sandbox.v1alpha1.environment.KernelModules
-	(*environment.KernelModuleOverrides)(nil),           // 162: chainguard.platform.sandbox.v1alpha1.environment.KernelModuleOverrides
-	(*durationpb.Duration)(nil),                         // 163: google.protobuf.Duration
-	(*emptypb.Empty)(nil),                               // 164: google.protobuf.Empty
-	(*question.CreateQuestionRequest)(nil),              // 165: chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest
-	(*question.GetQuestionRequest)(nil),                 // 166: chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest
-	(*question.ListQuestionsRequest)(nil),               // 167: chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest
-	(*question.AnswerQuestionRequest)(nil),              // 168: chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest
-	(*question.DismissQuestionRequest)(nil),             // 169: chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest
-	(*question.WatchQuestionRequest)(nil),               // 170: chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest
-	(*question.Question)(nil),                           // 171: chainguard.platform.sandbox.v1alpha1.question.Question
-	(*question.ListQuestionsResponse)(nil),              // 172: chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse
+	(*GitHubAppRef)(nil),                                // 97: chainguard.platform.sandbox.v1alpha1.session.GitHubAppRef
+	(*SharedItem_Key)(nil),                              // 98: chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
+	(*WorkspaceBaseHint_Remote)(nil),                    // 99: chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint.Remote
+	(*AttachRequest_Open)(nil),                          // 100: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Open
+	(*AttachRequest_Resume)(nil),                        // 101: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
+	(*AttachRequest_PtyControl)(nil),                    // 102: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl
+	(*AttachRequest_Resize)(nil),                        // 103: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resize
+	(*AttachRequest_WorkspaceChunk)(nil),                // 104: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk
+	(*AttachRequest_ShareChunk)(nil),                    // 105: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ShareChunk
+	(*AttachRequest_ModelCredential)(nil),               // 106: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential
+	(*AttachRequest_Grant)(nil),                         // 107: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Grant
+	(*AttachRequest_GoogleCredential)(nil),              // 108: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential
+	(*AttachRequest_AWSCredential)(nil),                 // 109: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AWSCredential
+	(*AttachRequest_AzureCredential)(nil),               // 110: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential
+	(*AttachRequest_MCPCredential)(nil),                 // 111: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential
+	(*AttachRequest_ModelCredential_Anthropic)(nil),     // 112: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic
+	(*AttachRequest_GoogleCredential_Access)(nil),       // 113: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Access
+	(*AttachRequest_GoogleCredential_Refresh)(nil),      // 114: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Refresh
+	(*AttachRequest_AzureCredential_Token)(nil),         // 115: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.Token
+	(*AttachRequest_MCPCredential_Server)(nil),          // 116: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server
+	(*AttachResponse_Opened)(nil),                       // 117: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened
+	(*AttachResponse_ModelCredentialRequest)(nil),       // 118: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest
+	(*AttachResponse_GoogleCredentialRequest)(nil),      // 119: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest
+	(*AttachResponse_WorkspaceReady)(nil),               // 120: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.WorkspaceReady
+	(*AttachResponse_Exit)(nil),                         // 121: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Exit
+	(*AttachResponse_Detached)(nil),                     // 122: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Detached
+	(*AttachResponse_Draining)(nil),                     // 123: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Draining
+	(*AttachResponse_HandoffReady)(nil),                 // 124: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.HandoffReady
+	(*AttachResponse_ForwardingEnded)(nil),              // 125: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded
+	(*AttachResponse_Preface)(nil),                      // 126: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Preface
+	(*AttachResponse_PtySnapshot)(nil),                  // 127: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtySnapshot
+	(*AttachResponse_PtyInfo)(nil),                      // 128: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo
+	(*AttachResponse_PtyList)(nil),                      // 129: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyList
+	(*AttachResponse_PtyEvent)(nil),                     // 130: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent
+	(*AttachResponse_PtyControlResult)(nil),             // 131: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult
+	(*AttachResponse_GrantResult)(nil),                  // 132: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult
+	(*AttachResponse_AWSCredentialRequest)(nil),         // 133: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialRequest
+	(*AttachResponse_AWSCredentialResult)(nil),          // 134: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult
+	(*AttachResponse_AzureCredentialRequest)(nil),       // 135: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialRequest
+	(*AttachResponse_AzureCredentialResult)(nil),        // 136: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult
+	(*AttachResponse_MCPCredentialRequest)(nil),         // 137: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialRequest
+	(*AttachResponse_MCPCredentialResult)(nil),          // 138: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult
+	(*AttachResponse_GoogleCredentialResult)(nil),       // 139: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult
+	(*AttachResponse_ModelCredentialResult)(nil),        // 140: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult
+	(*AttachResponse_ShareResult)(nil),                  // 141: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult
+	(*AttachResponse_ShareResult_Item)(nil),             // 142: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item
+	(*ExecResponse_Exited)(nil),                         // 143: chainguard.platform.sandbox.v1alpha1.session.ExecResponse.Exited
+	(*RunCIResponse_Started)(nil),                       // 144: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started
+	(*RunCIResponse_Skipped)(nil),                       // 145: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Skipped
+	(*RunCIResponse_StepStarted)(nil),                   // 146: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepStarted
+	(*RunCIResponse_StepFinished)(nil),                  // 147: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepFinished
+	(*RunCIResponse_Finished)(nil),                      // 148: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Finished
+	(*GenerateEnvironmentResponse_Progress)(nil),        // 149: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress
+	(*GenerateEnvironmentResponse_Result)(nil),          // 150: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result
+	(*GenerateEnvironmentResponse_Blocked)(nil),         // 151: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Blocked
+	(*ForwardRequest_Begin)(nil),                        // 152: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin
+	(*ForwardRequest_Body)(nil),                         // 153: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Body
+	(*ForwardRequest_End)(nil),                          // 154: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.End
+	(*ForwardRequest_Cancel)(nil),                       // 155: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Cancel
+	(*ForwardResponse_Begin)(nil),                       // 156: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Begin
+	(*ForwardResponse_Body)(nil),                        // 157: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Body
+	(*ForwardResponse_End)(nil),                         // 158: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End
+	(*timestamppb.Timestamp)(nil),                       // 159: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),                       // 160: google.protobuf.FieldMask
+	(*digest.Digest)(nil),                               // 161: chainguard.platform.sandbox.v1alpha1.digest.Digest
+	(*environment.KernelModules)(nil),                   // 162: chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	(*environment.KernelModuleOverrides)(nil),           // 163: chainguard.platform.sandbox.v1alpha1.environment.KernelModuleOverrides
+	(*durationpb.Duration)(nil),                         // 164: google.protobuf.Duration
+	(*emptypb.Empty)(nil),                               // 165: google.protobuf.Empty
+	(*question.CreateQuestionRequest)(nil),              // 166: chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest
+	(*question.GetQuestionRequest)(nil),                 // 167: chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest
+	(*question.ListQuestionsRequest)(nil),               // 168: chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest
+	(*question.AnswerQuestionRequest)(nil),              // 169: chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest
+	(*question.DismissQuestionRequest)(nil),             // 170: chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest
+	(*question.WatchQuestionRequest)(nil),               // 171: chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest
+	(*question.Question)(nil),                           // 172: chainguard.platform.sandbox.v1alpha1.question.Question
+	(*question.ListQuestionsResponse)(nil),              // 173: chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse
 }
 var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_depIdxs = []int32{
 	3,   // 0: chainguard.platform.sandbox.v1alpha1.session.InstancePolicy.org_github:type_name -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy.OrgGitHub
-	158, // 1: chainguard.platform.sandbox.v1alpha1.session.InstancePolicy.update_time:type_name -> google.protobuf.Timestamp
+	159, // 1: chainguard.platform.sandbox.v1alpha1.session.InstancePolicy.update_time:type_name -> google.protobuf.Timestamp
 	32,  // 2: chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest.policy:type_name -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
-	159, // 3: chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest.update_mask:type_name -> google.protobuf.FieldMask
-	158, // 4: chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth.refresh_expire_time:type_name -> google.protobuf.Timestamp
-	158, // 5: chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth.refresh_expire_time:type_name -> google.protobuf.Timestamp
-	158, // 6: chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth.enroll_time:type_name -> google.protobuf.Timestamp
-	158, // 7: chainguard.platform.sandbox.v1alpha1.session.GuestMove.renew_time:type_name -> google.protobuf.Timestamp
-	158, // 8: chainguard.platform.sandbox.v1alpha1.session.LastBusy.time:type_name -> google.protobuf.Timestamp
-	158, // 9: chainguard.platform.sandbox.v1alpha1.session.Session.create_time:type_name -> google.protobuf.Timestamp
-	158, // 10: chainguard.platform.sandbox.v1alpha1.session.Session.update_time:type_name -> google.protobuf.Timestamp
-	65,  // 11: chainguard.platform.sandbox.v1alpha1.session.Session.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.Source
-	66,  // 12: chainguard.platform.sandbox.v1alpha1.session.Session.inline_config:type_name -> chainguard.platform.sandbox.v1alpha1.session.InlineConfig
-	67,  // 13: chainguard.platform.sandbox.v1alpha1.session.Session.workspace:type_name -> chainguard.platform.sandbox.v1alpha1.session.Workspace
-	160, // 14: chainguard.platform.sandbox.v1alpha1.session.Session.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	160, // 15: chainguard.platform.sandbox.v1alpha1.session.Session.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	0,   // 16: chainguard.platform.sandbox.v1alpha1.session.Session.phase:type_name -> chainguard.platform.sandbox.v1alpha1.session.Phase
-	158, // 17: chainguard.platform.sandbox.v1alpha1.session.Session.attached_until:type_name -> google.protobuf.Timestamp
-	158, // 18: chainguard.platform.sandbox.v1alpha1.session.Session.park_after:type_name -> google.protobuf.Timestamp
-	158, // 19: chainguard.platform.sandbox.v1alpha1.session.Session.expire_time:type_name -> google.protobuf.Timestamp
-	158, // 20: chainguard.platform.sandbox.v1alpha1.session.Session.last_detach_time:type_name -> google.protobuf.Timestamp
-	158, // 21: chainguard.platform.sandbox.v1alpha1.session.Session.guest_started_time:type_name -> google.protobuf.Timestamp
-	51,  // 22: chainguard.platform.sandbox.v1alpha1.session.Session.guest_move:type_name -> chainguard.platform.sandbox.v1alpha1.session.GuestMove
-	52,  // 23: chainguard.platform.sandbox.v1alpha1.session.Session.guest_ref_drain:type_name -> chainguard.platform.sandbox.v1alpha1.session.GuestRefDrain
-	64,  // 24: chainguard.platform.sandbox.v1alpha1.session.Session.workspace_upload_claim:type_name -> chainguard.platform.sandbox.v1alpha1.session.UploadClaim
-	96,  // 25: chainguard.platform.sandbox.v1alpha1.session.Session.claude_vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
-	158, // 26: chainguard.platform.sandbox.v1alpha1.session.Session.held_until:type_name -> google.protobuf.Timestamp
-	4,   // 27: chainguard.platform.sandbox.v1alpha1.session.Session.park_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session.ParkRequest
-	158, // 28: chainguard.platform.sandbox.v1alpha1.session.Session.park_request_time:type_name -> google.protobuf.Timestamp
-	1,   // 29: chainguard.platform.sandbox.v1alpha1.session.Session.idle:type_name -> chainguard.platform.sandbox.v1alpha1.session.IdlePolicy
-	158, // 30: chainguard.platform.sandbox.v1alpha1.session.Session.keep_running_until:type_name -> google.protobuf.Timestamp
-	61,  // 31: chainguard.platform.sandbox.v1alpha1.session.Session.endpoint_consent:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent
-	63,  // 32: chainguard.platform.sandbox.v1alpha1.session.Session.forwarding:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim
-	60,  // 33: chainguard.platform.sandbox.v1alpha1.session.Session.max_resource_class:type_name -> chainguard.platform.sandbox.v1alpha1.session.SessionResourceLimit
-	59,  // 34: chainguard.platform.sandbox.v1alpha1.session.Session.git_identity:type_name -> chainguard.platform.sandbox.v1alpha1.session.GitIdentity
-	58,  // 35: chainguard.platform.sandbox.v1alpha1.session.Session.mirror_head:type_name -> chainguard.platform.sandbox.v1alpha1.session.MirrorHead
-	158, // 36: chainguard.platform.sandbox.v1alpha1.session.Session.pin_time:type_name -> google.protobuf.Timestamp
-	5,   // 37: chainguard.platform.sandbox.v1alpha1.session.Session.github_identity:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session.GitHubIdentity
-	53,  // 38: chainguard.platform.sandbox.v1alpha1.session.Session.last_busy:type_name -> chainguard.platform.sandbox.v1alpha1.session.LastBusy
-	55,  // 39: chainguard.platform.sandbox.v1alpha1.session.Session.shared_items:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem
-	161, // 40: chainguard.platform.sandbox.v1alpha1.session.Session.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
-	162, // 41: chainguard.platform.sandbox.v1alpha1.session.Session.kernel_module_overrides:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModuleOverrides
-	97,  // 42: chainguard.platform.sandbox.v1alpha1.session.SharedItem.key:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
-	158, // 43: chainguard.platform.sandbox.v1alpha1.session.SharedItem.share_time:type_name -> google.protobuf.Timestamp
-	57,  // 44: chainguard.platform.sandbox.v1alpha1.session.Share.adds:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedFiles
-	97,  // 45: chainguard.platform.sandbox.v1alpha1.session.Share.removes:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
-	97,  // 46: chainguard.platform.sandbox.v1alpha1.session.SharedFiles.key:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
-	7,   // 47: chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
-	62,  // 48: chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
-	8,   // 49: chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.Kind
-	158, // 50: chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.since:type_name -> google.protobuf.Timestamp
-	158, // 51: chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.until:type_name -> google.protobuf.Timestamp
-	158, // 52: chainguard.platform.sandbox.v1alpha1.session.UploadClaim.until:type_name -> google.protobuf.Timestamp
-	2,   // 53: chainguard.platform.sandbox.v1alpha1.session.InlineConfig.provenance:type_name -> chainguard.platform.sandbox.v1alpha1.session.Provenance
-	2,   // 54: chainguard.platform.sandbox.v1alpha1.session.Workspace.provenance:type_name -> chainguard.platform.sandbox.v1alpha1.session.Provenance
-	68,  // 55: chainguard.platform.sandbox.v1alpha1.session.Workspace.base_hint:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint
-	69,  // 56: chainguard.platform.sandbox.v1alpha1.session.Workspace.base:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBase
-	98,  // 57: chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint.remotes:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint.Remote
-	54,  // 58: chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest.session:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session
-	62,  // 59: chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest.replay_bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
-	54,  // 60: chainguard.platform.sandbox.v1alpha1.session.ListSessionsResponse.sessions:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session
-	54,  // 61: chainguard.platform.sandbox.v1alpha1.session.UpdateSessionRequest.session:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session
-	159, // 62: chainguard.platform.sandbox.v1alpha1.session.UpdateSessionRequest.update_mask:type_name -> google.protobuf.FieldMask
-	163, // 63: chainguard.platform.sandbox.v1alpha1.session.HeartbeatSessionRequest.hold_for:type_name -> google.protobuf.Duration
-	7,   // 64: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
-	79,  // 65: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.BindingSet
-	62,  // 66: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.upsert_bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
-	9,   // 67: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.via:type_name -> chainguard.platform.sandbox.v1alpha1.session.ConsentChange.Via
-	62,  // 68: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.carried_bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
-	78,  // 69: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.claude_route:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeRoute
-	164, // 70: chainguard.platform.sandbox.v1alpha1.session.ClaudeRoute.anthropic:type_name -> google.protobuf.Empty
-	96,  // 71: chainguard.platform.sandbox.v1alpha1.session.ClaudeRoute.vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
-	62,  // 72: chainguard.platform.sandbox.v1alpha1.session.BindingSet.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
-	82,  // 73: chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse.changes:type_name -> chainguard.platform.sandbox.v1alpha1.session.ConsentChange
-	158, // 74: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.time:type_name -> google.protobuf.Timestamp
-	7,   // 75: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.old_source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
-	7,   // 76: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.new_source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
-	9,   // 77: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.via:type_name -> chainguard.platform.sandbox.v1alpha1.session.ConsentChange.Via
-	96,  // 78: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.old_claude_vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
-	96,  // 79: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.new_claude_vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
-	99,  // 80: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.open:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Open
-	102, // 81: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.resize:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resize
-	103, // 82: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.workspace_chunk:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk
-	95,  // 83: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.forward_response:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse
-	164, // 84: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.stdin_eof:type_name -> google.protobuf.Empty
-	106, // 85: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.grant:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Grant
-	100, // 86: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.resume:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
-	107, // 87: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.google_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential
-	105, // 88: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.model_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential
-	101, // 89: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.pty_control:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl
-	104, // 90: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.share:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ShareChunk
-	108, // 91: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.aws_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AWSCredential
-	109, // 92: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.azure_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential
-	110, // 93: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.mcp_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential
-	120, // 94: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.exit:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Exit
-	121, // 95: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.detached:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Detached
-	116, // 96: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.opened:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened
-	119, // 97: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.workspace_ready:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.WorkspaceReady
-	125, // 98: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.preface:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Preface
-	94,  // 99: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.forward_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest
-	124, // 100: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.forwarding_ended:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded
-	131, // 101: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.grant_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult
-	122, // 102: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.draining:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Draining
-	123, // 103: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.handoff_ready:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.HandoffReady
-	138, // 104: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.google_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult
-	118, // 105: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.google_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest
-	139, // 106: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.model_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult
-	117, // 107: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.model_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest
-	126, // 108: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_snapshot:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtySnapshot
-	128, // 109: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_list:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyList
-	129, // 110: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_event:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent
-	130, // 111: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_control_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult
-	140, // 112: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.share_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult
-	133, // 113: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.aws_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult
-	132, // 114: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.aws_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialRequest
-	135, // 115: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.azure_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult
-	134, // 116: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.azure_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialRequest
-	137, // 117: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.mcp_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult
-	136, // 118: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.mcp_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialRequest
-	28,  // 119: chainguard.platform.sandbox.v1alpha1.session.RunCIRequest.target:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIRequest.Target
-	163, // 120: chainguard.platform.sandbox.v1alpha1.session.ExecRequest.deadline:type_name -> google.protobuf.Duration
-	142, // 121: chainguard.platform.sandbox.v1alpha1.session.ExecResponse.exited:type_name -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse.Exited
-	143, // 122: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.started:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started
-	145, // 123: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.step_started:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepStarted
-	146, // 124: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.step_finished:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepFinished
-	147, // 125: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.finished:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Finished
-	160, // 126: chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	160, // 127: chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	148, // 128: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.progress:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress
-	149, // 129: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.result:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result
-	150, // 130: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.blocked:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Blocked
-	151, // 131: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.begin:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin
-	152, // 132: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.body:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Body
-	153, // 133: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.end:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.End
-	154, // 134: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.cancel:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Cancel
-	155, // 135: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.begin:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Begin
-	156, // 136: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.body:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Body
-	157, // 137: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.end:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End
-	6,   // 138: chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Kind
-	100, // 139: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Open.resume:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
-	10,  // 140: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl.op:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl.Op
-	100, // 141: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl.resume:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
-	11,  // 142: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.format:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.Format
-	12,  // 143: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.encoding:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.Encoding
-	111, // 144: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.anthropic:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic
-	107, // 145: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential
-	112, // 146: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.access:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Access
-	113, // 147: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.refresh:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Refresh
-	158, // 148: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AWSCredential.expiry:type_name -> google.protobuf.Timestamp
-	114, // 149: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.tokens:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.Token
-	115, // 150: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.servers:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server
-	158, // 151: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic.expiry:type_name -> google.protobuf.Timestamp
-	13,  // 152: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic.Source
-	158, // 153: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Access.expiry:type_name -> google.protobuf.Timestamp
-	158, // 154: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.Token.expiry:type_name -> google.protobuf.Timestamp
-	14,  // 155: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server.transport:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Transport
-	158, // 156: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server.expiry:type_name -> google.protobuf.Timestamp
-	69,  // 157: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.workspace_base:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBase
-	12,  // 158: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.workspace_encodings:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.Encoding
-	118, // 159: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.google_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest
-	117, // 160: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.model_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest
-	136, // 161: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.mcp_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialRequest
-	15,  // 162: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.provider:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.Provider
-	16,  // 163: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.vertex_mode:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest.Mode
-	96,  // 164: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
-	16,  // 165: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest.mode:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest.Mode
-	163, // 166: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.WorkspaceReady.elapsed:type_name -> google.protobuf.Duration
-	17,  // 167: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded.reason:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded.Reason
-	18,  // 168: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo.state:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo.State
-	127, // 169: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyList.entries:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo
-	19,  // 170: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent.Kind
-	127, // 171: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent.pty:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo
-	20,  // 172: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult.Status
-	21,  // 173: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult.Status
-	158, // 174: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult.expires_at:type_name -> google.protobuf.Timestamp
-	22,  // 175: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult.Status
-	23,  // 176: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult.Status
-	24,  // 177: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult.Status
-	25,  // 178: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult.Status
-	26,  // 179: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult.Status
-	141, // 180: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.items:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item
-	97,  // 181: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item.key:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
-	27,  // 182: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Status
-	160, // 183: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	144, // 184: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started.skipped_checks:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Skipped
-	163, // 185: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepFinished.elapsed:type_name -> google.protobuf.Duration
-	163, // 186: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Finished.elapsed:type_name -> google.protobuf.Duration
-	29,  // 187: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress.Kind
-	160, // 188: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	160, // 189: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	93,  // 190: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin.headers:type_name -> chainguard.platform.sandbox.v1alpha1.session.HttpHeader
-	30,  // 191: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin.route:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Route
-	93,  // 192: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Begin.headers:type_name -> chainguard.platform.sandbox.v1alpha1.session.HttpHeader
-	31,  // 193: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End.Outcome
-	70,  // 194: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest
-	71,  // 195: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetSessionRequest
-	72,  // 196: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListSessions:input_type -> chainguard.platform.sandbox.v1alpha1.session.ListSessionsRequest
-	74,  // 197: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.UpdateSessionRequest
-	75,  // 198: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteSessionRequest
-	76,  // 199: chainguard.platform.sandbox.v1alpha1.session.Sessions.HeartbeatSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.HeartbeatSessionRequest
-	77,  // 200: chainguard.platform.sandbox.v1alpha1.session.Sessions.SetEndpointConsent:input_type -> chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest
-	80,  // 201: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListConsentChanges:input_type -> chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesRequest
-	83,  // 202: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest
-	85,  // 203: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:input_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIRequest
-	86,  // 204: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:input_type -> chainguard.platform.sandbox.v1alpha1.session.ExecRequest
-	89,  // 205: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentRequest
-	91,  // 206: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentRequest
-	33,  // 207: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetInstancePolicyRequest
-	34,  // 208: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest
-	36,  // 209: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGitHubUserAuthRequest
-	37,  // 210: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGitHubUserAuthRequest
-	38,  // 211: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGitHubUserAuthRequest
-	40,  // 212: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteCodexUserAuthRequest
-	41,  // 213: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetCodexUserAuthRequest
-	42,  // 214: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteCodexUserAuthRequest
-	44,  // 215: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteClaudeUserAuthRequest
-	45,  // 216: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetClaudeUserAuthRequest
-	46,  // 217: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteClaudeUserAuthRequest
-	48,  // 218: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGoogleUserAuthRequest
-	49,  // 219: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGoogleUserAuthRequest
-	50,  // 220: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGoogleUserAuthRequest
-	165, // 221: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest
-	166, // 222: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest
-	167, // 223: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:input_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest
-	168, // 224: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest
-	169, // 225: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest
-	170, // 226: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest
-	54,  // 227: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	54,  // 228: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	73,  // 229: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListSessions:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListSessionsResponse
-	54,  // 230: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	164, // 231: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteSession:output_type -> google.protobuf.Empty
-	54,  // 232: chainguard.platform.sandbox.v1alpha1.session.Sessions.HeartbeatSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	54,  // 233: chainguard.platform.sandbox.v1alpha1.session.Sessions.SetEndpointConsent:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	81,  // 234: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListConsentChanges:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse
-	84,  // 235: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse
-	88,  // 236: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:output_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse
-	87,  // 237: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:output_type -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse
-	90,  // 238: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse
-	92,  // 239: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse
-	32,  // 240: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
-	32,  // 241: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
-	35,  // 242: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
-	35,  // 243: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
-	164, // 244: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:output_type -> google.protobuf.Empty
-	39,  // 245: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
-	39,  // 246: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
-	164, // 247: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:output_type -> google.protobuf.Empty
-	43,  // 248: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
-	43,  // 249: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
-	164, // 250: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:output_type -> google.protobuf.Empty
-	47,  // 251: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
-	47,  // 252: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
-	164, // 253: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:output_type -> google.protobuf.Empty
-	171, // 254: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	171, // 255: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	172, // 256: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:output_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse
-	171, // 257: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	171, // 258: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	171, // 259: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	227, // [227:260] is the sub-list for method output_type
-	194, // [194:227] is the sub-list for method input_type
-	194, // [194:194] is the sub-list for extension type_name
-	194, // [194:194] is the sub-list for extension extendee
-	0,   // [0:194] is the sub-list for field type_name
+	160, // 3: chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest.update_mask:type_name -> google.protobuf.FieldMask
+	97,  // 4: chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth.app:type_name -> chainguard.platform.sandbox.v1alpha1.session.GitHubAppRef
+	97,  // 5: chainguard.platform.sandbox.v1alpha1.session.CompleteGitHubUserAuthRequest.app:type_name -> chainguard.platform.sandbox.v1alpha1.session.GitHubAppRef
+	97,  // 6: chainguard.platform.sandbox.v1alpha1.session.GetGitHubUserAuthRequest.app:type_name -> chainguard.platform.sandbox.v1alpha1.session.GitHubAppRef
+	97,  // 7: chainguard.platform.sandbox.v1alpha1.session.DeleteGitHubUserAuthRequest.app:type_name -> chainguard.platform.sandbox.v1alpha1.session.GitHubAppRef
+	159, // 8: chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth.refresh_expire_time:type_name -> google.protobuf.Timestamp
+	159, // 9: chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth.refresh_expire_time:type_name -> google.protobuf.Timestamp
+	159, // 10: chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth.enroll_time:type_name -> google.protobuf.Timestamp
+	159, // 11: chainguard.platform.sandbox.v1alpha1.session.GuestMove.renew_time:type_name -> google.protobuf.Timestamp
+	159, // 12: chainguard.platform.sandbox.v1alpha1.session.LastBusy.time:type_name -> google.protobuf.Timestamp
+	159, // 13: chainguard.platform.sandbox.v1alpha1.session.Session.create_time:type_name -> google.protobuf.Timestamp
+	159, // 14: chainguard.platform.sandbox.v1alpha1.session.Session.update_time:type_name -> google.protobuf.Timestamp
+	65,  // 15: chainguard.platform.sandbox.v1alpha1.session.Session.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.Source
+	66,  // 16: chainguard.platform.sandbox.v1alpha1.session.Session.inline_config:type_name -> chainguard.platform.sandbox.v1alpha1.session.InlineConfig
+	67,  // 17: chainguard.platform.sandbox.v1alpha1.session.Session.workspace:type_name -> chainguard.platform.sandbox.v1alpha1.session.Workspace
+	161, // 18: chainguard.platform.sandbox.v1alpha1.session.Session.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	161, // 19: chainguard.platform.sandbox.v1alpha1.session.Session.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	0,   // 20: chainguard.platform.sandbox.v1alpha1.session.Session.phase:type_name -> chainguard.platform.sandbox.v1alpha1.session.Phase
+	159, // 21: chainguard.platform.sandbox.v1alpha1.session.Session.attached_until:type_name -> google.protobuf.Timestamp
+	159, // 22: chainguard.platform.sandbox.v1alpha1.session.Session.park_after:type_name -> google.protobuf.Timestamp
+	159, // 23: chainguard.platform.sandbox.v1alpha1.session.Session.expire_time:type_name -> google.protobuf.Timestamp
+	159, // 24: chainguard.platform.sandbox.v1alpha1.session.Session.last_detach_time:type_name -> google.protobuf.Timestamp
+	159, // 25: chainguard.platform.sandbox.v1alpha1.session.Session.guest_started_time:type_name -> google.protobuf.Timestamp
+	51,  // 26: chainguard.platform.sandbox.v1alpha1.session.Session.guest_move:type_name -> chainguard.platform.sandbox.v1alpha1.session.GuestMove
+	52,  // 27: chainguard.platform.sandbox.v1alpha1.session.Session.guest_ref_drain:type_name -> chainguard.platform.sandbox.v1alpha1.session.GuestRefDrain
+	64,  // 28: chainguard.platform.sandbox.v1alpha1.session.Session.workspace_upload_claim:type_name -> chainguard.platform.sandbox.v1alpha1.session.UploadClaim
+	96,  // 29: chainguard.platform.sandbox.v1alpha1.session.Session.claude_vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
+	159, // 30: chainguard.platform.sandbox.v1alpha1.session.Session.held_until:type_name -> google.protobuf.Timestamp
+	4,   // 31: chainguard.platform.sandbox.v1alpha1.session.Session.park_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session.ParkRequest
+	159, // 32: chainguard.platform.sandbox.v1alpha1.session.Session.park_request_time:type_name -> google.protobuf.Timestamp
+	1,   // 33: chainguard.platform.sandbox.v1alpha1.session.Session.idle:type_name -> chainguard.platform.sandbox.v1alpha1.session.IdlePolicy
+	159, // 34: chainguard.platform.sandbox.v1alpha1.session.Session.keep_running_until:type_name -> google.protobuf.Timestamp
+	61,  // 35: chainguard.platform.sandbox.v1alpha1.session.Session.endpoint_consent:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent
+	63,  // 36: chainguard.platform.sandbox.v1alpha1.session.Session.forwarding:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim
+	60,  // 37: chainguard.platform.sandbox.v1alpha1.session.Session.max_resource_class:type_name -> chainguard.platform.sandbox.v1alpha1.session.SessionResourceLimit
+	59,  // 38: chainguard.platform.sandbox.v1alpha1.session.Session.git_identity:type_name -> chainguard.platform.sandbox.v1alpha1.session.GitIdentity
+	58,  // 39: chainguard.platform.sandbox.v1alpha1.session.Session.mirror_head:type_name -> chainguard.platform.sandbox.v1alpha1.session.MirrorHead
+	159, // 40: chainguard.platform.sandbox.v1alpha1.session.Session.pin_time:type_name -> google.protobuf.Timestamp
+	5,   // 41: chainguard.platform.sandbox.v1alpha1.session.Session.github_identity:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session.GitHubIdentity
+	53,  // 42: chainguard.platform.sandbox.v1alpha1.session.Session.last_busy:type_name -> chainguard.platform.sandbox.v1alpha1.session.LastBusy
+	55,  // 43: chainguard.platform.sandbox.v1alpha1.session.Session.shared_items:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem
+	162, // 44: chainguard.platform.sandbox.v1alpha1.session.Session.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	163, // 45: chainguard.platform.sandbox.v1alpha1.session.Session.kernel_module_overrides:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModuleOverrides
+	98,  // 46: chainguard.platform.sandbox.v1alpha1.session.SharedItem.key:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
+	159, // 47: chainguard.platform.sandbox.v1alpha1.session.SharedItem.share_time:type_name -> google.protobuf.Timestamp
+	57,  // 48: chainguard.platform.sandbox.v1alpha1.session.Share.adds:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedFiles
+	98,  // 49: chainguard.platform.sandbox.v1alpha1.session.Share.removes:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
+	98,  // 50: chainguard.platform.sandbox.v1alpha1.session.SharedFiles.key:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
+	7,   // 51: chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
+	62,  // 52: chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
+	8,   // 53: chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.Kind
+	159, // 54: chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.since:type_name -> google.protobuf.Timestamp
+	159, // 55: chainguard.platform.sandbox.v1alpha1.session.ForwardingClaim.until:type_name -> google.protobuf.Timestamp
+	159, // 56: chainguard.platform.sandbox.v1alpha1.session.UploadClaim.until:type_name -> google.protobuf.Timestamp
+	2,   // 57: chainguard.platform.sandbox.v1alpha1.session.InlineConfig.provenance:type_name -> chainguard.platform.sandbox.v1alpha1.session.Provenance
+	2,   // 58: chainguard.platform.sandbox.v1alpha1.session.Workspace.provenance:type_name -> chainguard.platform.sandbox.v1alpha1.session.Provenance
+	68,  // 59: chainguard.platform.sandbox.v1alpha1.session.Workspace.base_hint:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint
+	69,  // 60: chainguard.platform.sandbox.v1alpha1.session.Workspace.base:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBase
+	99,  // 61: chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint.remotes:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBaseHint.Remote
+	54,  // 62: chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest.session:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session
+	62,  // 63: chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest.replay_bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
+	54,  // 64: chainguard.platform.sandbox.v1alpha1.session.ListSessionsResponse.sessions:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session
+	54,  // 65: chainguard.platform.sandbox.v1alpha1.session.UpdateSessionRequest.session:type_name -> chainguard.platform.sandbox.v1alpha1.session.Session
+	160, // 66: chainguard.platform.sandbox.v1alpha1.session.UpdateSessionRequest.update_mask:type_name -> google.protobuf.FieldMask
+	164, // 67: chainguard.platform.sandbox.v1alpha1.session.HeartbeatSessionRequest.hold_for:type_name -> google.protobuf.Duration
+	7,   // 68: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
+	79,  // 69: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.BindingSet
+	62,  // 70: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.upsert_bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
+	9,   // 71: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.via:type_name -> chainguard.platform.sandbox.v1alpha1.session.ConsentChange.Via
+	62,  // 72: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.carried_bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
+	78,  // 73: chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest.claude_route:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeRoute
+	165, // 74: chainguard.platform.sandbox.v1alpha1.session.ClaudeRoute.anthropic:type_name -> google.protobuf.Empty
+	96,  // 75: chainguard.platform.sandbox.v1alpha1.session.ClaudeRoute.vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
+	62,  // 76: chainguard.platform.sandbox.v1alpha1.session.BindingSet.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.session.Binding
+	82,  // 77: chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse.changes:type_name -> chainguard.platform.sandbox.v1alpha1.session.ConsentChange
+	159, // 78: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.time:type_name -> google.protobuf.Timestamp
+	7,   // 79: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.old_source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
+	7,   // 80: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.new_source:type_name -> chainguard.platform.sandbox.v1alpha1.session.EndpointConsent.Source
+	9,   // 81: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.via:type_name -> chainguard.platform.sandbox.v1alpha1.session.ConsentChange.Via
+	96,  // 82: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.old_claude_vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
+	96,  // 83: chainguard.platform.sandbox.v1alpha1.session.ConsentChange.new_claude_vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
+	100, // 84: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.open:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Open
+	103, // 85: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.resize:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resize
+	104, // 86: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.workspace_chunk:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk
+	95,  // 87: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.forward_response:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse
+	165, // 88: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.stdin_eof:type_name -> google.protobuf.Empty
+	107, // 89: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.grant:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Grant
+	101, // 90: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.resume:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
+	108, // 91: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.google_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential
+	106, // 92: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.model_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential
+	102, // 93: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.pty_control:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl
+	105, // 94: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.share:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ShareChunk
+	109, // 95: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.aws_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AWSCredential
+	110, // 96: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.azure_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential
+	111, // 97: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.mcp_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential
+	121, // 98: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.exit:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Exit
+	122, // 99: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.detached:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Detached
+	117, // 100: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.opened:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened
+	120, // 101: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.workspace_ready:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.WorkspaceReady
+	126, // 102: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.preface:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Preface
+	94,  // 103: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.forward_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest
+	125, // 104: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.forwarding_ended:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded
+	132, // 105: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.grant_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult
+	123, // 106: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.draining:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Draining
+	124, // 107: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.handoff_ready:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.HandoffReady
+	139, // 108: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.google_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult
+	119, // 109: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.google_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest
+	140, // 110: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.model_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult
+	118, // 111: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.model_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest
+	127, // 112: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_snapshot:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtySnapshot
+	129, // 113: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_list:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyList
+	130, // 114: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_event:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent
+	131, // 115: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.pty_control_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult
+	141, // 116: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.share_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult
+	134, // 117: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.aws_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult
+	133, // 118: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.aws_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialRequest
+	136, // 119: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.azure_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult
+	135, // 120: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.azure_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialRequest
+	138, // 121: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.mcp_credential_result:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult
+	137, // 122: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.mcp_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialRequest
+	28,  // 123: chainguard.platform.sandbox.v1alpha1.session.RunCIRequest.target:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIRequest.Target
+	164, // 124: chainguard.platform.sandbox.v1alpha1.session.ExecRequest.deadline:type_name -> google.protobuf.Duration
+	143, // 125: chainguard.platform.sandbox.v1alpha1.session.ExecResponse.exited:type_name -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse.Exited
+	144, // 126: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.started:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started
+	146, // 127: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.step_started:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepStarted
+	147, // 128: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.step_finished:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepFinished
+	148, // 129: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.finished:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Finished
+	161, // 130: chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	161, // 131: chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	149, // 132: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.progress:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress
+	150, // 133: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.result:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result
+	151, // 134: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.blocked:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Blocked
+	152, // 135: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.begin:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin
+	153, // 136: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.body:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Body
+	154, // 137: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.end:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.End
+	155, // 138: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.cancel:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Cancel
+	156, // 139: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.begin:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Begin
+	157, // 140: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.body:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Body
+	158, // 141: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.end:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End
+	6,   // 142: chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Kind
+	101, // 143: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Open.resume:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
+	10,  // 144: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl.op:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl.Op
+	101, // 145: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.PtyControl.resume:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.Resume
+	11,  // 146: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.format:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.Format
+	12,  // 147: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.encoding:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.Encoding
+	112, // 148: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.anthropic:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic
+	108, // 149: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential
+	113, // 150: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.access:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Access
+	114, // 151: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.refresh:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Refresh
+	159, // 152: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AWSCredential.expiry:type_name -> google.protobuf.Timestamp
+	115, // 153: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.tokens:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.Token
+	116, // 154: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.servers:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server
+	159, // 155: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic.expiry:type_name -> google.protobuf.Timestamp
+	13,  // 156: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic.source:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.ModelCredential.Anthropic.Source
+	159, // 157: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.GoogleCredential.Access.expiry:type_name -> google.protobuf.Timestamp
+	159, // 158: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.AzureCredential.Token.expiry:type_name -> google.protobuf.Timestamp
+	14,  // 159: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server.transport:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Transport
+	159, // 160: chainguard.platform.sandbox.v1alpha1.session.AttachRequest.MCPCredential.Server.expiry:type_name -> google.protobuf.Timestamp
+	69,  // 161: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.workspace_base:type_name -> chainguard.platform.sandbox.v1alpha1.session.WorkspaceBase
+	12,  // 162: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.workspace_encodings:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest.WorkspaceChunk.Encoding
+	119, // 163: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.google_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest
+	118, // 164: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.model_credential:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest
+	137, // 165: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.Opened.mcp_credential_request:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialRequest
+	15,  // 166: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.provider:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.Provider
+	16,  // 167: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.vertex_mode:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest.Mode
+	96,  // 168: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialRequest.vertex:type_name -> chainguard.platform.sandbox.v1alpha1.session.ClaudeVertex
+	16,  // 169: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest.mode:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialRequest.Mode
+	164, // 170: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.WorkspaceReady.elapsed:type_name -> google.protobuf.Duration
+	17,  // 171: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded.reason:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ForwardingEnded.Reason
+	18,  // 172: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo.state:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo.State
+	128, // 173: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyList.entries:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo
+	19,  // 174: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent.Kind
+	128, // 175: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyEvent.pty:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyInfo
+	20,  // 176: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.PtyControlResult.Status
+	21,  // 177: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult.Status
+	159, // 178: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GrantResult.expires_at:type_name -> google.protobuf.Timestamp
+	22,  // 179: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AWSCredentialResult.Status
+	23,  // 180: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.AzureCredentialResult.Status
+	24,  // 181: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.MCPCredentialResult.Status
+	25,  // 182: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.GoogleCredentialResult.Status
+	26,  // 183: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ModelCredentialResult.Status
+	142, // 184: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.items:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item
+	98,  // 185: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item.key:type_name -> chainguard.platform.sandbox.v1alpha1.session.SharedItem.Key
+	27,  // 186: chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Item.status:type_name -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse.ShareResult.Status
+	161, // 187: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	145, // 188: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Started.skipped_checks:type_name -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Skipped
+	164, // 189: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.StepFinished.elapsed:type_name -> google.protobuf.Duration
+	164, // 190: chainguard.platform.sandbox.v1alpha1.session.RunCIResponse.Finished.elapsed:type_name -> google.protobuf.Duration
+	29,  // 191: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress.kind:type_name -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Progress.Kind
+	161, // 192: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	161, // 193: chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse.Result.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	93,  // 194: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin.headers:type_name -> chainguard.platform.sandbox.v1alpha1.session.HttpHeader
+	30,  // 195: chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Begin.route:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardRequest.Route
+	93,  // 196: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.Begin.headers:type_name -> chainguard.platform.sandbox.v1alpha1.session.HttpHeader
+	31,  // 197: chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.session.ForwardResponse.End.Outcome
+	70,  // 198: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest
+	71,  // 199: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetSessionRequest
+	72,  // 200: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListSessions:input_type -> chainguard.platform.sandbox.v1alpha1.session.ListSessionsRequest
+	74,  // 201: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.UpdateSessionRequest
+	75,  // 202: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteSessionRequest
+	76,  // 203: chainguard.platform.sandbox.v1alpha1.session.Sessions.HeartbeatSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.HeartbeatSessionRequest
+	77,  // 204: chainguard.platform.sandbox.v1alpha1.session.Sessions.SetEndpointConsent:input_type -> chainguard.platform.sandbox.v1alpha1.session.SetEndpointConsentRequest
+	80,  // 205: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListConsentChanges:input_type -> chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesRequest
+	83,  // 206: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest
+	85,  // 207: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:input_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIRequest
+	86,  // 208: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:input_type -> chainguard.platform.sandbox.v1alpha1.session.ExecRequest
+	89,  // 209: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentRequest
+	91,  // 210: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentRequest
+	33,  // 211: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetInstancePolicyRequest
+	34,  // 212: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest
+	36,  // 213: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGitHubUserAuthRequest
+	37,  // 214: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGitHubUserAuthRequest
+	38,  // 215: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGitHubUserAuthRequest
+	40,  // 216: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteCodexUserAuthRequest
+	41,  // 217: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetCodexUserAuthRequest
+	42,  // 218: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteCodexUserAuthRequest
+	44,  // 219: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteClaudeUserAuthRequest
+	45,  // 220: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetClaudeUserAuthRequest
+	46,  // 221: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteClaudeUserAuthRequest
+	48,  // 222: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGoogleUserAuthRequest
+	49,  // 223: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGoogleUserAuthRequest
+	50,  // 224: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGoogleUserAuthRequest
+	166, // 225: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest
+	167, // 226: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest
+	168, // 227: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:input_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest
+	169, // 228: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest
+	170, // 229: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest
+	171, // 230: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest
+	54,  // 231: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	54,  // 232: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	73,  // 233: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListSessions:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListSessionsResponse
+	54,  // 234: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	165, // 235: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteSession:output_type -> google.protobuf.Empty
+	54,  // 236: chainguard.platform.sandbox.v1alpha1.session.Sessions.HeartbeatSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	54,  // 237: chainguard.platform.sandbox.v1alpha1.session.Sessions.SetEndpointConsent:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	81,  // 238: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListConsentChanges:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse
+	84,  // 239: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse
+	88,  // 240: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:output_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse
+	87,  // 241: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:output_type -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse
+	90,  // 242: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse
+	92,  // 243: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse
+	32,  // 244: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
+	32,  // 245: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
+	35,  // 246: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
+	35,  // 247: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
+	165, // 248: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:output_type -> google.protobuf.Empty
+	39,  // 249: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
+	39,  // 250: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
+	165, // 251: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:output_type -> google.protobuf.Empty
+	43,  // 252: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
+	43,  // 253: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
+	165, // 254: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:output_type -> google.protobuf.Empty
+	47,  // 255: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
+	47,  // 256: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
+	165, // 257: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:output_type -> google.protobuf.Empty
+	172, // 258: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	172, // 259: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	173, // 260: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:output_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse
+	172, // 261: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	172, // 262: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	172, // 263: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	231, // [231:264] is the sub-list for method output_type
+	198, // [198:231] is the sub-list for method input_type
+	198, // [198:198] is the sub-list for extension type_name
+	198, // [198:198] is the sub-list for extension extendee
+	0,   // [0:198] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_sandbox_v1alpha1_session_session_proto_init() }
@@ -14758,11 +14881,11 @@ func file_chainguard_platform_sandbox_v1alpha1_session_session_proto_init() {
 		(*ForwardResponse_Body_)(nil),
 		(*ForwardResponse_End_)(nil),
 	}
-	file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[73].OneofWrappers = []any{
+	file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[74].OneofWrappers = []any{
 		(*AttachRequest_ModelCredential_Anthropic_)(nil),
 		(*AttachRequest_ModelCredential_Vertex)(nil),
 	}
-	file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[75].OneofWrappers = []any{
+	file_chainguard_platform_sandbox_v1alpha1_session_session_proto_msgTypes[76].OneofWrappers = []any{
 		(*AttachRequest_GoogleCredential_Access_)(nil),
 		(*AttachRequest_GoogleCredential_Refresh_)(nil),
 	}
@@ -14772,7 +14895,7 @@ func file_chainguard_platform_sandbox_v1alpha1_session_session_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc), len(file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc)),
 			NumEnums:      32,
-			NumMessages:   126,
+			NumMessages:   127,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

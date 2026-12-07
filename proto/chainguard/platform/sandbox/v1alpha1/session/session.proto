@@ -441,10 +441,12 @@ service Sessions {
   // Completes the caller's enrollment of their GitHub account: chainctl ran
   // the GitHub App's OAuth flow with PKCE on the laptop and hands over the
   // code, which the plane exchanges and keeps, sealed, as the caller's
-  // GitHub App user token. Sessions the caller creates from then on act on
-  // GitHub as the caller with it (Session.github_identity OWNER), in every
-  // instance whose `InstancePolicy.user_github` does not ban it. An earlier
-  // enrollment of the caller is replaced.
+  // GitHub App user token. Through the default App (`app` unset), sessions
+  // the caller creates from then on act on GitHub as the caller with it
+  // (Session.github_identity OWNER), in every instance whose
+  // `InstancePolicy.user_github` does not ban it; an enrollment through
+  // another App never reaches a session. An earlier enrollment of the
+  // caller through the same App is replaced.
   //
   // The enrollment is the caller's subject's, in every instance; `parent`
   // is the instance the call is admitted against, and its policy is not
@@ -851,6 +853,10 @@ message GitHubUserAuth {
   // see, rather than unknown (a plane older than the field, or a read that
   // failed).
   bool installations_known = 9;
+
+  // The GitHub App this enrollment is through. Unset from a plane older
+  // than the field, whose only App is its default.
+  GitHubAppRef app = 10;
 }
 
 // The request message for Sessions.CompleteGitHubUserAuth.
@@ -867,6 +873,13 @@ message CompleteGitHubUserAuthRequest {
 
   // Required. The PKCE code verifier the flow was started with.
   string code_verifier = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The GitHub App whose enrollment this is; unset is the plane's
+  // default App. Only the default App's enrollment makes sessions act on
+  // GitHub as the caller: another App's is kept for reads such as
+  // GitHubUsers.ListInstallations, and never reaches a session. A plane
+  // that holds no such App returns NOT_FOUND.
+  GitHubAppRef app = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request message for Sessions.GetGitHubUserAuth.
@@ -879,6 +892,13 @@ message GetGitHubUserAuthRequest {
   // install_url), which reads GitHub as the enrolled account. Left out when
   // there is no usable enrollment, or GitHub cannot be read.
   bool installations = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. The GitHub App whose enrollment this is; unset is the plane's
+  // default App. Only the default App's enrollment makes sessions act on
+  // GitHub as the caller: another App's is kept for reads such as
+  // GitHubUsers.ListInstallations, and never reaches a session. A plane
+  // that holds no such App returns NOT_FOUND.
+  GitHubAppRef app = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request message for Sessions.DeleteGitHubUserAuth.
@@ -886,6 +906,16 @@ message DeleteGitHubUserAuthRequest {
   // Required. The instance the call is admitted against, of the form
   // `instances/{instance}`.
   string parent = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. The GitHub App whose enrollment this is; unset is the plane's
+  // default App. Only the default App's enrollment makes sessions act on
+  // GitHub as the caller: another App's is kept for reads such as
+  // GitHubUsers.ListInstallations, and never reaches a session. A plane
+  // that holds no such App returns NOT_FOUND. A plane that predates this
+  // field ignores it and deletes the default App's enrollment, and the empty
+  // response cannot show that: confirm the App through GitHubUsers.ListApps,
+  // which such a plane answers UNIMPLEMENTED, before naming it here.
+  GitHubAppRef app = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CodexUserAuth reports enrollment metadata without exposing tokens.
@@ -4365,4 +4395,16 @@ message ClaudeVertex {
   string project = 1 [(google.api.field_behavior) = REQUIRED];
   // Required. Vertex AI region, such as "us-east5" or "global".
   string region = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GitHubAppRef names a GitHub App by where it is registered: the host
+// (github.com, or a GitHub Enterprise Server's) and its App ID, which is
+// unique only within that host. A request that names no App means the
+// plane's default App, Chainguard Develop on Chainguard's plane.
+message GitHubAppRef {
+  // The host the App is registered on, e.g. `github.com`.
+  string host = 1;
+
+  // The App's ID on that host.
+  int64 id = 2;
 }
