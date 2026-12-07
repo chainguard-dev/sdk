@@ -416,6 +416,13 @@ message PolicyFilter {
   // Note: Changing supported_resource_type between pages invalidates the page
   // token.
   string supported_resource_type = 7;
+
+  // Only return policies of this type: POLICY_TYPE_SYSTEM for the policies
+  // Chainguard manages, POLICY_TYPE_CUSTOM for the ones your organization
+  // wrote. POLICY_TYPE_UNSPECIFIED returns policies of every type. A value
+  // that is not a known PolicyType is rejected with INVALID_ARGUMENT.
+  // Note: Changing policy_type between pages invalidates the page token.
+  PolicyType policy_type = 8;
 }
 
 message CreatePolicyRequest {
