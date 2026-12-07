@@ -767,6 +767,16 @@ message OverrideFilter {
   // Can be combined with page_token to skip from cursor position.
   // Must be non-negative.
   int32 skip = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Only return overrides whose policy's supported_resource_type equals this
+  // value. The value takes the versioned form Policy.supported_resource_type
+  // takes (e.g. "libraries.chainguard.dev/PythonPackage@v1") and matches
+  // exactly. A value without an "@<version>" suffix is rejected with
+  // INVALID_ARGUMENT. A well-formed type that no override's policy carries
+  // returns an empty list.
+  // Empty returns overrides of every type.
+  // Note: Changing resource_type between pages invalidates the page token.
+  string resource_type = 6;
 }
 
 message CreateOverrideRequest {

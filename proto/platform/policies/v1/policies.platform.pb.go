@@ -2086,7 +2086,16 @@ type OverrideFilter struct {
 	// Used for random-access pagination (jumping to arbitrary pages).
 	// Can be combined with page_token to skip from cursor position.
 	// Must be non-negative.
-	Skip          int32 `protobuf:"varint,5,opt,name=skip,proto3" json:"skip,omitempty"`
+	Skip int32 `protobuf:"varint,5,opt,name=skip,proto3" json:"skip,omitempty"`
+	// Only return overrides whose policy's supported_resource_type equals this
+	// value. The value takes the versioned form Policy.supported_resource_type
+	// takes (e.g. "libraries.chainguard.dev/PythonPackage@v1") and matches
+	// exactly. A value without an "@<version>" suffix is rejected with
+	// INVALID_ARGUMENT. A well-formed type that no override's policy carries
+	// returns an empty list.
+	// Empty returns overrides of every type.
+	// Note: Changing resource_type between pages invalidates the page token.
+	ResourceType  string `protobuf:"bytes,6,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2154,6 +2163,13 @@ func (x *OverrideFilter) GetSkip() int32 {
 		return x.Skip
 	}
 	return 0
+}
+
+func (x *OverrideFilter) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
 }
 
 type CreateOverrideRequest struct {
@@ -2612,14 +2628,15 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\xc3\x01\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\xe8\x01\n" +
 	"\x0eOverrideFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1f\n" +
 	"\border_by\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\aorderBy\x12\x18\n" +
-	"\x04skip\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\"\x83\x01\n" +
+	"\x04skip\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\x12#\n" +
+	"\rresource_type\x18\x06 \x01(\tR\fresourceType\"\x83\x01\n" +
 	"\x15CreateOverrideRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12E\n" +
 	"\boverride\x18\x02 \x01(\v2).chainguard.platform.policies.v1.OverrideR\boverride\"/\n" +
