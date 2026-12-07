@@ -56,6 +56,9 @@ func Test_Overlays_Annotations(t *testing.T) {
 		{"DeleteOverlay", capabilities.Capability_CAP_REGISTRY_OVERLAYS_EDIT},
 		{"GetOverlay", capabilities.Capability_CAP_REGISTRY_OVERLAYS_LIST},
 		{"ListOverlays", capabilities.Capability_CAP_REGISTRY_OVERLAYS_LIST},
+		{"ListOverlayRevisions", capabilities.Capability_CAP_REGISTRY_OVERLAYS_LIST},
+		{"GetOverlayRevision", capabilities.Capability_CAP_REGISTRY_OVERLAYS_LIST},
+		{"RollbackOverlay", capabilities.Capability_CAP_REGISTRY_OVERLAYS_EDIT},
 	})
 }
 

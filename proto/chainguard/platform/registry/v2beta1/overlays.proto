@@ -14,6 +14,7 @@ import "google/api/field_behavior.proto";
 import "google/api/resource.proto";
 import "google/protobuf/empty.proto";
 import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
 import "platform/common/v1/uidp.platform.proto";
 
 option go_package = "chainguard.dev/sdk/proto/chainguard/platform/registry/v2beta1";
@@ -150,6 +151,80 @@ service OverlaysService {
       hidden: true
     };
   }
+
+  // ListOverlayRevisions returns an overlay's revisions, newest first.
+  // Every change to an overlay's name or config is an immutable, numbered
+  // revision; see Overlay.revision.
+  // protolint:disable:next MAX_LINE_LENGTH
+  rpc ListOverlayRevisions(ListOverlayRevisionsRequest) returns (ListOverlayRevisionsResponse) {
+    // protolint:disable:next MAX_LINE_LENGTH
+    option (google.api.http) = {get: "/registry/v2beta1/overlays/{uid=**}:listOverlayRevisions"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_REGISTRY_OVERLAYS_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description: "List a Custom Assembly overlay's revisions, newest first."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // GetOverlayRevision returns one revision of an overlay.
+  rpc GetOverlayRevision(GetOverlayRevisionRequest) returns (OverlayRevision) {
+    // protolint:disable:next MAX_LINE_LENGTH
+    option (google.api.http) = {get: "/registry/v2beta1/overlays/{uid=**}:getOverlayRevision"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_REGISTRY_OVERLAYS_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description: "Get one revision of a Custom Assembly overlay."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // RollbackOverlay writes a new revision whose config is a copy of an
+  // earlier revision's. It is an UpdateOverlay of the config in every
+  // other respect: the same validation, the same binding compatibility
+  // check (FailedPrecondition, OVERLAY_BINDING_CONFLICT), the same
+  // expected_revision check, and the same overlay.updated event and
+  // rebuild of every repo the overlay is bound to. History is never
+  // rewritten. Rolling back to a revision whose config equals the current
+  // one changes nothing.
+  // (-- api-linter: core::0162::rollback-http-uri-suffix=disabled
+  //     aip.dev/not-precedent: suffixes here match the RPC name. --)
+  rpc RollbackOverlay(RollbackOverlayRequest) returns (Overlay) {
+    option (google.api.http) = {
+      post: "/registry/v2beta1/overlays/{uid=**}:rollbackOverlay"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_REGISTRY_OVERLAYS_EDIT]
+      }
+    };
+    option (chainguard.annotations.events) = {
+      type: "dev.chainguard.api.platform.registry.overlay.updated.v1"
+      extensions: ["group"]
+      audience: CUSTOMER
+    };
+    option (chainguard.annotations.mcp) = {
+      description: "Restore an earlier revision of a Custom Assembly overlay."
+      read_only: false
+      destructive: false
+      idempotent: false
+      open_world: false
+      hidden: true
+    };
+  }
 }
 
 // Overlay is a named, reusable, org-scoped content fragment that
@@ -186,6 +261,101 @@ message Overlay {
   // validated with the same field rules. At least one customization
   // field must be set.
   CustomOverlay config = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // The overlay's current revision number. It starts at 1 on create and
+  // advances by one on every change to the name or the config; an update
+  // that changes neither leaves it alone. Pass it back as
+  // UpdateOverlayRequest.expected_revision to make an update conditional.
+  int64 revision = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// (-- api-linter: core::0123::resource-annotation=disabled
+//     aip.dev/not-precedent: A revision is addressed by its overlay's uid
+//     and its number, not by a resource name of its own. --)
+// OverlayRevision is one immutable entry in an overlay's history.
+message OverlayRevision {
+  // The UID of the overlay this revision belongs to.
+  string overlay = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The revision number, counting from 1.
+  int64 revision = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The overlay's name as of this revision.
+  string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The overlay's config as of this revision, rendered in full.
+  CustomOverlay config = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The identity that made the change. Empty for revisions recorded
+  // from before revision history existed.
+  string author = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the revision was written.
+  // protolint:disable:next MAX_LINE_LENGTH
+  google.protobuf.Timestamp create_time = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListOverlayRevisionsRequest is the request message for
+// ListOverlayRevisions.
+message ListOverlayRevisionsRequest {
+  // UID of the overlay whose revisions to list.
+  string uid = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // Maximum number of revisions to return. Defaults to 50; values above
+  // 100 are treated as 100.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // A next_page_token from a previous response.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListOverlayRevisionsResponse is the response message for
+// ListOverlayRevisions.
+message ListOverlayRevisionsResponse {
+  // The revisions, newest first.
+  repeated OverlayRevision revisions = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+
+  // The overlay's total number of revisions.
+  optional int64 total_count = 3;
+}
+
+// GetOverlayRevisionRequest is the request message for
+// GetOverlayRevision.
+message GetOverlayRevisionRequest {
+  // UID of the overlay.
+  string uid = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The revision number to get.
+  int64 revision = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// (-- api-linter: core::0162::rollback-request-name-field=disabled
+//     api-linter: core::0162::rollback-request-revision-id-field=disabled
+//     aip.dev/not-precedent: Overlays are addressed by uid, like every
+//     registry resource, and revisions by their number. --)
+// RollbackOverlayRequest is the request message for RollbackOverlay.
+message RollbackOverlayRequest {
+  // UID of the overlay to roll back.
+  string uid = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The earlier revision whose config to restore.
+  int64 revision = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // When set, the rollback applies only if the overlay's current
+  // revision equals it, and fails with Aborted otherwise.
+  int64 expected_revision = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // GetOverlayRequest is the request message for getting a single Overlay by UID.
@@ -235,6 +405,17 @@ message UpdateOverlayRequest {
   // bindings and field paths — fix the config or detach the conflicting
   // binding. A rename alone is never blocked by this check.
   google.protobuf.FieldMask update_mask = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // When set, the update applies only if the overlay's current revision
+  // equals it, and fails with Aborted otherwise, including when the
+  // update would change nothing. Renames advance the revision too, so a
+  // stale writer cannot revert one. Unset keeps last-write-wins.
+  // (-- api-linter: core::0134::request-unknown-fields=disabled
+  //     aip.dev/not-precedent: The revision number is the concurrency
+  //     token, so the value read from Overlay.revision, listed in the
+  //     history and passed to RollbackOverlay is one number, not an
+  //     opaque etag. --)
+  int64 expected_revision = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // DeleteOverlayRequest is the request message for deleting a single Overlay by UID.

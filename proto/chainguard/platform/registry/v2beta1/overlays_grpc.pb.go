@@ -23,11 +23,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	OverlaysService_GetOverlay_FullMethodName    = "/chainguard.platform.registry.v2beta1.OverlaysService/GetOverlay"
-	OverlaysService_ListOverlays_FullMethodName  = "/chainguard.platform.registry.v2beta1.OverlaysService/ListOverlays"
-	OverlaysService_CreateOverlay_FullMethodName = "/chainguard.platform.registry.v2beta1.OverlaysService/CreateOverlay"
-	OverlaysService_UpdateOverlay_FullMethodName = "/chainguard.platform.registry.v2beta1.OverlaysService/UpdateOverlay"
-	OverlaysService_DeleteOverlay_FullMethodName = "/chainguard.platform.registry.v2beta1.OverlaysService/DeleteOverlay"
+	OverlaysService_GetOverlay_FullMethodName           = "/chainguard.platform.registry.v2beta1.OverlaysService/GetOverlay"
+	OverlaysService_ListOverlays_FullMethodName         = "/chainguard.platform.registry.v2beta1.OverlaysService/ListOverlays"
+	OverlaysService_CreateOverlay_FullMethodName        = "/chainguard.platform.registry.v2beta1.OverlaysService/CreateOverlay"
+	OverlaysService_UpdateOverlay_FullMethodName        = "/chainguard.platform.registry.v2beta1.OverlaysService/UpdateOverlay"
+	OverlaysService_DeleteOverlay_FullMethodName        = "/chainguard.platform.registry.v2beta1.OverlaysService/DeleteOverlay"
+	OverlaysService_ListOverlayRevisions_FullMethodName = "/chainguard.platform.registry.v2beta1.OverlaysService/ListOverlayRevisions"
+	OverlaysService_GetOverlayRevision_FullMethodName   = "/chainguard.platform.registry.v2beta1.OverlaysService/GetOverlayRevision"
+	OverlaysService_RollbackOverlay_FullMethodName      = "/chainguard.platform.registry.v2beta1.OverlaysService/RollbackOverlay"
 )
 
 // OverlaysServiceClient is the client API for OverlaysService service.
@@ -64,6 +67,24 @@ type OverlaysServiceClient interface {
 	// DeleteOverlay deletes an overlay by UID. Deleting an overlay that is
 	// still referenced by bindings fails with FailedPrecondition.
 	DeleteOverlay(ctx context.Context, in *DeleteOverlayRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// ListOverlayRevisions returns an overlay's revisions, newest first.
+	// Every change to an overlay's name or config is an immutable, numbered
+	// revision; see Overlay.revision.
+	// protolint:disable:next MAX_LINE_LENGTH
+	ListOverlayRevisions(ctx context.Context, in *ListOverlayRevisionsRequest, opts ...grpc.CallOption) (*ListOverlayRevisionsResponse, error)
+	// GetOverlayRevision returns one revision of an overlay.
+	GetOverlayRevision(ctx context.Context, in *GetOverlayRevisionRequest, opts ...grpc.CallOption) (*OverlayRevision, error)
+	// RollbackOverlay writes a new revision whose config is a copy of an
+	// earlier revision's. It is an UpdateOverlay of the config in every
+	// other respect: the same validation, the same binding compatibility
+	// check (FailedPrecondition, OVERLAY_BINDING_CONFLICT), the same
+	// expected_revision check, and the same overlay.updated event and
+	// rebuild of every repo the overlay is bound to. History is never
+	// rewritten. Rolling back to a revision whose config equals the current
+	// one changes nothing.
+	// (-- api-linter: core::0162::rollback-http-uri-suffix=disabled
+	//     aip.dev/not-precedent: suffixes here match the RPC name. --)
+	RollbackOverlay(ctx context.Context, in *RollbackOverlayRequest, opts ...grpc.CallOption) (*Overlay, error)
 }
 
 type overlaysServiceClient struct {
@@ -124,6 +145,36 @@ func (c *overlaysServiceClient) DeleteOverlay(ctx context.Context, in *DeleteOve
 	return out, nil
 }
 
+func (c *overlaysServiceClient) ListOverlayRevisions(ctx context.Context, in *ListOverlayRevisionsRequest, opts ...grpc.CallOption) (*ListOverlayRevisionsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListOverlayRevisionsResponse)
+	err := c.cc.Invoke(ctx, OverlaysService_ListOverlayRevisions_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *overlaysServiceClient) GetOverlayRevision(ctx context.Context, in *GetOverlayRevisionRequest, opts ...grpc.CallOption) (*OverlayRevision, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OverlayRevision)
+	err := c.cc.Invoke(ctx, OverlaysService_GetOverlayRevision_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *overlaysServiceClient) RollbackOverlay(ctx context.Context, in *RollbackOverlayRequest, opts ...grpc.CallOption) (*Overlay, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Overlay)
+	err := c.cc.Invoke(ctx, OverlaysService_RollbackOverlay_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // OverlaysServiceServer is the server API for OverlaysService service.
 // All implementations must embed UnimplementedOverlaysServiceServer
 // for forward compatibility.
@@ -158,6 +209,24 @@ type OverlaysServiceServer interface {
 	// DeleteOverlay deletes an overlay by UID. Deleting an overlay that is
 	// still referenced by bindings fails with FailedPrecondition.
 	DeleteOverlay(context.Context, *DeleteOverlayRequest) (*emptypb.Empty, error)
+	// ListOverlayRevisions returns an overlay's revisions, newest first.
+	// Every change to an overlay's name or config is an immutable, numbered
+	// revision; see Overlay.revision.
+	// protolint:disable:next MAX_LINE_LENGTH
+	ListOverlayRevisions(context.Context, *ListOverlayRevisionsRequest) (*ListOverlayRevisionsResponse, error)
+	// GetOverlayRevision returns one revision of an overlay.
+	GetOverlayRevision(context.Context, *GetOverlayRevisionRequest) (*OverlayRevision, error)
+	// RollbackOverlay writes a new revision whose config is a copy of an
+	// earlier revision's. It is an UpdateOverlay of the config in every
+	// other respect: the same validation, the same binding compatibility
+	// check (FailedPrecondition, OVERLAY_BINDING_CONFLICT), the same
+	// expected_revision check, and the same overlay.updated event and
+	// rebuild of every repo the overlay is bound to. History is never
+	// rewritten. Rolling back to a revision whose config equals the current
+	// one changes nothing.
+	// (-- api-linter: core::0162::rollback-http-uri-suffix=disabled
+	//     aip.dev/not-precedent: suffixes here match the RPC name. --)
+	RollbackOverlay(context.Context, *RollbackOverlayRequest) (*Overlay, error)
 	mustEmbedUnimplementedOverlaysServiceServer()
 }
 
@@ -182,6 +251,15 @@ func (UnimplementedOverlaysServiceServer) UpdateOverlay(context.Context, *Update
 }
 func (UnimplementedOverlaysServiceServer) DeleteOverlay(context.Context, *DeleteOverlayRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteOverlay not implemented")
+}
+func (UnimplementedOverlaysServiceServer) ListOverlayRevisions(context.Context, *ListOverlayRevisionsRequest) (*ListOverlayRevisionsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListOverlayRevisions not implemented")
+}
+func (UnimplementedOverlaysServiceServer) GetOverlayRevision(context.Context, *GetOverlayRevisionRequest) (*OverlayRevision, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetOverlayRevision not implemented")
+}
+func (UnimplementedOverlaysServiceServer) RollbackOverlay(context.Context, *RollbackOverlayRequest) (*Overlay, error) {
+	return nil, status.Error(codes.Unimplemented, "method RollbackOverlay not implemented")
 }
 func (UnimplementedOverlaysServiceServer) mustEmbedUnimplementedOverlaysServiceServer() {}
 func (UnimplementedOverlaysServiceServer) testEmbeddedByValue()                         {}
@@ -294,6 +372,60 @@ func _OverlaysService_DeleteOverlay_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _OverlaysService_ListOverlayRevisions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListOverlayRevisionsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OverlaysServiceServer).ListOverlayRevisions(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OverlaysService_ListOverlayRevisions_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OverlaysServiceServer).ListOverlayRevisions(ctx, req.(*ListOverlayRevisionsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OverlaysService_GetOverlayRevision_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetOverlayRevisionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OverlaysServiceServer).GetOverlayRevision(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OverlaysService_GetOverlayRevision_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OverlaysServiceServer).GetOverlayRevision(ctx, req.(*GetOverlayRevisionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _OverlaysService_RollbackOverlay_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RollbackOverlayRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OverlaysServiceServer).RollbackOverlay(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: OverlaysService_RollbackOverlay_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OverlaysServiceServer).RollbackOverlay(ctx, req.(*RollbackOverlayRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // OverlaysService_ServiceDesc is the grpc.ServiceDesc for OverlaysService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -320,6 +452,18 @@ var OverlaysService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteOverlay",
 			Handler:    _OverlaysService_DeleteOverlay_Handler,
+		},
+		{
+			MethodName: "ListOverlayRevisions",
+			Handler:    _OverlaysService_ListOverlayRevisions_Handler,
+		},
+		{
+			MethodName: "GetOverlayRevision",
+			Handler:    _OverlaysService_GetOverlayRevision_Handler,
+		},
+		{
+			MethodName: "RollbackOverlay",
+			Handler:    _OverlaysService_RollbackOverlay_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

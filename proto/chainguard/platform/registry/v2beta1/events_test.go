@@ -65,6 +65,7 @@ func Test_Overlays_EventAnnotations(t *testing.T) {
 		{"CreateOverlay", "dev.chainguard.api.platform.registry.overlay.created.v1", []string{"group"}},
 		{"UpdateOverlay", "dev.chainguard.api.platform.registry.overlay.updated.v1", []string{"group"}},
 		{"DeleteOverlay", "dev.chainguard.api.platform.registry.overlay.deleted.v1", []string{"group"}},
+		{"RollbackOverlay", "dev.chainguard.api.platform.registry.overlay.updated.v1", []string{"group"}},
 	})
 }
 
@@ -99,7 +100,7 @@ func assertNoEventAnnotations(t *testing.T, sd protoreflect.ServiceDescriptor, m
 }
 
 func Test_Overlays_ReadOnlyMethodsHaveNoEvents(t *testing.T) {
-	assertNoEventAnnotations(t, overlaysService(t), "GetOverlay", "ListOverlays")
+	assertNoEventAnnotations(t, overlaysService(t), "GetOverlay", "ListOverlays", "ListOverlayRevisions", "GetOverlayRevision")
 }
 
 func Test_OverlayBindings_ReadOnlyMethodsHaveNoEvents(t *testing.T) {

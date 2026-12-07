@@ -17,6 +17,7 @@ import (
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
+	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -51,7 +52,12 @@ type Overlay struct {
 	// The overlay content, the same shape as Repo.custom_overlay,
 	// validated with the same field rules. At least one customization
 	// field must be set.
-	Config        *CustomOverlay `protobuf:"bytes,3,opt,name=config,proto3" json:"config,omitempty"`
+	Config *CustomOverlay `protobuf:"bytes,3,opt,name=config,proto3" json:"config,omitempty"`
+	// The overlay's current revision number. It starts at 1 on create and
+	// advances by one on every change to the name or the config; an update
+	// that changes neither leaves it alone. Pass it back as
+	// UpdateOverlayRequest.expected_revision to make an update conditional.
+	Revision      int64 `protobuf:"varint,4,opt,name=revision,proto3" json:"revision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -107,6 +113,369 @@ func (x *Overlay) GetConfig() *CustomOverlay {
 	return nil
 }
 
+func (x *Overlay) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+// (-- api-linter: core::0123::resource-annotation=disabled
+//
+//	aip.dev/not-precedent: A revision is addressed by its overlay's uid
+//	and its number, not by a resource name of its own. --)
+//
+// OverlayRevision is one immutable entry in an overlay's history.
+type OverlayRevision struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The UID of the overlay this revision belongs to.
+	Overlay string `protobuf:"bytes,1,opt,name=overlay,proto3" json:"overlay,omitempty"`
+	// The revision number, counting from 1.
+	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// The overlay's name as of this revision.
+	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	// The overlay's config as of this revision, rendered in full.
+	Config *CustomOverlay `protobuf:"bytes,4,opt,name=config,proto3" json:"config,omitempty"`
+	// The identity that made the change. Empty for revisions recorded
+	// from before revision history existed.
+	Author string `protobuf:"bytes,5,opt,name=author,proto3" json:"author,omitempty"`
+	// When the revision was written.
+	// protolint:disable:next MAX_LINE_LENGTH
+	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OverlayRevision) Reset() {
+	*x = OverlayRevision{}
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OverlayRevision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OverlayRevision) ProtoMessage() {}
+
+func (x *OverlayRevision) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OverlayRevision.ProtoReflect.Descriptor instead.
+func (*OverlayRevision) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *OverlayRevision) GetOverlay() string {
+	if x != nil {
+		return x.Overlay
+	}
+	return ""
+}
+
+func (x *OverlayRevision) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *OverlayRevision) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *OverlayRevision) GetConfig() *CustomOverlay {
+	if x != nil {
+		return x.Config
+	}
+	return nil
+}
+
+func (x *OverlayRevision) GetAuthor() string {
+	if x != nil {
+		return x.Author
+	}
+	return ""
+}
+
+func (x *OverlayRevision) GetCreateTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreateTime
+	}
+	return nil
+}
+
+// ListOverlayRevisionsRequest is the request message for
+// ListOverlayRevisions.
+type ListOverlayRevisionsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UID of the overlay whose revisions to list.
+	Uid string `protobuf:"bytes,1,opt,name=uid,proto3" json:"uid,omitempty"`
+	// Maximum number of revisions to return. Defaults to 50; values above
+	// 100 are treated as 100.
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// A next_page_token from a previous response.
+	PageToken     string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOverlayRevisionsRequest) Reset() {
+	*x = ListOverlayRevisionsRequest{}
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOverlayRevisionsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOverlayRevisionsRequest) ProtoMessage() {}
+
+func (x *ListOverlayRevisionsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOverlayRevisionsRequest.ProtoReflect.Descriptor instead.
+func (*ListOverlayRevisionsRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ListOverlayRevisionsRequest) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *ListOverlayRevisionsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListOverlayRevisionsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// ListOverlayRevisionsResponse is the response message for
+// ListOverlayRevisions.
+type ListOverlayRevisionsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The revisions, newest first.
+	Revisions []*OverlayRevision `protobuf:"bytes,1,rep,name=revisions,proto3" json:"revisions,omitempty"`
+	// Token for the next page; empty when there are no more.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	// The overlay's total number of revisions.
+	TotalCount    *int64 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3,oneof" json:"total_count,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListOverlayRevisionsResponse) Reset() {
+	*x = ListOverlayRevisionsResponse{}
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListOverlayRevisionsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListOverlayRevisionsResponse) ProtoMessage() {}
+
+func (x *ListOverlayRevisionsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListOverlayRevisionsResponse.ProtoReflect.Descriptor instead.
+func (*ListOverlayRevisionsResponse) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ListOverlayRevisionsResponse) GetRevisions() []*OverlayRevision {
+	if x != nil {
+		return x.Revisions
+	}
+	return nil
+}
+
+func (x *ListOverlayRevisionsResponse) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *ListOverlayRevisionsResponse) GetTotalCount() int64 {
+	if x != nil && x.TotalCount != nil {
+		return *x.TotalCount
+	}
+	return 0
+}
+
+// GetOverlayRevisionRequest is the request message for
+// GetOverlayRevision.
+type GetOverlayRevisionRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UID of the overlay.
+	Uid string `protobuf:"bytes,1,opt,name=uid,proto3" json:"uid,omitempty"`
+	// The revision number to get.
+	Revision      int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetOverlayRevisionRequest) Reset() {
+	*x = GetOverlayRevisionRequest{}
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetOverlayRevisionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetOverlayRevisionRequest) ProtoMessage() {}
+
+func (x *GetOverlayRevisionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetOverlayRevisionRequest.ProtoReflect.Descriptor instead.
+func (*GetOverlayRevisionRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetOverlayRevisionRequest) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *GetOverlayRevisionRequest) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+// (-- api-linter: core::0162::rollback-request-name-field=disabled
+//
+//	api-linter: core::0162::rollback-request-revision-id-field=disabled
+//	aip.dev/not-precedent: Overlays are addressed by uid, like every
+//	registry resource, and revisions by their number. --)
+//
+// RollbackOverlayRequest is the request message for RollbackOverlay.
+type RollbackOverlayRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UID of the overlay to roll back.
+	Uid string `protobuf:"bytes,1,opt,name=uid,proto3" json:"uid,omitempty"`
+	// The earlier revision whose config to restore.
+	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
+	// When set, the rollback applies only if the overlay's current
+	// revision equals it, and fails with Aborted otherwise.
+	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *RollbackOverlayRequest) Reset() {
+	*x = RollbackOverlayRequest{}
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RollbackOverlayRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RollbackOverlayRequest) ProtoMessage() {}
+
+func (x *RollbackOverlayRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RollbackOverlayRequest.ProtoReflect.Descriptor instead.
+func (*RollbackOverlayRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *RollbackOverlayRequest) GetUid() string {
+	if x != nil {
+		return x.Uid
+	}
+	return ""
+}
+
+func (x *RollbackOverlayRequest) GetRevision() int64 {
+	if x != nil {
+		return x.Revision
+	}
+	return 0
+}
+
+func (x *RollbackOverlayRequest) GetExpectedRevision() int64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
 // GetOverlayRequest is the request message for getting a single Overlay by UID.
 type GetOverlayRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -118,7 +487,7 @@ type GetOverlayRequest struct {
 
 func (x *GetOverlayRequest) Reset() {
 	*x = GetOverlayRequest{}
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[1]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -130,7 +499,7 @@ func (x *GetOverlayRequest) String() string {
 func (*GetOverlayRequest) ProtoMessage() {}
 
 func (x *GetOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[1]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -143,7 +512,7 @@ func (x *GetOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetOverlayRequest.ProtoReflect.Descriptor instead.
 func (*GetOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{1}
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *GetOverlayRequest) GetUid() string {
@@ -170,7 +539,7 @@ type CreateOverlayRequest struct {
 
 func (x *CreateOverlayRequest) Reset() {
 	*x = CreateOverlayRequest{}
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[2]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -182,7 +551,7 @@ func (x *CreateOverlayRequest) String() string {
 func (*CreateOverlayRequest) ProtoMessage() {}
 
 func (x *CreateOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[2]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -195,7 +564,7 @@ func (x *CreateOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateOverlayRequest.ProtoReflect.Descriptor instead.
 func (*CreateOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{2}
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CreateOverlayRequest) GetParent() string {
@@ -230,14 +599,24 @@ type UpdateOverlayRequest struct {
 	// violation type OVERLAY_BINDING_CONFLICT, naming the conflicting
 	// bindings and field paths — fix the config or detach the conflicting
 	// binding. A rename alone is never blocked by this check.
-	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UpdateMask *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	// When set, the update applies only if the overlay's current revision
+	// equals it, and fails with Aborted otherwise, including when the
+	// update would change nothing. Renames advance the revision too, so a
+	// stale writer cannot revert one. Unset keeps last-write-wins.
+	// (-- api-linter: core::0134::request-unknown-fields=disabled
+	//     aip.dev/not-precedent: The revision number is the concurrency
+	//     token, so the value read from Overlay.revision, listed in the
+	//     history and passed to RollbackOverlay is one number, not an
+	//     opaque etag. --)
+	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *UpdateOverlayRequest) Reset() {
 	*x = UpdateOverlayRequest{}
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[3]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +628,7 @@ func (x *UpdateOverlayRequest) String() string {
 func (*UpdateOverlayRequest) ProtoMessage() {}
 
 func (x *UpdateOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[3]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +641,7 @@ func (x *UpdateOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateOverlayRequest.ProtoReflect.Descriptor instead.
 func (*UpdateOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{3}
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *UpdateOverlayRequest) GetOverlay() *Overlay {
@@ -279,6 +658,13 @@ func (x *UpdateOverlayRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
 	return nil
 }
 
+func (x *UpdateOverlayRequest) GetExpectedRevision() int64 {
+	if x != nil {
+		return x.ExpectedRevision
+	}
+	return 0
+}
+
 // DeleteOverlayRequest is the request message for deleting a single Overlay by UID.
 type DeleteOverlayRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -290,7 +676,7 @@ type DeleteOverlayRequest struct {
 
 func (x *DeleteOverlayRequest) Reset() {
 	*x = DeleteOverlayRequest{}
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[4]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -302,7 +688,7 @@ func (x *DeleteOverlayRequest) String() string {
 func (*DeleteOverlayRequest) ProtoMessage() {}
 
 func (x *DeleteOverlayRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[4]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -315,7 +701,7 @@ func (x *DeleteOverlayRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteOverlayRequest.ProtoReflect.Descriptor instead.
 func (*DeleteOverlayRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{4}
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DeleteOverlayRequest) GetUid() string {
@@ -353,7 +739,7 @@ type ListOverlaysRequest struct {
 
 func (x *ListOverlaysRequest) Reset() {
 	*x = ListOverlaysRequest{}
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[5]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -365,7 +751,7 @@ func (x *ListOverlaysRequest) String() string {
 func (*ListOverlaysRequest) ProtoMessage() {}
 
 func (x *ListOverlaysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[5]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -378,7 +764,7 @@ func (x *ListOverlaysRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOverlaysRequest.ProtoReflect.Descriptor instead.
 func (*ListOverlaysRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{5}
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListOverlaysRequest) GetUidp() *v1.UIDPFilter {
@@ -443,7 +829,7 @@ type ListOverlaysResponse struct {
 
 func (x *ListOverlaysResponse) Reset() {
 	*x = ListOverlaysResponse{}
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[6]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -455,7 +841,7 @@ func (x *ListOverlaysResponse) String() string {
 func (*ListOverlaysResponse) ProtoMessage() {}
 
 func (x *ListOverlaysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[6]
+	mi := &file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -468,7 +854,7 @@ func (x *ListOverlaysResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListOverlaysResponse.ProtoReflect.Descriptor instead.
 func (*ListOverlaysResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{6}
+	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListOverlaysResponse) GetOverlays() []*Overlay {
@@ -503,25 +889,56 @@ var File_chainguard_platform_registry_v2beta1_overlays_proto protoreflect.FileDe
 
 const file_chainguard_platform_registry_v2beta1_overlays_proto_rawDesc = "" +
 	"\n" +
-	"3chainguard/platform/registry/v2beta1/overlays.proto\x12$chainguard.platform.registry.v2beta1\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a0chainguard/platform/registry/v2beta1/repos.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a&platform/common/v1/uidp.platform.proto\"\xe1\x01\n" +
+	"3chainguard/platform/registry/v2beta1/overlays.proto\x12$chainguard.platform.registry.v2beta1\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a0chainguard/platform/registry/v2beta1/repos.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a&platform/common/v1/uidp.platform.proto\"\x83\x02\n" +
 	"\aOverlay\x12\x1c\n" +
 	"\x03uid\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x03\x90\xaf\xa8\xd2\x05\x01R\x03uid\x12\x18\n" +
 	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04name\x12Q\n" +
-	"\x06config\x18\x03 \x01(\v23.chainguard.platform.registry.v2beta1.CustomOverlayB\x04\xe2A\x01\x02R\x06config:K\xeaAH\n" +
-	"\x1fregistry.chainguard.dev/Overlay\x12\x12overlays/{overlay}*\boverlays2\aoverlay\"1\n" +
+	"\x06config\x18\x03 \x01(\v23.chainguard.platform.registry.v2beta1.CustomOverlayB\x04\xe2A\x01\x02R\x06config\x12 \n" +
+	"\brevision\x18\x04 \x01(\x03B\x04\xe2A\x01\x03R\brevision:K\xeaAH\n" +
+	"\x1fregistry.chainguard.dev/Overlay\x12\x12overlays/{overlay}*\boverlays2\aoverlay\"\xa1\x02\n" +
+	"\x0fOverlayRevision\x12\x1e\n" +
+	"\aoverlay\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\aoverlay\x12 \n" +
+	"\brevision\x18\x02 \x01(\x03B\x04\xe2A\x01\x03R\brevision\x12\x18\n" +
+	"\x04name\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12Q\n" +
+	"\x06config\x18\x04 \x01(\v23.chainguard.platform.registry.v2beta1.CustomOverlayB\x04\xe2A\x01\x03R\x06config\x12\x1c\n" +
+	"\x06author\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x06author\x12A\n" +
+	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"createTime\"\x83\x01\n" +
+	"\x1bListOverlayRevisionsRequest\x12\x1c\n" +
+	"\x03uid\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\x12!\n" +
+	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xd1\x01\n" +
+	"\x1cListOverlayRevisionsResponse\x12S\n" +
+	"\trevisions\x18\x01 \x03(\v25.chainguard.platform.registry.v2beta1.OverlayRevisionR\trevisions\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
+	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
+	"totalCount\x88\x01\x01B\x0e\n" +
+	"\f_total_count\"[\n" +
+	"\x19GetOverlayRevisionRequest\x12\x1c\n" +
+	"\x03uid\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\x12 \n" +
+	"\brevision\x18\x02 \x01(\x03B\x04\xe2A\x01\x02R\brevision\"\x8b\x01\n" +
+	"\x16RollbackOverlayRequest\x12\x1c\n" +
+	"\x03uid\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\x12 \n" +
+	"\brevision\x18\x02 \x01(\x03B\x04\xe2A\x01\x02R\brevision\x121\n" +
+	"\x11expected_revision\x18\x03 \x01(\x03B\x04\xe2A\x01\x01R\x10expectedRevision\"1\n" +
 	"\x11GetOverlayRequest\x12\x1c\n" +
 	"\x03uid\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\"\x89\x01\n" +
 	"\x14CreateOverlayRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12M\n" +
-	"\aoverlay\x18\x02 \x01(\v2-.chainguard.platform.registry.v2beta1.OverlayB\x04\xe2A\x01\x02R\aoverlay\"\xae\x01\n" +
+	"\aoverlay\x18\x02 \x01(\v2-.chainguard.platform.registry.v2beta1.OverlayB\x04\xe2A\x01\x02R\aoverlay\"\xe1\x01\n" +
 	"\x14UpdateOverlayRequest\x12S\n" +
 	"\aoverlay\x18\x01 \x01(\v2-.chainguard.platform.registry.v2beta1.OverlayB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\aoverlay\x12A\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
-	"updateMask\"4\n" +
+	"updateMask\x121\n" +
+	"\x11expected_revision\x18\x03 \x01(\x03B\x04\xe2A\x01\x01R\x10expectedRevision\"4\n" +
 	"\x14DeleteOverlayRequest\x12\x1c\n" +
 	"\x03uid\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\"\xf4\x01\n" +
@@ -540,7 +957,7 @@ const file_chainguard_platform_registry_v2beta1_overlays_proto_rawDesc = "" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01\x12\x18\n" +
 	"\askipped\x18\x04 \x01(\x05R\askippedB\x0e\n" +
-	"\f_total_count2\xea\v\n" +
+	"\f_total_count2\x99\x13\n" +
 	"\x0fOverlaysService\x12\xe7\x01\n" +
 	"\n" +
 	"GetOverlay\x127.chainguard.platform.registry.v2beta1.GetOverlayRequest\x1a-.chainguard.platform.registry.v2beta1.Overlay\"q\x82\xd3\xe4\x93\x02%\x12#/registry/v2beta1/overlays/{uid=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
@@ -560,7 +977,17 @@ const file_chainguard_platform_registry_v2beta1_overlays_proto_rawDesc = "" +
 	"\rDeleteOverlay\x12:.chainguard.platform.registry.v2beta1.DeleteOverlayRequest\x1a\x16.google.protobuf.Empty\"\xbc\x01\x82\xd3\xe4\x93\x02%*#/registry/v2beta1/overlays/{uid=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\x99\r\x9a\xaf\xa8\xd2\x057\n" +
 	"-Delete a Custom Assembly overlay by its UIDP.\x10\x01 \x01(\x010\x00\xc2\xf0\x8e\xfc\vB\n" +
-	"7dev.chainguard.api.platform.registry.overlay.deleted.v1\x12\x05group\x18\x01Bz\n" +
+	"7dev.chainguard.api.platform.registry.overlay.deleted.v1\x12\x05group\x18\x01\x12\xb5\x02\n" +
+	"\x14ListOverlayRevisions\x12A.chainguard.platform.registry.v2beta1.ListOverlayRevisionsRequest\x1aB.chainguard.platform.registry.v2beta1.ListOverlayRevisionsResponse\"\x95\x01\x82\xd3\xe4\x93\x02:\x128/registry/v2beta1/overlays/{uid=**}:listOverlayRevisions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\x98\r\x9a\xaf\xa8\xd2\x05C\n" +
+	"9List a Custom Assembly overlay's revisions, newest first.\x18\x01 \x00(\x010\x00\x12\x97\x02\n" +
+	"\x12GetOverlayRevision\x12?.chainguard.platform.registry.v2beta1.GetOverlayRevisionRequest\x1a5.chainguard.platform.registry.v2beta1.OverlayRevision\"\x88\x01\x82\xd3\xe4\x93\x028\x126/registry/v2beta1/overlays/{uid=**}:getOverlayRevision\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\x98\r\x9a\xaf\xa8\xd2\x058\n" +
+	".Get one revision of a Custom Assembly overlay.\x18\x01 \x00(\x010\x00\x12\xda\x02\n" +
+	"\x0fRollbackOverlay\x12<.chainguard.platform.registry.v2beta1.RollbackOverlayRequest\x1a-.chainguard.platform.registry.v2beta1.Overlay\"\xd9\x01\x82\xd3\xe4\x93\x028:\x01*\"3/registry/v2beta1/overlays/{uid=**}:rollbackOverlay\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\x99\r\x9a\xaf\xa8\xd2\x05A\n" +
+	"9Restore an earlier revision of a Custom Assembly overlay.\x10\x01 \x000\x00\xc2\xf0\x8e\xfc\vB\n" +
+	"7dev.chainguard.api.platform.registry.overlay.updated.v1\x12\x05group\x18\x01Bz\n" +
 	"(com.chainguard.platform.registry.v2beta1B\rOverlaysProtoP\x01Z=chainguard.dev/sdk/proto/chainguard/platform/registry/v2beta1b\x06proto3"
 
 var (
@@ -575,42 +1002,57 @@ func file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescGZIP() []by
 	return file_chainguard_platform_registry_v2beta1_overlays_proto_rawDescData
 }
 
-var file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_chainguard_platform_registry_v2beta1_overlays_proto_goTypes = []any{
-	(*Overlay)(nil),               // 0: chainguard.platform.registry.v2beta1.Overlay
-	(*GetOverlayRequest)(nil),     // 1: chainguard.platform.registry.v2beta1.GetOverlayRequest
-	(*CreateOverlayRequest)(nil),  // 2: chainguard.platform.registry.v2beta1.CreateOverlayRequest
-	(*UpdateOverlayRequest)(nil),  // 3: chainguard.platform.registry.v2beta1.UpdateOverlayRequest
-	(*DeleteOverlayRequest)(nil),  // 4: chainguard.platform.registry.v2beta1.DeleteOverlayRequest
-	(*ListOverlaysRequest)(nil),   // 5: chainguard.platform.registry.v2beta1.ListOverlaysRequest
-	(*ListOverlaysResponse)(nil),  // 6: chainguard.platform.registry.v2beta1.ListOverlaysResponse
-	(*CustomOverlay)(nil),         // 7: chainguard.platform.registry.v2beta1.CustomOverlay
-	(*fieldmaskpb.FieldMask)(nil), // 8: google.protobuf.FieldMask
-	(*v1.UIDPFilter)(nil),         // 9: chainguard.platform.common.UIDPFilter
-	(*emptypb.Empty)(nil),         // 10: google.protobuf.Empty
+	(*Overlay)(nil),                      // 0: chainguard.platform.registry.v2beta1.Overlay
+	(*OverlayRevision)(nil),              // 1: chainguard.platform.registry.v2beta1.OverlayRevision
+	(*ListOverlayRevisionsRequest)(nil),  // 2: chainguard.platform.registry.v2beta1.ListOverlayRevisionsRequest
+	(*ListOverlayRevisionsResponse)(nil), // 3: chainguard.platform.registry.v2beta1.ListOverlayRevisionsResponse
+	(*GetOverlayRevisionRequest)(nil),    // 4: chainguard.platform.registry.v2beta1.GetOverlayRevisionRequest
+	(*RollbackOverlayRequest)(nil),       // 5: chainguard.platform.registry.v2beta1.RollbackOverlayRequest
+	(*GetOverlayRequest)(nil),            // 6: chainguard.platform.registry.v2beta1.GetOverlayRequest
+	(*CreateOverlayRequest)(nil),         // 7: chainguard.platform.registry.v2beta1.CreateOverlayRequest
+	(*UpdateOverlayRequest)(nil),         // 8: chainguard.platform.registry.v2beta1.UpdateOverlayRequest
+	(*DeleteOverlayRequest)(nil),         // 9: chainguard.platform.registry.v2beta1.DeleteOverlayRequest
+	(*ListOverlaysRequest)(nil),          // 10: chainguard.platform.registry.v2beta1.ListOverlaysRequest
+	(*ListOverlaysResponse)(nil),         // 11: chainguard.platform.registry.v2beta1.ListOverlaysResponse
+	(*CustomOverlay)(nil),                // 12: chainguard.platform.registry.v2beta1.CustomOverlay
+	(*timestamppb.Timestamp)(nil),        // 13: google.protobuf.Timestamp
+	(*fieldmaskpb.FieldMask)(nil),        // 14: google.protobuf.FieldMask
+	(*v1.UIDPFilter)(nil),                // 15: chainguard.platform.common.UIDPFilter
+	(*emptypb.Empty)(nil),                // 16: google.protobuf.Empty
 }
 var file_chainguard_platform_registry_v2beta1_overlays_proto_depIdxs = []int32{
-	7,  // 0: chainguard.platform.registry.v2beta1.Overlay.config:type_name -> chainguard.platform.registry.v2beta1.CustomOverlay
-	0,  // 1: chainguard.platform.registry.v2beta1.CreateOverlayRequest.overlay:type_name -> chainguard.platform.registry.v2beta1.Overlay
-	0,  // 2: chainguard.platform.registry.v2beta1.UpdateOverlayRequest.overlay:type_name -> chainguard.platform.registry.v2beta1.Overlay
-	8,  // 3: chainguard.platform.registry.v2beta1.UpdateOverlayRequest.update_mask:type_name -> google.protobuf.FieldMask
-	9,  // 4: chainguard.platform.registry.v2beta1.ListOverlaysRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	0,  // 5: chainguard.platform.registry.v2beta1.ListOverlaysResponse.overlays:type_name -> chainguard.platform.registry.v2beta1.Overlay
-	1,  // 6: chainguard.platform.registry.v2beta1.OverlaysService.GetOverlay:input_type -> chainguard.platform.registry.v2beta1.GetOverlayRequest
-	5,  // 7: chainguard.platform.registry.v2beta1.OverlaysService.ListOverlays:input_type -> chainguard.platform.registry.v2beta1.ListOverlaysRequest
-	2,  // 8: chainguard.platform.registry.v2beta1.OverlaysService.CreateOverlay:input_type -> chainguard.platform.registry.v2beta1.CreateOverlayRequest
-	3,  // 9: chainguard.platform.registry.v2beta1.OverlaysService.UpdateOverlay:input_type -> chainguard.platform.registry.v2beta1.UpdateOverlayRequest
-	4,  // 10: chainguard.platform.registry.v2beta1.OverlaysService.DeleteOverlay:input_type -> chainguard.platform.registry.v2beta1.DeleteOverlayRequest
-	0,  // 11: chainguard.platform.registry.v2beta1.OverlaysService.GetOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
-	6,  // 12: chainguard.platform.registry.v2beta1.OverlaysService.ListOverlays:output_type -> chainguard.platform.registry.v2beta1.ListOverlaysResponse
-	0,  // 13: chainguard.platform.registry.v2beta1.OverlaysService.CreateOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
-	0,  // 14: chainguard.platform.registry.v2beta1.OverlaysService.UpdateOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
-	10, // 15: chainguard.platform.registry.v2beta1.OverlaysService.DeleteOverlay:output_type -> google.protobuf.Empty
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	12, // 0: chainguard.platform.registry.v2beta1.Overlay.config:type_name -> chainguard.platform.registry.v2beta1.CustomOverlay
+	12, // 1: chainguard.platform.registry.v2beta1.OverlayRevision.config:type_name -> chainguard.platform.registry.v2beta1.CustomOverlay
+	13, // 2: chainguard.platform.registry.v2beta1.OverlayRevision.create_time:type_name -> google.protobuf.Timestamp
+	1,  // 3: chainguard.platform.registry.v2beta1.ListOverlayRevisionsResponse.revisions:type_name -> chainguard.platform.registry.v2beta1.OverlayRevision
+	0,  // 4: chainguard.platform.registry.v2beta1.CreateOverlayRequest.overlay:type_name -> chainguard.platform.registry.v2beta1.Overlay
+	0,  // 5: chainguard.platform.registry.v2beta1.UpdateOverlayRequest.overlay:type_name -> chainguard.platform.registry.v2beta1.Overlay
+	14, // 6: chainguard.platform.registry.v2beta1.UpdateOverlayRequest.update_mask:type_name -> google.protobuf.FieldMask
+	15, // 7: chainguard.platform.registry.v2beta1.ListOverlaysRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	0,  // 8: chainguard.platform.registry.v2beta1.ListOverlaysResponse.overlays:type_name -> chainguard.platform.registry.v2beta1.Overlay
+	6,  // 9: chainguard.platform.registry.v2beta1.OverlaysService.GetOverlay:input_type -> chainguard.platform.registry.v2beta1.GetOverlayRequest
+	10, // 10: chainguard.platform.registry.v2beta1.OverlaysService.ListOverlays:input_type -> chainguard.platform.registry.v2beta1.ListOverlaysRequest
+	7,  // 11: chainguard.platform.registry.v2beta1.OverlaysService.CreateOverlay:input_type -> chainguard.platform.registry.v2beta1.CreateOverlayRequest
+	8,  // 12: chainguard.platform.registry.v2beta1.OverlaysService.UpdateOverlay:input_type -> chainguard.platform.registry.v2beta1.UpdateOverlayRequest
+	9,  // 13: chainguard.platform.registry.v2beta1.OverlaysService.DeleteOverlay:input_type -> chainguard.platform.registry.v2beta1.DeleteOverlayRequest
+	2,  // 14: chainguard.platform.registry.v2beta1.OverlaysService.ListOverlayRevisions:input_type -> chainguard.platform.registry.v2beta1.ListOverlayRevisionsRequest
+	4,  // 15: chainguard.platform.registry.v2beta1.OverlaysService.GetOverlayRevision:input_type -> chainguard.platform.registry.v2beta1.GetOverlayRevisionRequest
+	5,  // 16: chainguard.platform.registry.v2beta1.OverlaysService.RollbackOverlay:input_type -> chainguard.platform.registry.v2beta1.RollbackOverlayRequest
+	0,  // 17: chainguard.platform.registry.v2beta1.OverlaysService.GetOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
+	11, // 18: chainguard.platform.registry.v2beta1.OverlaysService.ListOverlays:output_type -> chainguard.platform.registry.v2beta1.ListOverlaysResponse
+	0,  // 19: chainguard.platform.registry.v2beta1.OverlaysService.CreateOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
+	0,  // 20: chainguard.platform.registry.v2beta1.OverlaysService.UpdateOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
+	16, // 21: chainguard.platform.registry.v2beta1.OverlaysService.DeleteOverlay:output_type -> google.protobuf.Empty
+	3,  // 22: chainguard.platform.registry.v2beta1.OverlaysService.ListOverlayRevisions:output_type -> chainguard.platform.registry.v2beta1.ListOverlayRevisionsResponse
+	1,  // 23: chainguard.platform.registry.v2beta1.OverlaysService.GetOverlayRevision:output_type -> chainguard.platform.registry.v2beta1.OverlayRevision
+	0,  // 24: chainguard.platform.registry.v2beta1.OverlaysService.RollbackOverlay:output_type -> chainguard.platform.registry.v2beta1.Overlay
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_registry_v2beta1_overlays_proto_init() }
@@ -619,14 +1061,15 @@ func file_chainguard_platform_registry_v2beta1_overlays_proto_init() {
 		return
 	}
 	file_chainguard_platform_registry_v2beta1_repos_proto_init()
-	file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[6].OneofWrappers = []any{}
+	file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[3].OneofWrappers = []any{}
+	file_chainguard_platform_registry_v2beta1_overlays_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_registry_v2beta1_overlays_proto_rawDesc), len(file_chainguard_platform_registry_v2beta1_overlays_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

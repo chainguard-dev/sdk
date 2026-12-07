@@ -56,7 +56,7 @@ func Test_Conformance_RPCSurface(t *testing.T) {
 		sd   protoreflect.ServiceDescriptor
 		want []string
 	}{
-		{overlaysService(t), []string{"CreateOverlay", "GetOverlay", "ListOverlays", "UpdateOverlay", "DeleteOverlay"}},
+		{overlaysService(t), []string{"CreateOverlay", "GetOverlay", "ListOverlays", "UpdateOverlay", "DeleteOverlay", "ListOverlayRevisions", "GetOverlayRevision", "RollbackOverlay"}},
 		{overlayBindingsService(t), []string{"CreateOverlayBinding", "GetOverlayBinding", "ListOverlayBindings", "UpdateOverlayBinding", "DeleteOverlayBinding"}},
 	} {
 		t.Run(string(tc.sd.Name()), func(t *testing.T) {
@@ -113,7 +113,7 @@ func Test_Conformance_PayloadShape(t *testing.T) {
 		fields = append(fields, string(overlay.Fields().Get(i).Name()))
 	}
 	slices.Sort(fields)
-	if want := []string{"config", "name", "uid"}; !slices.Equal(fields, want) {
+	if want := []string{"config", "name", "revision", "uid"}; !slices.Equal(fields, want) {
 		t.Errorf("Overlay fields: got = %v, want = %v", fields, want)
 	}
 
@@ -215,6 +215,21 @@ func (r *routeRecorder) DeleteOverlay(_ context.Context, req *DeleteOverlayReque
 	return &emptypb.Empty{}, nil
 }
 
+func (r *routeRecorder) ListOverlayRevisions(_ context.Context, req *ListOverlayRevisionsRequest) (*ListOverlayRevisionsResponse, error) {
+	r.method, r.uid = "ListOverlayRevisions", req.GetUid()
+	return &ListOverlayRevisionsResponse{}, nil
+}
+
+func (r *routeRecorder) GetOverlayRevision(_ context.Context, req *GetOverlayRevisionRequest) (*OverlayRevision, error) {
+	r.method, r.uid = "GetOverlayRevision", req.GetUid()
+	return &OverlayRevision{}, nil
+}
+
+func (r *routeRecorder) RollbackOverlay(_ context.Context, req *RollbackOverlayRequest) (*Overlay, error) {
+	r.method, r.uid = "RollbackOverlay", req.GetUid()
+	return &Overlay{}, nil
+}
+
 func (r *routeRecorder) CreateOverlayBinding(_ context.Context, req *CreateOverlayBindingRequest) (*OverlayBinding, error) {
 	r.method, r.uid = "CreateOverlayBinding", req.GetParent()
 	return &OverlayBinding{}, nil
@@ -269,6 +284,10 @@ func Test_Conformance_GatewayRouteOrder(t *testing.T) {
 		{"DELETE", "/registry/v2beta1/overlays/org/ovl", "", "DeleteOverlay", "org/ovl"},
 		{"POST", "/registry/v2beta1/overlays/org", `{"name":"n"}`, "CreateOverlay", "org"},
 		{"PATCH", "/registry/v2beta1/overlays/org/ovl", `{"name":"n"}`, "UpdateOverlay", "org/ovl"},
+		// Custom verbs bind before the {uid=**} wildcard swallows them.
+		{"GET", "/registry/v2beta1/overlays/org/ovl:listOverlayRevisions", "", "ListOverlayRevisions", "org/ovl"},
+		{"GET", "/registry/v2beta1/overlays/org/ovl:getOverlayRevision?revision=2", "", "GetOverlayRevision", "org/ovl"},
+		{"POST", "/registry/v2beta1/overlays/org/ovl:rollbackOverlay", `{"revision":2}`, "RollbackOverlay", "org/ovl"},
 	} {
 		t.Run(tc.verb+" "+tc.path, func(t *testing.T) {
 			*rec = routeRecorder{}
