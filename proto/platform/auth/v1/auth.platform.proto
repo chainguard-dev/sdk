@@ -43,6 +43,16 @@ service Auth {
     };
   }
 
+  // GetHeadlessSession is polled by a headless login client with the code from
+  // its login URL. It answers:
+  //   - OK: the user signed in and approved the login. The session is consumed;
+  //     a repeat call gets NotFound.
+  //   - NotFound: keep polling. The user has not signed in or approved yet, or
+  //     the session expired or was already read.
+  //   - PermissionDenied: the user denied the login. Stop polling.
+  //
+  // Waiting stays NotFound rather than an empty OK: clients that predate the
+  // approval step read any OK as the finished login.
   rpc GetHeadlessSession(GetHeadlessSessionRequest) returns (HeadlessSession) {
     option (google.api.http) = {
       get: "/sts/headless_sessions"
@@ -167,22 +177,22 @@ message GetHeadlessSessionRequest {
 message HeadlessSession {
   // When establishing a headless session, the client must first provide
   // their ECDH public key. The server will then generate an ephemeral
-  // ECHD keypair and use the client's public key to establish a symmetric
+  // ECDH keypair and use the client's public key to establish a symmetric
   // key.
   //
-  // This symmetric key will be used to encrypt the idtoken and stored the
-  // encrypted idtoken in the database for a short period, as well as
-  // returning it to the client.
+  // This symmetric key is used to encrypt the idtoken, and the encrypted
+  // idtoken is stored in the database for a short period until it is
+  // returned to the client.
   //
-  // After the idtoken is encrypted, the server will discard both the shared
-  // symmetric key and the ephemeral ECDH private key. The server ECDH will
-  // be sent back to the client.
+  // After the idtoken is encrypted, the server discards both the shared
+  // symmetric key and the ephemeral ECDH private key. The server's ephemeral
+  // ECDH public key is sent back to the client.
   //
   // The client, with their private key, can use this public key to
   // establish the same symmetric key, which can be used to decrypt
   // the idtoken.
   //
-  // echd_public_key is the client's ECDH public key.
+  // ecdh_public_key is the server's ephemeral ECDH public key.
   bytes ecdh_public_key = 1;
 
   // encrypted_idtoken is the encrypted idtoken.

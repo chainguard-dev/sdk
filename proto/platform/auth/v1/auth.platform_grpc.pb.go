@@ -32,6 +32,16 @@ const (
 type AuthClient interface {
 	Validate(ctx context.Context, in *emptypb.Empty, opts ...grpc.CallOption) (*WhoAmI, error)
 	Register(ctx context.Context, in *RegistrationRequest, opts ...grpc.CallOption) (*Session, error)
+	// GetHeadlessSession is polled by a headless login client with the code from
+	// its login URL. It answers:
+	//   - OK: the user signed in and approved the login. The session is consumed;
+	//     a repeat call gets NotFound.
+	//   - NotFound: keep polling. The user has not signed in or approved yet, or
+	//     the session expired or was already read.
+	//   - PermissionDenied: the user denied the login. Stop polling.
+	//
+	// Waiting stays NotFound rather than an empty OK: clients that predate the
+	// approval step read any OK as the finished login.
 	GetHeadlessSession(ctx context.Context, in *GetHeadlessSessionRequest, opts ...grpc.CallOption) (*HeadlessSession, error)
 	Delete(ctx context.Context, in *DeletionRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
@@ -90,6 +100,16 @@ func (c *authClient) Delete(ctx context.Context, in *DeletionRequest, opts ...gr
 type AuthServer interface {
 	Validate(context.Context, *emptypb.Empty) (*WhoAmI, error)
 	Register(context.Context, *RegistrationRequest) (*Session, error)
+	// GetHeadlessSession is polled by a headless login client with the code from
+	// its login URL. It answers:
+	//   - OK: the user signed in and approved the login. The session is consumed;
+	//     a repeat call gets NotFound.
+	//   - NotFound: keep polling. The user has not signed in or approved yet, or
+	//     the session expired or was already read.
+	//   - PermissionDenied: the user denied the login. Stop polling.
+	//
+	// Waiting stays NotFound rather than an empty OK: clients that predate the
+	// approval step read any OK as the finished login.
 	GetHeadlessSession(context.Context, *GetHeadlessSessionRequest) (*HeadlessSession, error)
 	Delete(context.Context, *DeletionRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedAuthServer()

@@ -421,22 +421,22 @@ type HeadlessSession struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// When establishing a headless session, the client must first provide
 	// their ECDH public key. The server will then generate an ephemeral
-	// ECHD keypair and use the client's public key to establish a symmetric
+	// ECDH keypair and use the client's public key to establish a symmetric
 	// key.
 	//
-	// This symmetric key will be used to encrypt the idtoken and stored the
-	// encrypted idtoken in the database for a short period, as well as
-	// returning it to the client.
+	// This symmetric key is used to encrypt the idtoken, and the encrypted
+	// idtoken is stored in the database for a short period until it is
+	// returned to the client.
 	//
-	// After the idtoken is encrypted, the server will discard both the shared
-	// symmetric key and the ephemeral ECDH private key. The server ECDH will
-	// be sent back to the client.
+	// After the idtoken is encrypted, the server discards both the shared
+	// symmetric key and the ephemeral ECDH private key. The server's ephemeral
+	// ECDH public key is sent back to the client.
 	//
 	// The client, with their private key, can use this public key to
 	// establish the same symmetric key, which can be used to decrypt
 	// the idtoken.
 	//
-	// echd_public_key is the client's ECDH public key.
+	// ecdh_public_key is the server's ephemeral ECDH public key.
 	EcdhPublicKey []byte `protobuf:"bytes,1,opt,name=ecdh_public_key,json=ecdhPublicKey,proto3" json:"ecdh_public_key,omitempty"`
 	// encrypted_idtoken is the encrypted idtoken.
 	EncryptedIdtoken []byte `protobuf:"bytes,2,opt,name=encrypted_idtoken,json=encryptedIdtoken,proto3" json:"encrypted_idtoken,omitempty"`
