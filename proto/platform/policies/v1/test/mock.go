@@ -58,6 +58,13 @@ type MockPoliciesClient struct {
 	OnListPolicies   []OnListPolicies
 	OnDeletePolicy   []OnDeletePolicy
 	OnValidatePolicy []OnValidatePolicy
+	OnCheck          []OnCheck
+}
+
+type OnCheck struct {
+	Given    *policies.CheckRequest
+	Response *policies.CheckResponse
+	Error    error
 }
 
 type OnCreatePolicy struct {
@@ -127,6 +134,15 @@ func (m *MockPoliciesClient) DeletePolicy(_ context.Context, given *policies.Del
 
 func (m *MockPoliciesClient) ValidatePolicy(_ context.Context, given *policies.ValidatePolicyRequest, _ ...grpc.CallOption) (*policies.ValidatePolicyResponse, error) {
 	for _, o := range m.OnValidatePolicy {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Response, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m *MockPoliciesClient) Check(_ context.Context, given *policies.CheckRequest, _ ...grpc.CallOption) (*policies.CheckResponse, error) {
+	for _, o := range m.OnCheck {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.Response, o.Error
 		}

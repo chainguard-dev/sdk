@@ -25,6 +25,7 @@ const (
 	Policies_ListPolicies_FullMethodName   = "/chainguard.platform.policies.v1.Policies/ListPolicies"
 	Policies_DeletePolicy_FullMethodName   = "/chainguard.platform.policies.v1.Policies/DeletePolicy"
 	Policies_ValidatePolicy_FullMethodName = "/chainguard.platform.policies.v1.Policies/ValidatePolicy"
+	Policies_Check_FullMethodName          = "/chainguard.platform.policies.v1.Policies/Check"
 )
 
 // PoliciesClient is the client API for Policies service.
@@ -39,6 +40,9 @@ type PoliciesClient interface {
 	ListPolicies(ctx context.Context, in *PolicyFilter, opts ...grpc.CallOption) (*PolicyList, error)
 	DeletePolicy(ctx context.Context, in *DeletePolicyRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	ValidatePolicy(ctx context.Context, in *ValidatePolicyRequest, opts ...grpc.CallOption) (*ValidatePolicyResponse, error)
+	// Check evaluates an artifact against the policies that apply to it,
+	// without pulling it and without recording a Decision.
+	Check(ctx context.Context, in *CheckRequest, opts ...grpc.CallOption) (*CheckResponse, error)
 }
 
 type policiesClient struct {
@@ -99,6 +103,16 @@ func (c *policiesClient) ValidatePolicy(ctx context.Context, in *ValidatePolicyR
 	return out, nil
 }
 
+func (c *policiesClient) Check(ctx context.Context, in *CheckRequest, opts ...grpc.CallOption) (*CheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CheckResponse)
+	err := c.cc.Invoke(ctx, Policies_Check_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PoliciesServer is the server API for Policies service.
 // All implementations must embed UnimplementedPoliciesServer
 // for forward compatibility.
@@ -111,6 +125,9 @@ type PoliciesServer interface {
 	ListPolicies(context.Context, *PolicyFilter) (*PolicyList, error)
 	DeletePolicy(context.Context, *DeletePolicyRequest) (*emptypb.Empty, error)
 	ValidatePolicy(context.Context, *ValidatePolicyRequest) (*ValidatePolicyResponse, error)
+	// Check evaluates an artifact against the policies that apply to it,
+	// without pulling it and without recording a Decision.
+	Check(context.Context, *CheckRequest) (*CheckResponse, error)
 	mustEmbedUnimplementedPoliciesServer()
 }
 
@@ -135,6 +152,9 @@ func (UnimplementedPoliciesServer) DeletePolicy(context.Context, *DeletePolicyRe
 }
 func (UnimplementedPoliciesServer) ValidatePolicy(context.Context, *ValidatePolicyRequest) (*ValidatePolicyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidatePolicy not implemented")
+}
+func (UnimplementedPoliciesServer) Check(context.Context, *CheckRequest) (*CheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Check not implemented")
 }
 func (UnimplementedPoliciesServer) mustEmbedUnimplementedPoliciesServer() {}
 func (UnimplementedPoliciesServer) testEmbeddedByValue()                  {}
@@ -247,6 +267,24 @@ func _Policies_ValidatePolicy_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Policies_Check_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PoliciesServer).Check(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Policies_Check_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PoliciesServer).Check(ctx, req.(*CheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Policies_ServiceDesc is the grpc.ServiceDesc for Policies service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -273,6 +311,10 @@ var Policies_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ValidatePolicy",
 			Handler:    _Policies_ValidatePolicy_Handler,
+		},
+		{
+			MethodName: "Check",
+			Handler:    _Policies_Check_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
