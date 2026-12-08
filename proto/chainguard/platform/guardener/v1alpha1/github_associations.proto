@@ -166,6 +166,11 @@ message ListGitHubOrganizationsRequest {
     (google.api.field_behavior) = REQUIRED,
     (chainguard.annotations.iam_scope) = true
   ];
+
+  // include_status fills each organization's apps. Without it, apps is
+  // empty, and the listing doesn't depend on asking GitHub what is
+  // installed.
+  bool include_status = 2;
 }
 
 message ListGitHubOrganizationsResponse {
@@ -187,6 +192,43 @@ message LinkedGitHubOrganization {
 
   // app_id is the GitHub App ID the installation belongs to.
   int64 app_id = 3;
+
+  // apps lists our GitHub Apps known to be installed on this entry's GitHub
+  // account. It is filled only when the request sets include_status, and is
+  // otherwise empty. It may be incomplete: an App missing from it, or an
+  // empty list, means its status is unknown, not that it is not installed. A
+  // state may be out of date. Non-authoritative: it is never used to
+  // authorize anything.
+  repeated GitHubAppStatus apps = 4;
+}
+
+// GitHubAppStatus is one of our GitHub Apps installed on one GitHub account.
+message GitHubAppStatus {
+  // app_id is the GitHub App ID.
+  int64 app_id = 1;
+
+  // app_slug is the GitHub App's URL slug (as in
+  // https://github.com/apps/<app_slug>).
+  string app_slug = 2;
+
+  // app_name is the GitHub App's display name, such as "Chainguard".
+  string app_name = 3;
+
+  // state is whether the installation is active or suspended.
+  State state = 4;
+
+  // installation_id is the App's installation on the account.
+  int64 installation_id = 5;
+
+  // State is the state of a GitHub App's installation on an account.
+  enum State {
+    // STATE_UNSPECIFIED is never returned.
+    STATE_UNSPECIFIED = 0;
+    // STATE_INSTALLED means the installation is active.
+    STATE_INSTALLED = 1;
+    // STATE_SUSPENDED means the installation is suspended.
+    STATE_SUSPENDED = 2;
+  }
 }
 
 message UnlinkGitHubOrganizationRequest {

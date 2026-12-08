@@ -96,6 +96,8 @@ func local_request_GitHubAssociations_LinkGitHubOrganization_0(ctx context.Conte
 	return msg, metadata, err
 }
 
+var filter_GitHubAssociations_ListGitHubOrganizations_0 = &utilities.DoubleArray{Encoding: map[string]int{"group": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
+
 func request_GitHubAssociations_ListGitHubOrganizations_0(ctx context.Context, marshaler runtime.Marshaler, client GitHubAssociationsClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq ListGitHubOrganizationsRequest
@@ -109,6 +111,12 @@ func request_GitHubAssociations_ListGitHubOrganizations_0(ctx context.Context, m
 	protoReq.Group, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "group", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_GitHubAssociations_ListGitHubOrganizations_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if req.Body != nil {
 		_, _ = io.Copy(io.Discard, req.Body)
@@ -130,6 +138,12 @@ func local_request_GitHubAssociations_ListGitHubOrganizations_0(ctx context.Cont
 	protoReq.Group, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "group", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_GitHubAssociations_ListGitHubOrganizations_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	msg, err := server.ListGitHubOrganizations(ctx, &protoReq)
 	return msg, metadata, err
