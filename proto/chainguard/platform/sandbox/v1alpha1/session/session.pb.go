@@ -14291,7 +14291,7 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\x16PROVENANCE_UNSPECIFIED\x10\x00\x12\f\n" +
 	"\bAUTHORED\x10\x01\x12\f\n" +
 	"\bMIGRATED\x10\x02\x12\x0f\n" +
-	"\vSYNTHESIZED\x10\x032\xdd6\n" +
+	"\vSYNTHESIZED\x10\x032\xe97\n" +
 	"\bSessions\x12\xcf\x01\n" +
 	"\rCreateSession\x12B.chainguard.platform.sandbox.v1alpha1.session.CreateSessionRequest\x1a5.chainguard.platform.sandbox.v1alpha1.session.Session\"C\xdaA\x0eparent,session\x82\xd3\xe4\x93\x02,:\asession\"!/v1/{parent=instances/*}/sessions\x12\xb6\x01\n" +
 	"\n" +
@@ -14304,7 +14304,9 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\x12ListConsentChanges\x12G.chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesRequest\x1aH.chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse\"?\xdaA\x04name\x82\xd3\xe4\x93\x022\x120/v1/{name=instances/*/sessions/*}:consentChanges\x12\x90\x01\n" +
 	"\rAttachSession\x12;.chainguard.platform.sandbox.v1alpha1.session.AttachRequest\x1a<.chainguard.platform.sandbox.v1alpha1.session.AttachResponse\"\x00(\x010\x01\x12\xbd\x01\n" +
 	"\x05RunCI\x12:.chainguard.platform.sandbox.v1alpha1.session.RunCIRequest\x1a;.chainguard.platform.sandbox.v1alpha1.session.RunCIResponse\"9\xdaA\x04name\x82\xd3\xe4\x93\x02,:\x01*\"'/v1/{name=instances/*/sessions/*}:runCI0\x01\x12\xbe\x01\n" +
-	"\x04Exec\x129.chainguard.platform.sandbox.v1alpha1.session.ExecRequest\x1a:.chainguard.platform.sandbox.v1alpha1.session.ExecResponse\"=\xdaA\tname,argv\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/{name=instances/*/sessions/*}:exec0\x01\x12\xf6\x01\n" +
+	"\x04Exec\x129.chainguard.platform.sandbox.v1alpha1.session.ExecRequest\x1a:.chainguard.platform.sandbox.v1alpha1.session.ExecResponse\"=\xdaA\tname,argv\x82\xd3\xe4\x93\x02+:\x01*\"&/v1/{name=instances/*/sessions/*}:exec0\x01\x12\x89\x01\n" +
+	"\n" +
+	"ExecStream\x129.chainguard.platform.sandbox.v1alpha1.session.ExecRequest\x1a:.chainguard.platform.sandbox.v1alpha1.session.ExecResponse\"\x00(\x010\x01\x12\xf6\x01\n" +
 	"\x13ValidateEnvironment\x12H.chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentRequest\x1aI.chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse\"J\xdaA\x0fparent,document\x82\xd3\xe4\x93\x022:\x01*\"-/v1/{parent=instances/*}/environment:validate\x12\xef\x01\n" +
 	"\x13GenerateEnvironment\x12H.chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentRequest\x1aI.chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse\"A\xdaA\x06parent\x82\xd3\xe4\x93\x022:\x01*\"-/v1/{parent=instances/*}/environment:generate0\x01\x12\xc7\x01\n" +
 	"\x11GetInstancePolicy\x12F.chainguard.platform.sandbox.v1alpha1.session.GetInstancePolicyRequest\x1a<.chainguard.platform.sandbox.v1alpha1.session.InstancePolicy\",\xdaA\x04name\x82\xd3\xe4\x93\x02\x1f\x12\x1d/v1/{name=instances/*/policy}\x12\xea\x01\n" +
@@ -14728,63 +14730,65 @@ var file_chainguard_platform_sandbox_v1alpha1_session_session_proto_depIdxs = []
 	83,  // 206: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:input_type -> chainguard.platform.sandbox.v1alpha1.session.AttachRequest
 	85,  // 207: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:input_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIRequest
 	86,  // 208: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:input_type -> chainguard.platform.sandbox.v1alpha1.session.ExecRequest
-	89,  // 209: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentRequest
-	91,  // 210: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentRequest
-	33,  // 211: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetInstancePolicyRequest
-	34,  // 212: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest
-	36,  // 213: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGitHubUserAuthRequest
-	37,  // 214: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGitHubUserAuthRequest
-	38,  // 215: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGitHubUserAuthRequest
-	40,  // 216: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteCodexUserAuthRequest
-	41,  // 217: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetCodexUserAuthRequest
-	42,  // 218: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteCodexUserAuthRequest
-	44,  // 219: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteClaudeUserAuthRequest
-	45,  // 220: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetClaudeUserAuthRequest
-	46,  // 221: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteClaudeUserAuthRequest
-	48,  // 222: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGoogleUserAuthRequest
-	49,  // 223: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGoogleUserAuthRequest
-	50,  // 224: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGoogleUserAuthRequest
-	166, // 225: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest
-	167, // 226: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest
-	168, // 227: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:input_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest
-	169, // 228: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest
-	170, // 229: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest
-	171, // 230: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest
-	54,  // 231: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	54,  // 232: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	73,  // 233: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListSessions:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListSessionsResponse
-	54,  // 234: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	165, // 235: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteSession:output_type -> google.protobuf.Empty
-	54,  // 236: chainguard.platform.sandbox.v1alpha1.session.Sessions.HeartbeatSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	54,  // 237: chainguard.platform.sandbox.v1alpha1.session.Sessions.SetEndpointConsent:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
-	81,  // 238: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListConsentChanges:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse
-	84,  // 239: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse
-	88,  // 240: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:output_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse
-	87,  // 241: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:output_type -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse
-	90,  // 242: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse
-	92,  // 243: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse
-	32,  // 244: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
-	32,  // 245: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
-	35,  // 246: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
-	35,  // 247: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
-	165, // 248: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:output_type -> google.protobuf.Empty
-	39,  // 249: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
-	39,  // 250: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
-	165, // 251: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:output_type -> google.protobuf.Empty
-	43,  // 252: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
-	43,  // 253: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
-	165, // 254: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:output_type -> google.protobuf.Empty
-	47,  // 255: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
-	47,  // 256: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
-	165, // 257: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:output_type -> google.protobuf.Empty
-	172, // 258: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	172, // 259: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	173, // 260: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:output_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse
-	172, // 261: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	172, // 262: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	172, // 263: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
-	231, // [231:264] is the sub-list for method output_type
-	198, // [198:231] is the sub-list for method input_type
+	86,  // 209: chainguard.platform.sandbox.v1alpha1.session.Sessions.ExecStream:input_type -> chainguard.platform.sandbox.v1alpha1.session.ExecRequest
+	89,  // 210: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentRequest
+	91,  // 211: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:input_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentRequest
+	33,  // 212: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetInstancePolicyRequest
+	34,  // 213: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:input_type -> chainguard.platform.sandbox.v1alpha1.session.UpdateInstancePolicyRequest
+	36,  // 214: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGitHubUserAuthRequest
+	37,  // 215: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGitHubUserAuthRequest
+	38,  // 216: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGitHubUserAuthRequest
+	40,  // 217: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteCodexUserAuthRequest
+	41,  // 218: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetCodexUserAuthRequest
+	42,  // 219: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteCodexUserAuthRequest
+	44,  // 220: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteClaudeUserAuthRequest
+	45,  // 221: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetClaudeUserAuthRequest
+	46,  // 222: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteClaudeUserAuthRequest
+	48,  // 223: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.CompleteGoogleUserAuthRequest
+	49,  // 224: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.GetGoogleUserAuthRequest
+	50,  // 225: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:input_type -> chainguard.platform.sandbox.v1alpha1.session.DeleteGoogleUserAuthRequest
+	166, // 226: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest
+	167, // 227: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest
+	168, // 228: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:input_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest
+	169, // 229: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest
+	170, // 230: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest
+	171, // 231: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:input_type -> chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest
+	54,  // 232: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	54,  // 233: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	73,  // 234: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListSessions:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListSessionsResponse
+	54,  // 235: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	165, // 236: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteSession:output_type -> google.protobuf.Empty
+	54,  // 237: chainguard.platform.sandbox.v1alpha1.session.Sessions.HeartbeatSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	54,  // 238: chainguard.platform.sandbox.v1alpha1.session.Sessions.SetEndpointConsent:output_type -> chainguard.platform.sandbox.v1alpha1.session.Session
+	81,  // 239: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListConsentChanges:output_type -> chainguard.platform.sandbox.v1alpha1.session.ListConsentChangesResponse
+	84,  // 240: chainguard.platform.sandbox.v1alpha1.session.Sessions.AttachSession:output_type -> chainguard.platform.sandbox.v1alpha1.session.AttachResponse
+	88,  // 241: chainguard.platform.sandbox.v1alpha1.session.Sessions.RunCI:output_type -> chainguard.platform.sandbox.v1alpha1.session.RunCIResponse
+	87,  // 242: chainguard.platform.sandbox.v1alpha1.session.Sessions.Exec:output_type -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse
+	87,  // 243: chainguard.platform.sandbox.v1alpha1.session.Sessions.ExecStream:output_type -> chainguard.platform.sandbox.v1alpha1.session.ExecResponse
+	90,  // 244: chainguard.platform.sandbox.v1alpha1.session.Sessions.ValidateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.ValidateEnvironmentResponse
+	92,  // 245: chainguard.platform.sandbox.v1alpha1.session.Sessions.GenerateEnvironment:output_type -> chainguard.platform.sandbox.v1alpha1.session.GenerateEnvironmentResponse
+	32,  // 246: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
+	32,  // 247: chainguard.platform.sandbox.v1alpha1.session.Sessions.UpdateInstancePolicy:output_type -> chainguard.platform.sandbox.v1alpha1.session.InstancePolicy
+	35,  // 248: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
+	35,  // 249: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGitHubUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GitHubUserAuth
+	165, // 250: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGitHubUserAuth:output_type -> google.protobuf.Empty
+	39,  // 251: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
+	39,  // 252: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetCodexUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.CodexUserAuth
+	165, // 253: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteCodexUserAuth:output_type -> google.protobuf.Empty
+	43,  // 254: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
+	43,  // 255: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetClaudeUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.ClaudeUserAuth
+	165, // 256: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteClaudeUserAuth:output_type -> google.protobuf.Empty
+	47,  // 257: chainguard.platform.sandbox.v1alpha1.session.Sessions.CompleteGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
+	47,  // 258: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetGoogleUserAuth:output_type -> chainguard.platform.sandbox.v1alpha1.session.GoogleUserAuth
+	165, // 259: chainguard.platform.sandbox.v1alpha1.session.Sessions.DeleteGoogleUserAuth:output_type -> google.protobuf.Empty
+	172, // 260: chainguard.platform.sandbox.v1alpha1.session.Sessions.CreateQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	172, // 261: chainguard.platform.sandbox.v1alpha1.session.Sessions.GetQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	173, // 262: chainguard.platform.sandbox.v1alpha1.session.Sessions.ListQuestions:output_type -> chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse
+	172, // 263: chainguard.platform.sandbox.v1alpha1.session.Sessions.AnswerQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	172, // 264: chainguard.platform.sandbox.v1alpha1.session.Sessions.DismissQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	172, // 265: chainguard.platform.sandbox.v1alpha1.session.Sessions.WatchQuestion:output_type -> chainguard.platform.sandbox.v1alpha1.question.Question
+	232, // [232:266] is the sub-list for method output_type
+	198, // [198:232] is the sub-list for method input_type
 	198, // [198:198] is the sub-list for extension type_name
 	198, // [198:198] is the sub-list for extension extendee
 	0,   // [0:198] is the sub-list for field type_name

@@ -352,6 +352,12 @@ service Sessions {
     option (google.api.method_signature) = "name,argv";
   }
 
+  // Executes one command with streaming stdin, stdout and stderr. The first
+  // request opens the command as in Exec. Later requests carry only stdin.
+  // The server acknowledges admission with an empty stdout frame before it starts
+  // the command. Clients can then send stdin. Closing the send side delivers EOF.
+  rpc ExecStream(stream ExecRequest) returns (stream ExecResponse) {}
+
   // Validates a candidate `.chainguard/ci.yaml` document against `parent`'s
   // instance without creating a session or starting a guest: it compiles the
   // document under the same rule `CreateSession` applies (schema parse,

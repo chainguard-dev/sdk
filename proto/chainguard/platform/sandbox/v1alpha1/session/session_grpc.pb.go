@@ -50,6 +50,7 @@ const (
 	Sessions_AttachSession_FullMethodName          = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/AttachSession"
 	Sessions_RunCI_FullMethodName                  = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/RunCI"
 	Sessions_Exec_FullMethodName                   = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/Exec"
+	Sessions_ExecStream_FullMethodName             = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/ExecStream"
 	Sessions_ValidateEnvironment_FullMethodName    = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/ValidateEnvironment"
 	Sessions_GenerateEnvironment_FullMethodName    = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/GenerateEnvironment"
 	Sessions_GetInstancePolicy_FullMethodName      = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/GetInstancePolicy"
@@ -328,6 +329,11 @@ type SessionsClient interface {
 	// the command again. Several calls may run in one session at once.
 	// Owner-only.
 	Exec(ctx context.Context, in *ExecRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ExecResponse], error)
+	// Executes one command with streaming stdin, stdout and stderr. The first
+	// request opens the command as in Exec. Later requests carry only stdin.
+	// The server acknowledges admission with an empty stdout frame before it starts
+	// the command. Clients can then send stdin. Closing the send side delivers EOF.
+	ExecStream(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ExecRequest, ExecResponse], error)
 	// Validates a candidate `.chainguard/ci.yaml` document against `parent`'s
 	// instance without creating a session or starting a guest: it compiles the
 	// document under the same rule `CreateSession` applies (schema parse,
@@ -662,6 +668,19 @@ func (c *sessionsClient) Exec(ctx context.Context, in *ExecRequest, opts ...grpc
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Sessions_ExecClient = grpc.ServerStreamingClient[ExecResponse]
 
+func (c *sessionsClient) ExecStream(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[ExecRequest, ExecResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[3], Sessions_ExecStream_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ExecRequest, ExecResponse]{ClientStream: stream}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Sessions_ExecStreamClient = grpc.BidiStreamingClient[ExecRequest, ExecResponse]
+
 func (c *sessionsClient) ValidateEnvironment(ctx context.Context, in *ValidateEnvironmentRequest, opts ...grpc.CallOption) (*ValidateEnvironmentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ValidateEnvironmentResponse)
@@ -674,7 +693,7 @@ func (c *sessionsClient) ValidateEnvironment(ctx context.Context, in *ValidateEn
 
 func (c *sessionsClient) GenerateEnvironment(ctx context.Context, in *GenerateEnvironmentRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[GenerateEnvironmentResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[3], Sessions_GenerateEnvironment_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[4], Sessions_GenerateEnvironment_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -883,7 +902,7 @@ func (c *sessionsClient) DismissQuestion(ctx context.Context, in *question.Dismi
 
 func (c *sessionsClient) WatchQuestion(ctx context.Context, in *question.WatchQuestionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[question.Question], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[4], Sessions_WatchQuestion_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &Sessions_ServiceDesc.Streams[5], Sessions_WatchQuestion_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -1154,6 +1173,11 @@ type SessionsServer interface {
 	// the command again. Several calls may run in one session at once.
 	// Owner-only.
 	Exec(*ExecRequest, grpc.ServerStreamingServer[ExecResponse]) error
+	// Executes one command with streaming stdin, stdout and stderr. The first
+	// request opens the command as in Exec. Later requests carry only stdin.
+	// The server acknowledges admission with an empty stdout frame before it starts
+	// the command. Clients can then send stdin. Closing the send side delivers EOF.
+	ExecStream(grpc.BidiStreamingServer[ExecRequest, ExecResponse]) error
 	// Validates a candidate `.chainguard/ci.yaml` document against `parent`'s
 	// instance without creating a session or starting a guest: it compiles the
 	// document under the same rule `CreateSession` applies (schema parse,
@@ -1389,6 +1413,9 @@ func (UnimplementedSessionsServer) RunCI(*RunCIRequest, grpc.ServerStreamingServ
 }
 func (UnimplementedSessionsServer) Exec(*ExecRequest, grpc.ServerStreamingServer[ExecResponse]) error {
 	return status.Error(codes.Unimplemented, "method Exec not implemented")
+}
+func (UnimplementedSessionsServer) ExecStream(grpc.BidiStreamingServer[ExecRequest, ExecResponse]) error {
+	return status.Error(codes.Unimplemented, "method ExecStream not implemented")
 }
 func (UnimplementedSessionsServer) ValidateEnvironment(context.Context, *ValidateEnvironmentRequest) (*ValidateEnvironmentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ValidateEnvironment not implemented")
@@ -1649,6 +1676,13 @@ func _Sessions_Exec_Handler(srv interface{}, stream grpc.ServerStream) error {
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Sessions_ExecServer = grpc.ServerStreamingServer[ExecResponse]
+
+func _Sessions_ExecStream_Handler(srv interface{}, stream grpc.ServerStream) error {
+	return srv.(SessionsServer).ExecStream(&grpc.GenericServerStream[ExecRequest, ExecResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type Sessions_ExecStreamServer = grpc.BidiStreamingServer[ExecRequest, ExecResponse]
 
 func _Sessions_ValidateEnvironment_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ValidateEnvironmentRequest)
@@ -2168,6 +2202,12 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 			StreamName:    "Exec",
 			Handler:       _Sessions_Exec_Handler,
 			ServerStreams: true,
+		},
+		{
+			StreamName:    "ExecStream",
+			Handler:       _Sessions_ExecStream_Handler,
+			ServerStreams: true,
+			ClientStreams: true,
 		},
 		{
 			StreamName:    "GenerateEnvironment",
