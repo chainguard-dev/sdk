@@ -2492,7 +2492,7 @@ const file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc 
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fTYPE_CVSS_V2\x10\x01\x12\x10\n" +
 	"\fTYPE_CVSS_V3\x10\x02\x12\x10\n" +
-	"\fTYPE_CVSS_V4\x10\x03\"\xd8\x1d\n" +
+	"\fTYPE_CVSS_V4\x10\x03\"\xea\x1d\n" +
 	"\rAdvisoryEvent\x12\x16\n" +
 	"\x03uid\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03uid\x12A\n" +
 	"\vcreate_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -2513,11 +2513,11 @@ const file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc 
 	"\x14pending_upstream_fix\x18\x0f \x01(\v2M.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.PendingUpstreamFixB\x04\xe2A\x01\x03H\x00R\x12pendingUpstreamFix\x12\x9c\x01\n" +
 	"\x1btrue_positive_determination\x18\x10 \x01(\v2T.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.TruePositiveDeterminationB\x04\xe2A\x01\x03H\x00R\x19truePositiveDetermination\x12d\n" +
 	"\apatched\x18\x11 \x01(\v2B.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.PatchedB\x04\xe2A\x01\x03H\x00R\apatched\x12\x99\x01\n" +
-	"\x1acomponent_location_changed\x18\x12 \x01(\v2S.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.ComponentLocationChangedB\x04\xe2A\x01\x03H\x00R\x18componentLocationChanged\x1a\x99\a\n" +
-	"\tDetection\x12e\n" +
-	"\x06nvdapi\x18\x01 \x01(\v2K.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPIH\x00R\x06nvdapi\x12e\n" +
-	"\x06manual\x18\x02 \x01(\v2K.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ManualH\x00R\x06manual\x12e\n" +
-	"\x06scanv1\x18\x03 \x01(\v2K.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1H\x00R\x06scanv1\x1aT\n" +
+	"\x1acomponent_location_changed\x18\x12 \x01(\v2S.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.ComponentLocationChangedB\x04\xe2A\x01\x03H\x00R\x18componentLocationChanged\x1a\xab\a\n" +
+	"\tDetection\x12k\n" +
+	"\x06nvdapi\x18\x01 \x01(\v2K.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.NVDAPIB\x04\xe2A\x01\x03H\x00R\x06nvdapi\x12k\n" +
+	"\x06manual\x18\x02 \x01(\v2K.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ManualB\x04\xe2A\x01\x03H\x00R\x06manual\x12k\n" +
+	"\x06scanv1\x18\x03 \x01(\v2K.chainguard.platform.vulnerabilities.v2beta1.AdvisoryEvent.Detection.ScanV1B\x04\xe2A\x01\x03H\x00R\x06scanv1\x1aT\n" +
 	"\x06NVDAPI\x12'\n" +
 	"\fcpe_searched\x18\x01 \x01(\tB\x04\xe2A\x01\x01R\vcpeSearched\x12!\n" +
 	"\tcpe_found\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\bcpeFound\x1a\b\n" +

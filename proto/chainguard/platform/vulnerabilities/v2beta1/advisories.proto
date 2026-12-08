@@ -241,11 +241,11 @@ message AdvisoryEvent {
     // Required, identifies the detection type and supplemental data.
     oneof type {
       // The vulnerability was detected via the NVD API.
-      NVDAPI nvdapi = 1;
+      NVDAPI nvdapi = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
       // The vulnerability was detected manually.
-      Manual manual = 2;
+      Manual manual = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
       // The vulnerability was detected by a scanner.
-      ScanV1 scanv1 = 3;
+      ScanV1 scanv1 = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
     }
 
     // The vulnerability as detected via the NVD API.
