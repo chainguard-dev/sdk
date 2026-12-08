@@ -181,6 +181,9 @@ const (
 	Capability_CAP_LIBRARIES_RUST_LIST         Capability = 1837
 	Capability_CAP_LIBRARIES_PHP_LIST          Capability = 1838
 	Capability_CAP_LIBRARIES_SWIFT_LIST        Capability = 1839
+	// Asks serve-rust to mirror a crate from crates.io into the upstream
+	// registry; there is no customer upload of crates, so owners do not hold it.
+	Capability_CAP_LIBRARIES_RUST_CREATE Capability = 1896
 	// Deleting an org's own uploaded version. Held by the owner role (and so by
 	// support, which is built from OwnerCaps), not by repository.publisher: CI
 	// that publishes does not need to delete, and a leaked publisher token must
@@ -679,6 +682,7 @@ var (
 		1837:  "CAP_LIBRARIES_RUST_LIST",
 		1838:  "CAP_LIBRARIES_PHP_LIST",
 		1839:  "CAP_LIBRARIES_SWIFT_LIST",
+		1896:  "CAP_LIBRARIES_RUST_CREATE",
 		1891:  "CAP_LIBRARIES_JAVA_DELETE",
 		1892:  "CAP_LIBRARIES_JAVASCRIPT_DELETE",
 		1893:  "CAP_LIBRARIES_PYTHON_DELETE",
@@ -949,6 +953,7 @@ var (
 		"CAP_LIBRARIES_RUST_LIST":                            1837,
 		"CAP_LIBRARIES_PHP_LIST":                             1838,
 		"CAP_LIBRARIES_SWIFT_LIST":                           1839,
+		"CAP_LIBRARIES_RUST_CREATE":                          1896,
 		"CAP_LIBRARIES_JAVA_DELETE":                          1891,
 		"CAP_LIBRARIES_JAVASCRIPT_DELETE":                    1892,
 		"CAP_LIBRARIES_PYTHON_DELETE":                        1893,
@@ -1196,7 +1201,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\x8e\x92\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*ђ\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1321,6 +1326,7 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x17CAP_LIBRARIES_RUST_LIST\x10\xad\x0e\x1a\x1f\xa8ˑM\x83\x02\x9a\xaf\xa8\xd2\x05\x13libraries.rust.list\x12;\n" +
 	"\x16CAP_LIBRARIES_PHP_LIST\x10\xae\x0e\x1a\x1e\xa8ˑM\x95\x02\x9a\xaf\xa8\xd2\x05\x12libraries.php.list\x12?\n" +
 	"\x18CAP_LIBRARIES_SWIFT_LIST\x10\xaf\x0e\x1a \xa8ˑM\x96\x02\x9a\xaf\xa8\xd2\x05\x14libraries.swift.list\x12A\n" +
+	"\x19CAP_LIBRARIES_RUST_CREATE\x10\xe8\x0e\x1a!\xa8ˑM\x98\x02\x9a\xaf\xa8\xd2\x05\x15libraries.rust.create\x12A\n" +
 	"\x19CAP_LIBRARIES_JAVA_DELETE\x10\xe3\x0e\x1a!\xa8ˑM\x8e\x02\x9a\xaf\xa8\xd2\x05\x15libraries.java.delete\x12M\n" +
 	"\x1fCAP_LIBRARIES_JAVASCRIPT_DELETE\x10\xe4\x0e\x1a'\xa8ˑM\x8f\x02\x9a\xaf\xa8\xd2\x05\x1blibraries.javascript.delete\x12E\n" +
 	"\x1bCAP_LIBRARIES_PYTHON_DELETE\x10\xe5\x0e\x1a#\xa8ˑM\x90\x02\x9a\xaf\xa8\xd2\x05\x17libraries.python.delete\x12E\n" +

@@ -474,6 +474,14 @@ var (
 		Capability_CAP_LIBRARIES_RUST_LIST,
 	})
 
+	// LibrariesRustPushCaps let a mirroring service ask serve-rust to mirror a
+	// crate from crates.io. Unlike the other push bundles they are in neither
+	// OwnerCaps nor RepositoryPublisherCaps, because no customer uploads crates.
+	LibrariesRustPushCaps = SortCaps([]Capability{
+		Capability_CAP_LIBRARIES_ENTITLEMENTS_LIST,
+		Capability_CAP_LIBRARIES_RUST_CREATE,
+	}, LibrariesRustPullCaps)
+
 	LibrariesPHPPullCaps = SortCaps([]Capability{
 		Capability_CAP_LIBRARIES_ENTITLEMENTS_LIST,
 		Capability_CAP_LIBRARIES_PHP_LIST,

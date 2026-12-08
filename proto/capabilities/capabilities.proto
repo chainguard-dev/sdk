@@ -223,6 +223,12 @@ enum Capability {
     (name) = "libraries.swift.list",
     (bit) = 278
   ];
+  // Asks serve-rust to mirror a crate from crates.io into the upstream
+  // registry; there is no customer upload of crates, so owners do not hold it.
+  CAP_LIBRARIES_RUST_CREATE = 1896 [
+    (name) = "libraries.rust.create",
+    (bit) = 280
+  ];
   // Deleting an org's own uploaded version. Held by the owner role (and so by
   // support, which is built from OwnerCaps), not by repository.publisher: CI
   // that publishes does not need to delete, and a leaked publisher token must
@@ -783,5 +789,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 280
+  // next bit: 281
 }

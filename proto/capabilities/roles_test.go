@@ -47,6 +47,25 @@ func TestLibrariesRustPullCaps(t *testing.T) {
 	}
 }
 
+// Mirroring crates is a service's job, not a customer upload: the push bundle
+// is Rust pull plus create, and no owner or publisher holds create.
+func TestLibrariesRustPushCaps(t *testing.T) {
+	want := SortCaps([]Capability{
+		Capability_CAP_LIBRARIES_ENTITLEMENTS_LIST,
+		Capability_CAP_LIBRARIES_RUST_CREATE,
+		Capability_CAP_LIBRARIES_RUST_LIST,
+	})
+	if diff := cmp.Diff(want, LibrariesRustPushCaps); diff != "" {
+		t.Errorf("LibrariesRustPushCaps (-want, +got): %s", diff)
+	}
+	if slices.Contains(OwnerCaps, Capability_CAP_LIBRARIES_RUST_CREATE) {
+		t.Error("OwnerCaps must not grant Rust mirroring")
+	}
+	if slices.Contains(RepositoryPublisherCaps, Capability_CAP_LIBRARIES_RUST_CREATE) {
+		t.Error("RepositoryPublisherCaps must not grant Rust mirroring")
+	}
+}
+
 // Publishing pushes and pulls in the five uploadable ecosystems and grants
 // nothing else, so CI bound to it holds no IAM, registry or APK access.
 func TestRepositoryPublisherCaps(t *testing.T) {
@@ -82,6 +101,8 @@ func TestRepositoryPublisherCoversEveryUpload(t *testing.T) {
 		"libraries.entitlements.create":      {},
 		"libraries.remote_registries.create": {},
 		"libraries.policy.create":            {},
+		// Mirrors a crate from crates.io; customers do not upload crates.
+		"libraries.rust.create": {},
 	}
 	for i := range Capability_name {
 		c := Capability(i)
