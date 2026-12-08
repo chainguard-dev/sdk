@@ -829,8 +829,11 @@ type AdvisoryFilter struct {
 	CreatedSinceTime *timestamppb.Timestamp `protobuf:"bytes,27,opt,name=created_since_time,json=createdSinceTime,proto3" json:"created_since_time,omitempty"`
 	// created_before_time filters to advisories created before the given time.
 	CreatedBeforeTime *timestamppb.Timestamp `protobuf:"bytes,28,opt,name=created_before_time,json=createdBeforeTime,proto3" json:"created_before_time,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// query is a free-text term matched (case-insensitive substring) against
+	// artifact_name OR component_name OR aliases.
+	Query         string `protobuf:"bytes,29,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *AdvisoryFilter) Reset() {
@@ -1036,6 +1039,13 @@ func (x *AdvisoryFilter) GetCreatedBeforeTime() *timestamppb.Timestamp {
 		return x.CreatedBeforeTime
 	}
 	return nil
+}
+
+func (x *AdvisoryFilter) GetQuery() string {
+	if x != nil {
+		return x.Query
+	}
+	return ""
 }
 
 type AdvisoriesList struct {
@@ -2526,7 +2536,7 @@ const file_advisory_vulnerabilities_proto_rawDesc = "" +
 	"\fnew_location\x18\x02 \x01(\tR\vnewLocation\x12\x12\n" +
 	"\x04note\x18\x03 \x01(\tR\x04noteB\x06\n" +
 	"\x04typeB\b\n" +
-	"\x06_issue\"\xb1\v\n" +
+	"\x06_issue\"\xc7\v\n" +
 	"\x0eAdvisoryFilter\x12!\n" +
 	"\fadvisory_ids\x18\x17 \x03(\tR\vadvisoryIds\x12.\n" +
 	"\x13legacy_advisory_ids\x18\x18 \x03(\tR\x11legacyAdvisoryIds\x12\x0e\n" +
@@ -2555,7 +2565,8 @@ const file_advisory_vulnerabilities_proto_rawDesc = "" +
 	"\x18event_created_since_time\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampR\x15eventCreatedSinceTime\x12U\n" +
 	"\x19event_created_before_time\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\x16eventCreatedBeforeTime\x12H\n" +
 	"\x12created_since_time\x18\x1b \x01(\v2\x1a.google.protobuf.TimestampR\x10createdSinceTime\x12J\n" +
-	"\x13created_before_time\x18\x1c \x01(\v2\x1a.google.protobuf.TimestampR\x11createdBeforeTimeB\x14\n" +
+	"\x13created_before_time\x18\x1c \x01(\v2\x1a.google.protobuf.TimestampR\x11createdBeforeTime\x12\x14\n" +
+	"\x05query\x18\x1d \x01(\tR\x05queryB\x14\n" +
 	"\x12_latest_event_typeB\t\n" +
 	"\a_originJ\x04\b\x01\x10\x02J\x04\b\x15\x10\x16J\x04\b\x04\x10\x05R\vadvisory_idR\x12legacy_advisory_idR\x12artifact_namespace\"\xce\x01\n" +
 	"\x0eAdvisoriesList\x12\x16\n" +

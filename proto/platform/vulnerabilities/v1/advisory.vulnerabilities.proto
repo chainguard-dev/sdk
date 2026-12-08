@@ -473,7 +473,11 @@ message AdvisoryFilter {
   // created_before_time filters to advisories created before the given time.
   google.protobuf.Timestamp created_before_time = 28;
 
-  // next id: 29
+  // query is a free-text term matched (case-insensitive substring) against
+  // artifact_name OR component_name OR aliases.
+  string query = 29;
+
+  // next id: 30
 }
 
 message AdvisoriesList {
