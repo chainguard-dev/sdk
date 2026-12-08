@@ -33,6 +33,9 @@ func TestFeatureDocuments(t *testing.T) {
 	if got := FeatureDocuments("harness_hunts"); len(got) != 1 || got[0] != "code-analysis-terms.v1" {
 		t.Errorf("harness_hunts: got %v", got)
 	}
+	if got := FeatureDocuments("mirroring"); len(got) != 0 {
+		t.Errorf("mirroring: got %v, want no documents", got)
+	}
 	if got := FeatureDocuments("unknown"); got != nil {
 		t.Errorf("unknown feature: got %v, want nil", got)
 	}

@@ -27,12 +27,15 @@ var featureDocuments = map[string][]string{
 	// Harness hunts take a customer's source tree and run it under the Code
 	// Analysis Terms.
 	"harness_hunts": {"code-analysis-terms.v1"},
+	// Mirroring is a permission Chainguard grants under an organization's
+	// existing agreement, not a product offering: it requires no document.
+	"mirroring": {},
 }
 
 // FeatureDocuments returns the IDs of the documents an organization must
 // accept to use the entitlement feature with key feature ("sandbox_checks",
-// "sandbox_workspaces", "sso_enforcement", "skills", "harness_hunts"), or nil
-// when it requires none.
+// "sandbox_workspaces", "sso_enforcement", "skills", "harness_hunts",
+// "mirroring"), or nil when it requires none.
 func FeatureDocuments(feature string) []string {
 	return slices.Clone(featureDocuments[feature])
 }
