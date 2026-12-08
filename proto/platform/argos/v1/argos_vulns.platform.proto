@@ -33,10 +33,16 @@ service ArgosVulns {
     };
   }
   // ListForOrg returns all CGP records associated with the org's documents
-  // (accumulated server-side). Scoped to parent. Paginated.
+  // (accumulated server-side). Scoped to parent. Paginated. The POST form
+  // takes the request as the body, so a REST client can send filter.events,
+  // which a query string cannot carry.
   rpc ListForOrg(ListOrgVulnsRequest) returns (VulnList) {
     option (google.api.http) = {
       get: "/argos/v1/orgs/{parent=**}/vulns"
+      additional_bindings {
+        post: "/argos/v1/orgs/{parent=**}/vulns:list"
+        body: "*"
+      }
     };
     option (chainguard.annotations.iam) = {
       enabled: {
@@ -106,59 +112,125 @@ message ListOrgVulnsRequest {
   string parent = 1 [(chainguard.annotations.iam_scope) = true];
   // package is replaced by ecosystem and package_name; the server never
   // applied it.
-  string package = 2 [deprecated = true];
-  // version keeps records whose affected range for package_name contains it,
-  // or that were fixed at it. It requires package_name, and total_count is
-  // unset when it is given.
-  string version = 3;
+  string package = 2
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.version. It is still honored when filter is unset.
+  string version = 3
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
   // page_token is the next_page_token of the previous page. Send the same
-  // filters, order, cgp_id_prefix and document_uidp on every page. Under
-  // has_fix, disclosed, ecosystem, package_name, version, an embargo bound,
-  // severity_levels or an order, a token from a page with other values is
-  // InvalidArgument.
+  // filter, order, updated_since and document_uidp on every page. When filter
+  // sets more than cgp_id_prefix, or order_by is set, a token from a page with
+  // other values is InvalidArgument.
   string page_token = 4;
   int32 page_size = 5;
   // updated_since restricts results to CGP IDs bound to documents last updated
   // at or after the given time.
   google.protobuf.Timestamp updated_since = 6;
-  // has_fix keeps records with (true) or without (false) any fixed version,
-  // upstream or a Chainguard rebuild, as chainctl counts it. Field 7 was
-  // has_chainguard_fix, a narrower rule.
-  optional bool has_fix = 7;
-  // Deprecated: use ecosystems. It is still honored, as one more element of
-  // ecosystems, under the same limits: a bad value is InvalidArgument on
-  // ecosystems.
-  string ecosystem = 8 [deprecated = true];
-  // package_name keeps records with an affected package of exactly this name.
-  // With ecosystems, both must hold on the same package.
-  string package_name = 9;
-  // embargo_ends_after keeps records whose public embargo end is at or after
-  // it, rounded up to the microsecond. With embargo_ends_before it forms the
-  // window [after, before); alone it is a lower bound. A record without an
-  // embargo end never matches.
+  // Deprecated: use filter.has_fix. It is still honored when filter is unset.
+  // Field 7 was has_chainguard_fix, a narrower rule.
+  optional bool has_fix = 7
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.ecosystems. It is still honored when filter is
+  // unset, as one more element of ecosystems, under the same limits: a bad
+  // value is InvalidArgument on ecosystems.
+  string ecosystem = 8
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.package_name. It is still honored when filter is
+  // unset.
+  string package_name = 9
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.embargo_ends_after. It is still honored when
+  // filter is unset.
   google.protobuf.Timestamp embargo_ends_after = 12
-      [(google.api.field_behavior) = OPTIONAL];
-  // embargo_ends_before keeps records whose public embargo end is before it,
-  // rounded up to the microsecond; with embargo_ends_after it must still be
-  // after it. Alone it is an upper bound.
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.embargo_ends_before. It is still honored when
+  // filter is unset.
   google.protobuf.Timestamp embargo_ends_before = 13
-      [(google.api.field_behavior) = OPTIONAL];
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
   // order_by orders the list; unspecified is CGP ID order. Under an order,
   // total_count counts matching records as a filtered list does, and
   // page_token must come from a page under the same order.
   VulnOrderBy order_by = 10 [(google.api.field_behavior) = OPTIONAL];
-  // cgp_id_prefix keeps records whose CGP ID starts with it, compared
-  // ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
-  string cgp_id_prefix = 14 [(google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.cgp_id_prefix. It is still honored when filter is
+  // unset.
+  string cgp_id_prefix = 14
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.ecosystems. It is still honored when filter is
+  // unset.
+  repeated string ecosystems = 15
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.disclosed. It is still honored when filter is
+  // unset.
+  optional bool disclosed = 18
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // Deprecated: use filter.severity_levels. It is still honored when filter
+  // is unset.
+  repeated VulnSeverityLevel severity_levels = 16
+      [deprecated = true, (google.api.field_behavior) = OPTIONAL];
+  // document_uidp keeps the CGPs bound to this one document. A document
+  // outside parent, or one that doesn't exist, gives an empty list with a
+  // total of 0, never an error, so the API doesn't reveal whether another
+  // organization's document exists. A value that isn't a UIDP, or is longer
+  // than 255 bytes, is InvalidArgument. It combines with every other filter
+  // and order, and a mitigation partner may send it.
+  string document_uidp = 17 [(google.api.field_behavior) = OPTIONAL];
+  // filter keeps the records that pass every field it sets. It replaces the
+  // deprecated has_fix, ecosystem, ecosystems, package_name, version,
+  // embargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and
+  // severity_levels; a request that sets filter and any of them is
+  // InvalidArgument. updated_since and document_uidp are not filter fields:
+  // they narrow the org's own documents.
+  VulnFilter filter = 19 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// VulnFilter keeps the CGP records that pass every field it sets; an empty
+// filter keeps every record.
+message VulnFilter {
   // ecosystems keeps records with an affected package in any of these
   // ecosystems, compared ignoring case. At most 1000 elements, each 1 to 64
   // bytes with no control characters.
-  repeated string ecosystems = 15 [(google.api.field_behavior) = OPTIONAL];
+  repeated string ecosystems = 1 [(google.api.field_behavior) = OPTIONAL];
+  // package_name keeps records with an affected package of exactly this name.
+  // With ecosystems, both must hold on the same package.
+  string package_name = 2 [(google.api.field_behavior) = OPTIONAL];
+  // version keeps records whose affected range for package_name contains it,
+  // or that were fixed at it. It requires package_name, and total_count is
+  // unset when it is given.
+  string version = 3 [(google.api.field_behavior) = OPTIONAL];
+  // has_fix keeps records with (true) or without (false) any fixed version,
+  // upstream or a Chainguard rebuild, as chainctl counts it.
+  optional bool has_fix = 4 [(google.api.field_behavior) = OPTIONAL];
   // disclosed keeps records whose served database_specific.disclosure status
   // is DISCLOSED (true) or any other status (false); unset keeps both. Like
   // has_fix it is a yes/no predicate, not the status: a new status lands on
   // one side, and a filter on the status itself would be its own field.
-  optional bool disclosed = 18 [(google.api.field_behavior) = OPTIONAL];
+  optional bool disclosed = 5 [(google.api.field_behavior) = OPTIONAL];
+  // embargo_ends_after keeps records whose public embargo end is at or after
+  // it, rounded up to the microsecond. With embargo_ends_before it forms the
+  // window [after, before); alone it is a lower bound. A record without an
+  // embargo end never matches.
+  google.protobuf.Timestamp embargo_ends_after = 6
+      [(google.api.field_behavior) = OPTIONAL];
+  // embargo_ends_before keeps records whose public embargo end is before it,
+  // rounded up to the microsecond; with embargo_ends_after it must still be
+  // after it. Alone it is an upper bound.
+  google.protobuf.Timestamp embargo_ends_before = 7
+      [(google.api.field_behavior) = OPTIONAL];
+  // cgp_id_prefix keeps records whose CGP ID starts with it, compared
+  // ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
+  string cgp_id_prefix = 8 [(google.api.field_behavior) = OPTIONAL];
+  // modified_after keeps records last changed at or after it, rounded up to
+  // the microsecond: the time VULN_ORDER_BY_MODIFIED orders by, which a
+  // disclosure or withdrawal can move past the record's modified field. With
+  // modified_before it forms the window [after, before); alone it is a lower
+  // bound.
+  google.protobuf.Timestamp modified_after = 9
+      [(google.api.field_behavior) = OPTIONAL];
+  // modified_before keeps records last changed before it, rounded up to the
+  // microsecond; with modified_after it must still be after it. Alone it is
+  // an upper bound.
+  google.protobuf.Timestamp modified_before = 10
+      [(google.api.field_behavior) = OPTIONAL];
   // severity_levels keeps records at any of these levels; empty is no
   // filter. A record's level is the CVSS v3 band of its highest-scoring
   // parseable CVSS score, whatever the CVSS version, and
@@ -168,15 +240,62 @@ message ListOrgVulnsRequest {
   // InvalidArgument on severity_levels. A set of enum values rather than of
   // messages: a level carries no data of its own to grow, as ecosystems is a
   // set of strings.
-  repeated VulnSeverityLevel severity_levels = 16
+  repeated VulnSeverityLevel severity_levels = 11
       [(google.api.field_behavior) = OPTIONAL];
-  // document_uidp keeps the CGPs bound to this one document. A document
-  // outside parent, or one that doesn't exist, gives an empty list with a
-  // total of 0, never an error, so the API doesn't reveal whether another
-  // organization's document exists. A value that isn't a UIDP, or is longer
-  // than 255 bytes, is InvalidArgument. It combines with every other filter
-  // and order, and a mitigation partner may send it.
-  string document_uidp = 17 [(google.api.field_behavior) = OPTIONAL];
+  // events keeps records with a lifecycle event matching every condition;
+  // their order doesn't matter. At most four. Events count from the day
+  // event recording was turned on: an earlier change to a record has no
+  // event, so a record that changed only before then never matches.
+  repeated EventCondition events = 12 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// EventCondition matches a record with at least one event of event_type whose
+// time falls in [occurred_after, occurred_before); see VulnFilter.events for
+// when events start.
+message EventCondition {
+  // event_type is the kind of event to match. CGP_EVENT_TYPE_UNSPECIFIED or a
+  // value the server does not know is InvalidArgument on events.
+  CGPEventType event_type = 1 [(google.api.field_behavior) = REQUIRED];
+  // occurred_after keeps events at or after it, rounded up to the
+  // microsecond. Alone it is a lower bound.
+  google.protobuf.Timestamp occurred_after = 2
+      [(google.api.field_behavior) = OPTIONAL];
+  // occurred_before keeps events before it, rounded up to the microsecond;
+  // with occurred_after it must still be after it. Alone it is an upper
+  // bound.
+  google.protobuf.Timestamp occurred_before = 3
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// CGPEventType is a kind of CGP lifecycle event. New values may appear; the
+// server refuses one it does not know.
+enum CGPEventType {
+  // Never a valid filter value.
+  CGP_EVENT_TYPE_UNSPECIFIED = 0;
+  // The record was created.
+  CGP_EVENT_TYPE_CGP_CREATED = 1;
+  // The record gained a public advisory alias.
+  CGP_EVENT_TYPE_ALIAS_ADDED = 2;
+  // The record's affected ranges were widened.
+  CGP_EVENT_TYPE_RANGE_ENRICHED = 3;
+  // A fixed version became available.
+  CGP_EVENT_TYPE_REMEDIATION_AVAILABLE = 4;
+  // The record's embargo began.
+  CGP_EVENT_TYPE_EMBARGO_STARTED = 5;
+  // The record's embargo reached its end.
+  CGP_EVENT_TYPE_EMBARGO_EXPIRED = 6;
+  // The record's embargo was ended early.
+  CGP_EVENT_TYPE_EMBARGO_VOIDED = 7;
+  // The record was publicly disclosed.
+  CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED = 8;
+  // The record was withdrawn.
+  CGP_EVENT_TYPE_CGP_WITHDRAWN = 9;
+  // Another finding corroborated the record.
+  CGP_EVENT_TYPE_CORROBORATION = 10;
+  // A newly published record named this record as related.
+  CGP_EVENT_TYPE_SIBLING_FOUND = 11;
+  // The record gained a public advisory alias while its embargo ran.
+  CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER = 12;
 }
 
 // VulnSeverityLevel is a severity_levels filter value. New values may

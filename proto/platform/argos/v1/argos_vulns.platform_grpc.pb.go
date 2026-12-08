@@ -41,7 +41,9 @@ type ArgosVulnsClient interface {
 	// (avoids N x ArgosOSV.GetVuln). Scoped to parent. Paginated.
 	BatchGet(ctx context.Context, in *BatchGetVulnsRequest, opts ...grpc.CallOption) (*VulnList, error)
 	// ListForOrg returns all CGP records associated with the org's documents
-	// (accumulated server-side). Scoped to parent. Paginated.
+	// (accumulated server-side). Scoped to parent. Paginated. The POST form
+	// takes the request as the body, so a REST client can send filter.events,
+	// which a query string cannot carry.
 	ListForOrg(ctx context.Context, in *ListOrgVulnsRequest, opts ...grpc.CallOption) (*VulnList, error)
 	// ListEcosystems returns the ecosystems the org's CGP records are in: the
 	// values ListOrgVulnsRequest.ecosystems returns at least one record for,
@@ -103,7 +105,9 @@ type ArgosVulnsServer interface {
 	// (avoids N x ArgosOSV.GetVuln). Scoped to parent. Paginated.
 	BatchGet(context.Context, *BatchGetVulnsRequest) (*VulnList, error)
 	// ListForOrg returns all CGP records associated with the org's documents
-	// (accumulated server-side). Scoped to parent. Paginated.
+	// (accumulated server-side). Scoped to parent. Paginated. The POST form
+	// takes the request as the body, so a REST client can send filter.events,
+	// which a query string cannot carry.
 	ListForOrg(context.Context, *ListOrgVulnsRequest) (*VulnList, error)
 	// ListEcosystems returns the ecosystems the org's CGP records are in: the
 	// values ListOrgVulnsRequest.ecosystems returns at least one record for,

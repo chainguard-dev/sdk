@@ -27,6 +27,100 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// CGPEventType is a kind of CGP lifecycle event. New values may appear; the
+// server refuses one it does not know.
+type CGPEventType int32
+
+const (
+	// Never a valid filter value.
+	CGPEventType_CGP_EVENT_TYPE_UNSPECIFIED CGPEventType = 0
+	// The record was created.
+	CGPEventType_CGP_EVENT_TYPE_CGP_CREATED CGPEventType = 1
+	// The record gained a public advisory alias.
+	CGPEventType_CGP_EVENT_TYPE_ALIAS_ADDED CGPEventType = 2
+	// The record's affected ranges were widened.
+	CGPEventType_CGP_EVENT_TYPE_RANGE_ENRICHED CGPEventType = 3
+	// A fixed version became available.
+	CGPEventType_CGP_EVENT_TYPE_REMEDIATION_AVAILABLE CGPEventType = 4
+	// The record's embargo began.
+	CGPEventType_CGP_EVENT_TYPE_EMBARGO_STARTED CGPEventType = 5
+	// The record's embargo reached its end.
+	CGPEventType_CGP_EVENT_TYPE_EMBARGO_EXPIRED CGPEventType = 6
+	// The record's embargo was ended early.
+	CGPEventType_CGP_EVENT_TYPE_EMBARGO_VOIDED CGPEventType = 7
+	// The record was publicly disclosed.
+	CGPEventType_CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED CGPEventType = 8
+	// The record was withdrawn.
+	CGPEventType_CGP_EVENT_TYPE_CGP_WITHDRAWN CGPEventType = 9
+	// Another finding corroborated the record.
+	CGPEventType_CGP_EVENT_TYPE_CORROBORATION CGPEventType = 10
+	// A newly published record named this record as related.
+	CGPEventType_CGP_EVENT_TYPE_SIBLING_FOUND CGPEventType = 11
+	// The record gained a public advisory alias while its embargo ran.
+	CGPEventType_CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER CGPEventType = 12
+)
+
+// Enum value maps for CGPEventType.
+var (
+	CGPEventType_name = map[int32]string{
+		0:  "CGP_EVENT_TYPE_UNSPECIFIED",
+		1:  "CGP_EVENT_TYPE_CGP_CREATED",
+		2:  "CGP_EVENT_TYPE_ALIAS_ADDED",
+		3:  "CGP_EVENT_TYPE_RANGE_ENRICHED",
+		4:  "CGP_EVENT_TYPE_REMEDIATION_AVAILABLE",
+		5:  "CGP_EVENT_TYPE_EMBARGO_STARTED",
+		6:  "CGP_EVENT_TYPE_EMBARGO_EXPIRED",
+		7:  "CGP_EVENT_TYPE_EMBARGO_VOIDED",
+		8:  "CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED",
+		9:  "CGP_EVENT_TYPE_CGP_WITHDRAWN",
+		10: "CGP_EVENT_TYPE_CORROBORATION",
+		11: "CGP_EVENT_TYPE_SIBLING_FOUND",
+		12: "CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER",
+	}
+	CGPEventType_value = map[string]int32{
+		"CGP_EVENT_TYPE_UNSPECIFIED":            0,
+		"CGP_EVENT_TYPE_CGP_CREATED":            1,
+		"CGP_EVENT_TYPE_ALIAS_ADDED":            2,
+		"CGP_EVENT_TYPE_RANGE_ENRICHED":         3,
+		"CGP_EVENT_TYPE_REMEDIATION_AVAILABLE":  4,
+		"CGP_EVENT_TYPE_EMBARGO_STARTED":        5,
+		"CGP_EVENT_TYPE_EMBARGO_EXPIRED":        6,
+		"CGP_EVENT_TYPE_EMBARGO_VOIDED":         7,
+		"CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED": 8,
+		"CGP_EVENT_TYPE_CGP_WITHDRAWN":          9,
+		"CGP_EVENT_TYPE_CORROBORATION":          10,
+		"CGP_EVENT_TYPE_SIBLING_FOUND":          11,
+		"CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER":  12,
+	}
+)
+
+func (x CGPEventType) Enum() *CGPEventType {
+	p := new(CGPEventType)
+	*p = x
+	return p
+}
+
+func (x CGPEventType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CGPEventType) Descriptor() protoreflect.EnumDescriptor {
+	return file_argos_vulns_platform_proto_enumTypes[0].Descriptor()
+}
+
+func (CGPEventType) Type() protoreflect.EnumType {
+	return &file_argos_vulns_platform_proto_enumTypes[0]
+}
+
+func (x CGPEventType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CGPEventType.Descriptor instead.
+func (CGPEventType) EnumDescriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
+}
+
 // VulnSeverityLevel is a severity_levels filter value. New values may
 // appear; the server refuses one it does not know.
 type VulnSeverityLevel int32
@@ -81,11 +175,11 @@ func (x VulnSeverityLevel) String() string {
 }
 
 func (VulnSeverityLevel) Descriptor() protoreflect.EnumDescriptor {
-	return file_argos_vulns_platform_proto_enumTypes[0].Descriptor()
+	return file_argos_vulns_platform_proto_enumTypes[1].Descriptor()
 }
 
 func (VulnSeverityLevel) Type() protoreflect.EnumType {
-	return &file_argos_vulns_platform_proto_enumTypes[0]
+	return &file_argos_vulns_platform_proto_enumTypes[1]
 }
 
 func (x VulnSeverityLevel) Number() protoreflect.EnumNumber {
@@ -94,7 +188,7 @@ func (x VulnSeverityLevel) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use VulnSeverityLevel.Descriptor instead.
 func (VulnSeverityLevel) EnumDescriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{0}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{1}
 }
 
 // VulnOrderBy orders ListForOrg by a record timestamp, by severity or by
@@ -169,11 +263,11 @@ func (x VulnOrderBy) String() string {
 }
 
 func (VulnOrderBy) Descriptor() protoreflect.EnumDescriptor {
-	return file_argos_vulns_platform_proto_enumTypes[1].Descriptor()
+	return file_argos_vulns_platform_proto_enumTypes[2].Descriptor()
 }
 
 func (VulnOrderBy) Type() protoreflect.EnumType {
-	return &file_argos_vulns_platform_proto_enumTypes[1]
+	return &file_argos_vulns_platform_proto_enumTypes[2]
 }
 
 func (x VulnOrderBy) Number() protoreflect.EnumNumber {
@@ -182,7 +276,7 @@ func (x VulnOrderBy) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use VulnOrderBy.Descriptor instead.
 func (VulnOrderBy) EnumDescriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{1}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{2}
 }
 
 // ListVulnEcosystemsRequest is the input to ListEcosystems.
@@ -435,67 +529,68 @@ type ListOrgVulnsRequest struct {
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Package string `protobuf:"bytes,2,opt,name=package,proto3" json:"package,omitempty"`
-	// version keeps records whose affected range for package_name contains it,
-	// or that were fixed at it. It requires package_name, and total_count is
-	// unset when it is given.
+	// Deprecated: use filter.version. It is still honored when filter is unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
 	// page_token is the next_page_token of the previous page. Send the same
-	// filters, order, cgp_id_prefix and document_uidp on every page. Under
-	// has_fix, disclosed, ecosystem, package_name, version, an embargo bound,
-	// severity_levels or an order, a token from a page with other values is
-	// InvalidArgument.
+	// filter, order, updated_since and document_uidp on every page. When filter
+	// sets more than cgp_id_prefix, or order_by is set, a token from a page with
+	// other values is InvalidArgument.
 	PageToken string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
 	PageSize  int32  `protobuf:"varint,5,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
 	// updated_since restricts results to CGP IDs bound to documents last updated
 	// at or after the given time.
 	UpdatedSince *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_since,json=updatedSince,proto3" json:"updated_since,omitempty"`
-	// has_fix keeps records with (true) or without (false) any fixed version,
-	// upstream or a Chainguard rebuild, as chainctl counts it. Field 7 was
-	// has_chainguard_fix, a narrower rule.
+	// Deprecated: use filter.has_fix. It is still honored when filter is unset.
+	// Field 7 was has_chainguard_fix, a narrower rule.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	HasFix *bool `protobuf:"varint,7,opt,name=has_fix,json=hasFix,proto3,oneof" json:"has_fix,omitempty"`
-	// Deprecated: use ecosystems. It is still honored, as one more element of
-	// ecosystems, under the same limits: a bad value is InvalidArgument on
-	// ecosystems.
+	// Deprecated: use filter.ecosystems. It is still honored when filter is
+	// unset, as one more element of ecosystems, under the same limits: a bad
+	// value is InvalidArgument on ecosystems.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Ecosystem string `protobuf:"bytes,8,opt,name=ecosystem,proto3" json:"ecosystem,omitempty"`
-	// package_name keeps records with an affected package of exactly this name.
-	// With ecosystems, both must hold on the same package.
+	// Deprecated: use filter.package_name. It is still honored when filter is
+	// unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	PackageName string `protobuf:"bytes,9,opt,name=package_name,json=packageName,proto3" json:"package_name,omitempty"`
-	// embargo_ends_after keeps records whose public embargo end is at or after
-	// it, rounded up to the microsecond. With embargo_ends_before it forms the
-	// window [after, before); alone it is a lower bound. A record without an
-	// embargo end never matches.
+	// Deprecated: use filter.embargo_ends_after. It is still honored when
+	// filter is unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	EmbargoEndsAfter *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=embargo_ends_after,json=embargoEndsAfter,proto3" json:"embargo_ends_after,omitempty"`
-	// embargo_ends_before keeps records whose public embargo end is before it,
-	// rounded up to the microsecond; with embargo_ends_after it must still be
-	// after it. Alone it is an upper bound.
+	// Deprecated: use filter.embargo_ends_before. It is still honored when
+	// filter is unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	EmbargoEndsBefore *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=embargo_ends_before,json=embargoEndsBefore,proto3" json:"embargo_ends_before,omitempty"`
 	// order_by orders the list; unspecified is CGP ID order. Under an order,
 	// total_count counts matching records as a filtered list does, and
 	// page_token must come from a page under the same order.
 	OrderBy VulnOrderBy `protobuf:"varint,10,opt,name=order_by,json=orderBy,proto3,enum=chainguard.platform.argos.VulnOrderBy" json:"order_by,omitempty"`
-	// cgp_id_prefix keeps records whose CGP ID starts with it, compared
-	// ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
+	// Deprecated: use filter.cgp_id_prefix. It is still honored when filter is
+	// unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	CgpIdPrefix string `protobuf:"bytes,14,opt,name=cgp_id_prefix,json=cgpIdPrefix,proto3" json:"cgp_id_prefix,omitempty"`
-	// ecosystems keeps records with an affected package in any of these
-	// ecosystems, compared ignoring case. At most 1000 elements, each 1 to 64
-	// bytes with no control characters.
+	// Deprecated: use filter.ecosystems. It is still honored when filter is
+	// unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Ecosystems []string `protobuf:"bytes,15,rep,name=ecosystems,proto3" json:"ecosystems,omitempty"`
-	// disclosed keeps records whose served database_specific.disclosure status
-	// is DISCLOSED (true) or any other status (false); unset keeps both. Like
-	// has_fix it is a yes/no predicate, not the status: a new status lands on
-	// one side, and a filter on the status itself would be its own field.
+	// Deprecated: use filter.disclosed. It is still honored when filter is
+	// unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Disclosed *bool `protobuf:"varint,18,opt,name=disclosed,proto3,oneof" json:"disclosed,omitempty"`
-	// severity_levels keeps records at any of these levels; empty is no
-	// filter. A record's level is the CVSS v3 band of its highest-scoring
-	// parseable CVSS score, whatever the CVSS version, and
-	// VULN_SEVERITY_LEVEL_UNSCORED selects the records with no parseable CVSS
-	// score. At most six elements, duplicates ignored. An element that is
-	// VULN_SEVERITY_LEVEL_UNSPECIFIED or a value the server does not know is
-	// InvalidArgument on severity_levels. A set of enum values rather than of
-	// messages: a level carries no data of its own to grow, as ecosystems is a
-	// set of strings.
+	// Deprecated: use filter.severity_levels. It is still honored when filter
+	// is unset.
+	//
+	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	SeverityLevels []VulnSeverityLevel `protobuf:"varint,16,rep,packed,name=severity_levels,json=severityLevels,proto3,enum=chainguard.platform.argos.VulnSeverityLevel" json:"severity_levels,omitempty"`
 	// document_uidp keeps the CGPs bound to this one document. A document
 	// outside parent, or one that doesn't exist, gives an empty list with a
@@ -503,7 +598,14 @@ type ListOrgVulnsRequest struct {
 	// organization's document exists. A value that isn't a UIDP, or is longer
 	// than 255 bytes, is InvalidArgument. It combines with every other filter
 	// and order, and a mitigation partner may send it.
-	DocumentUidp  string `protobuf:"bytes,17,opt,name=document_uidp,json=documentUidp,proto3" json:"document_uidp,omitempty"`
+	DocumentUidp string `protobuf:"bytes,17,opt,name=document_uidp,json=documentUidp,proto3" json:"document_uidp,omitempty"`
+	// filter keeps the records that pass every field it sets. It replaces the
+	// deprecated has_fix, ecosystem, ecosystems, package_name, version,
+	// embargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and
+	// severity_levels; a request that sets filter and any of them is
+	// InvalidArgument. updated_since and document_uidp are not filter fields:
+	// they narrow the org's own documents.
+	Filter        *VulnFilter `protobuf:"bytes,19,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -553,6 +655,7 @@ func (x *ListOrgVulnsRequest) GetPackage() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetVersion() string {
 	if x != nil {
 		return x.Version
@@ -581,6 +684,7 @@ func (x *ListOrgVulnsRequest) GetUpdatedSince() *timestamppb.Timestamp {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetHasFix() bool {
 	if x != nil && x.HasFix != nil {
 		return *x.HasFix
@@ -596,6 +700,7 @@ func (x *ListOrgVulnsRequest) GetEcosystem() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetPackageName() string {
 	if x != nil {
 		return x.PackageName
@@ -603,6 +708,7 @@ func (x *ListOrgVulnsRequest) GetPackageName() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetEmbargoEndsAfter() *timestamppb.Timestamp {
 	if x != nil {
 		return x.EmbargoEndsAfter
@@ -610,6 +716,7 @@ func (x *ListOrgVulnsRequest) GetEmbargoEndsAfter() *timestamppb.Timestamp {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetEmbargoEndsBefore() *timestamppb.Timestamp {
 	if x != nil {
 		return x.EmbargoEndsBefore
@@ -624,6 +731,7 @@ func (x *ListOrgVulnsRequest) GetOrderBy() VulnOrderBy {
 	return VulnOrderBy_VULN_ORDER_BY_UNSPECIFIED
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetCgpIdPrefix() string {
 	if x != nil {
 		return x.CgpIdPrefix
@@ -631,6 +739,7 @@ func (x *ListOrgVulnsRequest) GetCgpIdPrefix() string {
 	return ""
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetEcosystems() []string {
 	if x != nil {
 		return x.Ecosystems
@@ -638,6 +747,7 @@ func (x *ListOrgVulnsRequest) GetEcosystems() []string {
 	return nil
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetDisclosed() bool {
 	if x != nil && x.Disclosed != nil {
 		return *x.Disclosed
@@ -645,6 +755,7 @@ func (x *ListOrgVulnsRequest) GetDisclosed() bool {
 	return false
 }
 
+// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 func (x *ListOrgVulnsRequest) GetSeverityLevels() []VulnSeverityLevel {
 	if x != nil {
 		return x.SeverityLevels
@@ -657,6 +768,261 @@ func (x *ListOrgVulnsRequest) GetDocumentUidp() string {
 		return x.DocumentUidp
 	}
 	return ""
+}
+
+func (x *ListOrgVulnsRequest) GetFilter() *VulnFilter {
+	if x != nil {
+		return x.Filter
+	}
+	return nil
+}
+
+// VulnFilter keeps the CGP records that pass every field it sets; an empty
+// filter keeps every record.
+type VulnFilter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ecosystems keeps records with an affected package in any of these
+	// ecosystems, compared ignoring case. At most 1000 elements, each 1 to 64
+	// bytes with no control characters.
+	Ecosystems []string `protobuf:"bytes,1,rep,name=ecosystems,proto3" json:"ecosystems,omitempty"`
+	// package_name keeps records with an affected package of exactly this name.
+	// With ecosystems, both must hold on the same package.
+	PackageName string `protobuf:"bytes,2,opt,name=package_name,json=packageName,proto3" json:"package_name,omitempty"`
+	// version keeps records whose affected range for package_name contains it,
+	// or that were fixed at it. It requires package_name, and total_count is
+	// unset when it is given.
+	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	// has_fix keeps records with (true) or without (false) any fixed version,
+	// upstream or a Chainguard rebuild, as chainctl counts it.
+	HasFix *bool `protobuf:"varint,4,opt,name=has_fix,json=hasFix,proto3,oneof" json:"has_fix,omitempty"`
+	// disclosed keeps records whose served database_specific.disclosure status
+	// is DISCLOSED (true) or any other status (false); unset keeps both. Like
+	// has_fix it is a yes/no predicate, not the status: a new status lands on
+	// one side, and a filter on the status itself would be its own field.
+	Disclosed *bool `protobuf:"varint,5,opt,name=disclosed,proto3,oneof" json:"disclosed,omitempty"`
+	// embargo_ends_after keeps records whose public embargo end is at or after
+	// it, rounded up to the microsecond. With embargo_ends_before it forms the
+	// window [after, before); alone it is a lower bound. A record without an
+	// embargo end never matches.
+	EmbargoEndsAfter *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=embargo_ends_after,json=embargoEndsAfter,proto3" json:"embargo_ends_after,omitempty"`
+	// embargo_ends_before keeps records whose public embargo end is before it,
+	// rounded up to the microsecond; with embargo_ends_after it must still be
+	// after it. Alone it is an upper bound.
+	EmbargoEndsBefore *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=embargo_ends_before,json=embargoEndsBefore,proto3" json:"embargo_ends_before,omitempty"`
+	// cgp_id_prefix keeps records whose CGP ID starts with it, compared
+	// ignoring case. It holds at most 18 ASCII letters, digits and hyphens.
+	CgpIdPrefix string `protobuf:"bytes,8,opt,name=cgp_id_prefix,json=cgpIdPrefix,proto3" json:"cgp_id_prefix,omitempty"`
+	// modified_after keeps records last changed at or after it, rounded up to
+	// the microsecond: the time VULN_ORDER_BY_MODIFIED orders by, which a
+	// disclosure or withdrawal can move past the record's modified field. With
+	// modified_before it forms the window [after, before); alone it is a lower
+	// bound.
+	ModifiedAfter *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=modified_after,json=modifiedAfter,proto3" json:"modified_after,omitempty"`
+	// modified_before keeps records last changed before it, rounded up to the
+	// microsecond; with modified_after it must still be after it. Alone it is
+	// an upper bound.
+	ModifiedBefore *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=modified_before,json=modifiedBefore,proto3" json:"modified_before,omitempty"`
+	// severity_levels keeps records at any of these levels; empty is no
+	// filter. A record's level is the CVSS v3 band of its highest-scoring
+	// parseable CVSS score, whatever the CVSS version, and
+	// VULN_SEVERITY_LEVEL_UNSCORED selects the records with no parseable CVSS
+	// score. At most six elements, duplicates ignored. An element that is
+	// VULN_SEVERITY_LEVEL_UNSPECIFIED or a value the server does not know is
+	// InvalidArgument on severity_levels. A set of enum values rather than of
+	// messages: a level carries no data of its own to grow, as ecosystems is a
+	// set of strings.
+	SeverityLevels []VulnSeverityLevel `protobuf:"varint,11,rep,packed,name=severity_levels,json=severityLevels,proto3,enum=chainguard.platform.argos.VulnSeverityLevel" json:"severity_levels,omitempty"`
+	// events keeps records with a lifecycle event matching every condition;
+	// their order doesn't matter. At most four. Events count from the day
+	// event recording was turned on: an earlier change to a record has no
+	// event, so a record that changed only before then never matches.
+	Events        []*EventCondition `protobuf:"bytes,12,rep,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VulnFilter) Reset() {
+	*x = VulnFilter{}
+	mi := &file_argos_vulns_platform_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VulnFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VulnFilter) ProtoMessage() {}
+
+func (x *VulnFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_vulns_platform_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VulnFilter.ProtoReflect.Descriptor instead.
+func (*VulnFilter) Descriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *VulnFilter) GetEcosystems() []string {
+	if x != nil {
+		return x.Ecosystems
+	}
+	return nil
+}
+
+func (x *VulnFilter) GetPackageName() string {
+	if x != nil {
+		return x.PackageName
+	}
+	return ""
+}
+
+func (x *VulnFilter) GetVersion() string {
+	if x != nil {
+		return x.Version
+	}
+	return ""
+}
+
+func (x *VulnFilter) GetHasFix() bool {
+	if x != nil && x.HasFix != nil {
+		return *x.HasFix
+	}
+	return false
+}
+
+func (x *VulnFilter) GetDisclosed() bool {
+	if x != nil && x.Disclosed != nil {
+		return *x.Disclosed
+	}
+	return false
+}
+
+func (x *VulnFilter) GetEmbargoEndsAfter() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EmbargoEndsAfter
+	}
+	return nil
+}
+
+func (x *VulnFilter) GetEmbargoEndsBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.EmbargoEndsBefore
+	}
+	return nil
+}
+
+func (x *VulnFilter) GetCgpIdPrefix() string {
+	if x != nil {
+		return x.CgpIdPrefix
+	}
+	return ""
+}
+
+func (x *VulnFilter) GetModifiedAfter() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ModifiedAfter
+	}
+	return nil
+}
+
+func (x *VulnFilter) GetModifiedBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ModifiedBefore
+	}
+	return nil
+}
+
+func (x *VulnFilter) GetSeverityLevels() []VulnSeverityLevel {
+	if x != nil {
+		return x.SeverityLevels
+	}
+	return nil
+}
+
+func (x *VulnFilter) GetEvents() []*EventCondition {
+	if x != nil {
+		return x.Events
+	}
+	return nil
+}
+
+// EventCondition matches a record with at least one event of event_type whose
+// time falls in [occurred_after, occurred_before); see VulnFilter.events for
+// when events start.
+type EventCondition struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// event_type is the kind of event to match. CGP_EVENT_TYPE_UNSPECIFIED or a
+	// value the server does not know is InvalidArgument on events.
+	EventType CGPEventType `protobuf:"varint,1,opt,name=event_type,json=eventType,proto3,enum=chainguard.platform.argos.CGPEventType" json:"event_type,omitempty"`
+	// occurred_after keeps events at or after it, rounded up to the
+	// microsecond. Alone it is a lower bound.
+	OccurredAfter *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=occurred_after,json=occurredAfter,proto3" json:"occurred_after,omitempty"`
+	// occurred_before keeps events before it, rounded up to the microsecond;
+	// with occurred_after it must still be after it. Alone it is an upper
+	// bound.
+	OccurredBefore *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=occurred_before,json=occurredBefore,proto3" json:"occurred_before,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *EventCondition) Reset() {
+	*x = EventCondition{}
+	mi := &file_argos_vulns_platform_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EventCondition) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EventCondition) ProtoMessage() {}
+
+func (x *EventCondition) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_vulns_platform_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EventCondition.ProtoReflect.Descriptor instead.
+func (*EventCondition) Descriptor() ([]byte, []int) {
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *EventCondition) GetEventType() CGPEventType {
+	if x != nil {
+		return x.EventType
+	}
+	return CGPEventType_CGP_EVENT_TYPE_UNSPECIFIED
+}
+
+func (x *EventCondition) GetOccurredAfter() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredAfter
+	}
+	return nil
+}
+
+func (x *EventCondition) GetOccurredBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.OccurredBefore
+	}
+	return nil
 }
 
 type VulnList struct {
@@ -674,7 +1040,7 @@ type VulnList struct {
 
 func (x *VulnList) Reset() {
 	*x = VulnList{}
-	mi := &file_argos_vulns_platform_proto_msgTypes[5]
+	mi := &file_argos_vulns_platform_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -686,7 +1052,7 @@ func (x *VulnList) String() string {
 func (*VulnList) ProtoMessage() {}
 
 func (x *VulnList) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_vulns_platform_proto_msgTypes[5]
+	mi := &file_argos_vulns_platform_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -699,7 +1065,7 @@ func (x *VulnList) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VulnList.ProtoReflect.Descriptor instead.
 func (*VulnList) Descriptor() ([]byte, []int) {
-	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{5}
+	return file_argos_vulns_platform_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *VulnList) GetVulns() []*OSVRecord {
@@ -746,39 +1112,81 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\acgp_ids\x18\x02 \x03(\tR\x06cgpIds\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1b\n" +
-	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xd3\x06\n" +
+	"\tpage_size\x18\x04 \x01(\x05R\bpageSize\"\xc4\a\n" +
 	"\x13ListOrgVulnsRequest\x12\x1e\n" +
-	"\x06parent\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12\x1c\n" +
-	"\apackage\x18\x02 \x01(\tB\x02\x18\x01R\apackage\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\tR\aversion\x12\x1d\n" +
+	"\x06parent\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12 \n" +
+	"\apackage\x18\x02 \x01(\tB\x06\xe2A\x01\x01\x18\x01R\apackage\x12 \n" +
+	"\aversion\x18\x03 \x01(\tB\x06\xe2A\x01\x01\x18\x01R\aversion\x12\x1d\n" +
 	"\n" +
 	"page_token\x18\x04 \x01(\tR\tpageToken\x12\x1b\n" +
 	"\tpage_size\x18\x05 \x01(\x05R\bpageSize\x12?\n" +
-	"\rupdated_since\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\fupdatedSince\x12\x1c\n" +
-	"\ahas_fix\x18\a \x01(\bH\x00R\x06hasFix\x88\x01\x01\x12 \n" +
-	"\tecosystem\x18\b \x01(\tB\x02\x18\x01R\tecosystem\x12!\n" +
-	"\fpackage_name\x18\t \x01(\tR\vpackageName\x12N\n" +
-	"\x12embargo_ends_after\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x10embargoEndsAfter\x12P\n" +
-	"\x13embargo_ends_before\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x11embargoEndsBefore\x12G\n" +
+	"\rupdated_since\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\fupdatedSince\x12$\n" +
+	"\ahas_fix\x18\a \x01(\bB\x06\xe2A\x01\x01\x18\x01H\x00R\x06hasFix\x88\x01\x01\x12$\n" +
+	"\tecosystem\x18\b \x01(\tB\x06\xe2A\x01\x01\x18\x01R\tecosystem\x12)\n" +
+	"\fpackage_name\x18\t \x01(\tB\x06\xe2A\x01\x01\x18\x01R\vpackageName\x12P\n" +
+	"\x12embargo_ends_after\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x06\xe2A\x01\x01\x18\x01R\x10embargoEndsAfter\x12R\n" +
+	"\x13embargo_ends_before\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x06\xe2A\x01\x01\x18\x01R\x11embargoEndsBefore\x12G\n" +
 	"\border_by\x18\n" +
-	" \x01(\x0e2&.chainguard.platform.argos.VulnOrderByB\x04\xe2A\x01\x01R\aorderBy\x12(\n" +
-	"\rcgp_id_prefix\x18\x0e \x01(\tB\x04\xe2A\x01\x01R\vcgpIdPrefix\x12$\n" +
+	" \x01(\x0e2&.chainguard.platform.argos.VulnOrderByB\x04\xe2A\x01\x01R\aorderBy\x12*\n" +
+	"\rcgp_id_prefix\x18\x0e \x01(\tB\x06\xe2A\x01\x01\x18\x01R\vcgpIdPrefix\x12&\n" +
 	"\n" +
-	"ecosystems\x18\x0f \x03(\tB\x04\xe2A\x01\x01R\n" +
-	"ecosystems\x12'\n" +
-	"\tdisclosed\x18\x12 \x01(\bB\x04\xe2A\x01\x01H\x01R\tdisclosed\x88\x01\x01\x12[\n" +
-	"\x0fseverity_levels\x18\x10 \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevels\x12)\n" +
-	"\rdocument_uidp\x18\x11 \x01(\tB\x04\xe2A\x01\x01R\fdocumentUidpB\n" +
+	"ecosystems\x18\x0f \x03(\tB\x06\xe2A\x01\x01\x18\x01R\n" +
+	"ecosystems\x12)\n" +
+	"\tdisclosed\x18\x12 \x01(\bB\x06\xe2A\x01\x01\x18\x01H\x01R\tdisclosed\x88\x01\x01\x12]\n" +
+	"\x0fseverity_levels\x18\x10 \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x06\xe2A\x01\x01\x18\x01R\x0eseverityLevels\x12)\n" +
+	"\rdocument_uidp\x18\x11 \x01(\tB\x04\xe2A\x01\x01R\fdocumentUidp\x12C\n" +
+	"\x06filter\x18\x13 \x01(\v2%.chainguard.platform.argos.VulnFilterB\x04\xe2A\x01\x01R\x06filterB\n" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +
-	"_disclosed\"\xa4\x01\n" +
+	"_disclosed\"\xe8\x05\n" +
+	"\n" +
+	"VulnFilter\x12$\n" +
+	"\n" +
+	"ecosystems\x18\x01 \x03(\tB\x04\xe2A\x01\x01R\n" +
+	"ecosystems\x12'\n" +
+	"\fpackage_name\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vpackageName\x12\x1e\n" +
+	"\aversion\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\aversion\x12\"\n" +
+	"\ahas_fix\x18\x04 \x01(\bB\x04\xe2A\x01\x01H\x00R\x06hasFix\x88\x01\x01\x12'\n" +
+	"\tdisclosed\x18\x05 \x01(\bB\x04\xe2A\x01\x01H\x01R\tdisclosed\x88\x01\x01\x12N\n" +
+	"\x12embargo_ends_after\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x10embargoEndsAfter\x12P\n" +
+	"\x13embargo_ends_before\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x11embargoEndsBefore\x12(\n" +
+	"\rcgp_id_prefix\x18\b \x01(\tB\x04\xe2A\x01\x01R\vcgpIdPrefix\x12G\n" +
+	"\x0emodified_after\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\rmodifiedAfter\x12I\n" +
+	"\x0fmodified_before\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x0emodifiedBefore\x12[\n" +
+	"\x0fseverity_levels\x18\v \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevels\x12G\n" +
+	"\x06events\x18\f \x03(\v2).chainguard.platform.argos.EventConditionB\x04\xe2A\x01\x01R\x06eventsB\n" +
+	"\n" +
+	"\b_has_fixB\f\n" +
+	"\n" +
+	"_disclosed\"\xf2\x01\n" +
+	"\x0eEventCondition\x12L\n" +
+	"\n" +
+	"event_type\x18\x01 \x01(\x0e2'.chainguard.platform.argos.CGPEventTypeB\x04\xe2A\x01\x02R\teventType\x12G\n" +
+	"\x0eoccurred_after\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\roccurredAfter\x12I\n" +
+	"\x0foccurred_before\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x0eoccurredBefore\"\xa4\x01\n" +
 	"\bVulnList\x12:\n" +
 	"\x05vulns\x18\x01 \x03(\v2$.chainguard.platform.argos.OSVRecordR\x05vulns\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01B\x0e\n" +
-	"\f_total_count*\xf5\x01\n" +
+	"\f_total_count*\xe1\x03\n" +
+	"\fCGPEventType\x12\x1e\n" +
+	"\x1aCGP_EVENT_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aCGP_EVENT_TYPE_CGP_CREATED\x10\x01\x12\x1e\n" +
+	"\x1aCGP_EVENT_TYPE_ALIAS_ADDED\x10\x02\x12!\n" +
+	"\x1dCGP_EVENT_TYPE_RANGE_ENRICHED\x10\x03\x12(\n" +
+	"$CGP_EVENT_TYPE_REMEDIATION_AVAILABLE\x10\x04\x12\"\n" +
+	"\x1eCGP_EVENT_TYPE_EMBARGO_STARTED\x10\x05\x12\"\n" +
+	"\x1eCGP_EVENT_TYPE_EMBARGO_EXPIRED\x10\x06\x12!\n" +
+	"\x1dCGP_EVENT_TYPE_EMBARGO_VOIDED\x10\a\x12)\n" +
+	"%CGP_EVENT_TYPE_CGP_PUBLICLY_DISCLOSED\x10\b\x12 \n" +
+	"\x1cCGP_EVENT_TYPE_CGP_WITHDRAWN\x10\t\x12 \n" +
+	"\x1cCGP_EVENT_TYPE_CORROBORATION\x10\n" +
+	"\x12 \n" +
+	"\x1cCGP_EVENT_TYPE_SIBLING_FOUND\x10\v\x12(\n" +
+	"$CGP_EVENT_TYPE_EMBARGO_WATCH_TRIGGER\x10\f*\xf5\x01\n" +
 	"\x11VulnSeverityLevel\x12#\n" +
 	"\x1fVULN_SEVERITY_LEVEL_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cVULN_SEVERITY_LEVEL_UNSCORED\x10\x01\x12\x1c\n" +
@@ -796,13 +1204,13 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x1bVULN_ORDER_BY_SEVERITY_DESC\x10\x05\x12\x1e\n" +
 	"\x1aVULN_ORDER_BY_SEVERITY_ASC\x10\x06\x12\"\n" +
 	"\x1eVULN_ORDER_BY_EMBARGO_ENDS_ASC\x10\a\x12#\n" +
-	"\x1fVULN_ORDER_BY_EMBARGO_ENDS_DESC\x10\b2\x81\x04\n" +
+	"\x1fVULN_ORDER_BY_EMBARGO_ENDS_DESC\x10\b2\xad\x04\n" +
 	"\n" +
 	"ArgosVulns\x12\xa2\x01\n" +
 	"\bBatchGet\x12/.chainguard.platform.argos.BatchGetVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"@\x82\xd3\xe4\x93\x02.:\x01*\")/argos/v1/orgs/{parent=**}/vulns:batchGet\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xaa\x14\x12\x97\x01\n" +
+	"\x02\xaa\x14\x12\xc3\x01\n" +
 	"\n" +
-	"ListForOrg\x12..chainguard.platform.argos.ListOrgVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"4\x82\xd3\xe4\x93\x02\"\x12 /argos/v1/orgs/{parent=**}/vulns\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"ListForOrg\x12..chainguard.platform.argos.ListOrgVulnsRequest\x1a#.chainguard.platform.argos.VulnList\"`\x82\xd3\xe4\x93\x02NZ*:\x01*\"%/argos/v1/orgs/{parent=**}/vulns:list\x12 /argos/v1/orgs/{parent=**}/vulns\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xaa\x14\x12\xb3\x01\n" +
 	"\x0eListEcosystems\x124.chainguard.platform.argos.ListVulnEcosystemsRequest\x1a,.chainguard.platform.argos.VulnEcosystemList\"=\x82\xd3\xe4\x93\x02+\x12)/argos/v1/orgs/{parent=**}/vulnEcosystems\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xaa\x14B,Z*chainguard.dev/sdk/proto/platform/argos/v1b\x06proto3"
@@ -819,39 +1227,52 @@ func file_argos_vulns_platform_proto_rawDescGZIP() []byte {
 	return file_argos_vulns_platform_proto_rawDescData
 }
 
-var file_argos_vulns_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_argos_vulns_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_argos_vulns_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
+var file_argos_vulns_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_argos_vulns_platform_proto_goTypes = []any{
-	(VulnSeverityLevel)(0),            // 0: chainguard.platform.argos.VulnSeverityLevel
-	(VulnOrderBy)(0),                  // 1: chainguard.platform.argos.VulnOrderBy
-	(*ListVulnEcosystemsRequest)(nil), // 2: chainguard.platform.argos.ListVulnEcosystemsRequest
-	(*VulnEcosystemList)(nil),         // 3: chainguard.platform.argos.VulnEcosystemList
-	(*VulnEcosystem)(nil),             // 4: chainguard.platform.argos.VulnEcosystem
-	(*BatchGetVulnsRequest)(nil),      // 5: chainguard.platform.argos.BatchGetVulnsRequest
-	(*ListOrgVulnsRequest)(nil),       // 6: chainguard.platform.argos.ListOrgVulnsRequest
-	(*VulnList)(nil),                  // 7: chainguard.platform.argos.VulnList
-	(*timestamppb.Timestamp)(nil),     // 8: google.protobuf.Timestamp
-	(*OSVRecord)(nil),                 // 9: chainguard.platform.argos.OSVRecord
+	(CGPEventType)(0),                 // 0: chainguard.platform.argos.CGPEventType
+	(VulnSeverityLevel)(0),            // 1: chainguard.platform.argos.VulnSeverityLevel
+	(VulnOrderBy)(0),                  // 2: chainguard.platform.argos.VulnOrderBy
+	(*ListVulnEcosystemsRequest)(nil), // 3: chainguard.platform.argos.ListVulnEcosystemsRequest
+	(*VulnEcosystemList)(nil),         // 4: chainguard.platform.argos.VulnEcosystemList
+	(*VulnEcosystem)(nil),             // 5: chainguard.platform.argos.VulnEcosystem
+	(*BatchGetVulnsRequest)(nil),      // 6: chainguard.platform.argos.BatchGetVulnsRequest
+	(*ListOrgVulnsRequest)(nil),       // 7: chainguard.platform.argos.ListOrgVulnsRequest
+	(*VulnFilter)(nil),                // 8: chainguard.platform.argos.VulnFilter
+	(*EventCondition)(nil),            // 9: chainguard.platform.argos.EventCondition
+	(*VulnList)(nil),                  // 10: chainguard.platform.argos.VulnList
+	(*timestamppb.Timestamp)(nil),     // 11: google.protobuf.Timestamp
+	(*OSVRecord)(nil),                 // 12: chainguard.platform.argos.OSVRecord
 }
 var file_argos_vulns_platform_proto_depIdxs = []int32{
-	4,  // 0: chainguard.platform.argos.VulnEcosystemList.ecosystems:type_name -> chainguard.platform.argos.VulnEcosystem
-	8,  // 1: chainguard.platform.argos.ListOrgVulnsRequest.updated_since:type_name -> google.protobuf.Timestamp
-	8,  // 2: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_after:type_name -> google.protobuf.Timestamp
-	8,  // 3: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_before:type_name -> google.protobuf.Timestamp
-	1,  // 4: chainguard.platform.argos.ListOrgVulnsRequest.order_by:type_name -> chainguard.platform.argos.VulnOrderBy
-	0,  // 5: chainguard.platform.argos.ListOrgVulnsRequest.severity_levels:type_name -> chainguard.platform.argos.VulnSeverityLevel
-	9,  // 6: chainguard.platform.argos.VulnList.vulns:type_name -> chainguard.platform.argos.OSVRecord
-	5,  // 7: chainguard.platform.argos.ArgosVulns.BatchGet:input_type -> chainguard.platform.argos.BatchGetVulnsRequest
-	6,  // 8: chainguard.platform.argos.ArgosVulns.ListForOrg:input_type -> chainguard.platform.argos.ListOrgVulnsRequest
-	2,  // 9: chainguard.platform.argos.ArgosVulns.ListEcosystems:input_type -> chainguard.platform.argos.ListVulnEcosystemsRequest
-	7,  // 10: chainguard.platform.argos.ArgosVulns.BatchGet:output_type -> chainguard.platform.argos.VulnList
-	7,  // 11: chainguard.platform.argos.ArgosVulns.ListForOrg:output_type -> chainguard.platform.argos.VulnList
-	3,  // 12: chainguard.platform.argos.ArgosVulns.ListEcosystems:output_type -> chainguard.platform.argos.VulnEcosystemList
-	10, // [10:13] is the sub-list for method output_type
-	7,  // [7:10] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	5,  // 0: chainguard.platform.argos.VulnEcosystemList.ecosystems:type_name -> chainguard.platform.argos.VulnEcosystem
+	11, // 1: chainguard.platform.argos.ListOrgVulnsRequest.updated_since:type_name -> google.protobuf.Timestamp
+	11, // 2: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_after:type_name -> google.protobuf.Timestamp
+	11, // 3: chainguard.platform.argos.ListOrgVulnsRequest.embargo_ends_before:type_name -> google.protobuf.Timestamp
+	2,  // 4: chainguard.platform.argos.ListOrgVulnsRequest.order_by:type_name -> chainguard.platform.argos.VulnOrderBy
+	1,  // 5: chainguard.platform.argos.ListOrgVulnsRequest.severity_levels:type_name -> chainguard.platform.argos.VulnSeverityLevel
+	8,  // 6: chainguard.platform.argos.ListOrgVulnsRequest.filter:type_name -> chainguard.platform.argos.VulnFilter
+	11, // 7: chainguard.platform.argos.VulnFilter.embargo_ends_after:type_name -> google.protobuf.Timestamp
+	11, // 8: chainguard.platform.argos.VulnFilter.embargo_ends_before:type_name -> google.protobuf.Timestamp
+	11, // 9: chainguard.platform.argos.VulnFilter.modified_after:type_name -> google.protobuf.Timestamp
+	11, // 10: chainguard.platform.argos.VulnFilter.modified_before:type_name -> google.protobuf.Timestamp
+	1,  // 11: chainguard.platform.argos.VulnFilter.severity_levels:type_name -> chainguard.platform.argos.VulnSeverityLevel
+	9,  // 12: chainguard.platform.argos.VulnFilter.events:type_name -> chainguard.platform.argos.EventCondition
+	0,  // 13: chainguard.platform.argos.EventCondition.event_type:type_name -> chainguard.platform.argos.CGPEventType
+	11, // 14: chainguard.platform.argos.EventCondition.occurred_after:type_name -> google.protobuf.Timestamp
+	11, // 15: chainguard.platform.argos.EventCondition.occurred_before:type_name -> google.protobuf.Timestamp
+	12, // 16: chainguard.platform.argos.VulnList.vulns:type_name -> chainguard.platform.argos.OSVRecord
+	6,  // 17: chainguard.platform.argos.ArgosVulns.BatchGet:input_type -> chainguard.platform.argos.BatchGetVulnsRequest
+	7,  // 18: chainguard.platform.argos.ArgosVulns.ListForOrg:input_type -> chainguard.platform.argos.ListOrgVulnsRequest
+	3,  // 19: chainguard.platform.argos.ArgosVulns.ListEcosystems:input_type -> chainguard.platform.argos.ListVulnEcosystemsRequest
+	10, // 20: chainguard.platform.argos.ArgosVulns.BatchGet:output_type -> chainguard.platform.argos.VulnList
+	10, // 21: chainguard.platform.argos.ArgosVulns.ListForOrg:output_type -> chainguard.platform.argos.VulnList
+	4,  // 22: chainguard.platform.argos.ArgosVulns.ListEcosystems:output_type -> chainguard.platform.argos.VulnEcosystemList
+	20, // [20:23] is the sub-list for method output_type
+	17, // [17:20] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_argos_vulns_platform_proto_init() }
@@ -862,13 +1283,14 @@ func file_argos_vulns_platform_proto_init() {
 	file_argos_osv_platform_proto_init()
 	file_argos_vulns_platform_proto_msgTypes[4].OneofWrappers = []any{}
 	file_argos_vulns_platform_proto_msgTypes[5].OneofWrappers = []any{}
+	file_argos_vulns_platform_proto_msgTypes[7].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_vulns_platform_proto_rawDesc), len(file_argos_vulns_platform_proto_rawDesc)),
-			NumEnums:      2,
-			NumMessages:   6,
+			NumEnums:      3,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
