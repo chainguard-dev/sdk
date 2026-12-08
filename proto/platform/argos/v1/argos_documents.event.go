@@ -16,6 +16,8 @@ var (
 	_ events.Eventable  = (*DeleteArgosDocumentRequest)(nil)
 	_ events.Extendable = (*DeleteArgosDocumentRequest)(nil)
 	_ events.Redactable = (*CreateArgosDocumentRequest)(nil)
+	_ events.Eventable  = (*ArgosDocumentBindingList)(nil)
+	_ events.Redactable = (*ArgosDocumentBindingList)(nil)
 )
 
 // CloudEventsExtension implements chainguard.dev/sdk/events/Extendable.CloudEventsExtension
@@ -61,4 +63,16 @@ func (x *CreateArgosDocumentRequest) CloudEventsRedact() any {
 		ParentId: x.ParentId,
 		Filename: x.Filename,
 	}
+}
+
+// CloudEventsSubject implements chainguard.dev/sdk/events/Eventable.CloudEventsSubject.
+func (x *ArgosDocumentBindingList) CloudEventsSubject() string {
+	return x.GetId()
+}
+
+// CloudEventsRedact implements chainguard.dev/sdk/events/Redactable.CloudEventsRedact.
+// The event records who read which document's bindings, never the filenames,
+// statuses or CGP identifiers it returned.
+func (x *ArgosDocumentBindingList) CloudEventsRedact() any {
+	return &ArgosDocumentBindingList{Id: x.GetId()}
 }

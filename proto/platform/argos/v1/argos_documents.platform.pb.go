@@ -391,7 +391,7 @@ func (x ArgosDocumentStatsRequest_PatchFilter) Number() protoreflect.EnumNumber 
 
 // Deprecated: Use ArgosDocumentStatsRequest_PatchFilter.Descriptor instead.
 func (ArgosDocumentStatsRequest_PatchFilter) EnumDescriptor() ([]byte, []int) {
-	return file_argos_documents_platform_proto_rawDescGZIP(), []int{9, 0}
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{11, 0}
 }
 
 // ArgosDocument is an organization-scoped record describing a
@@ -1167,6 +1167,171 @@ func (x *ArgosDocumentList) GetSkipped() int32 {
 	return 0
 }
 
+// ListArgosDocumentBindingsRequest names the document whose file bindings to
+// list, with optional filters and a page position.
+type ListArgosDocumentBindingsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is the exact UIDP of the document whose bindings are listed.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// filename_contains returns bindings whose filename contains this text,
+	// ignoring case. At most 255 bytes, with no control characters. Empty
+	// applies no filter.
+	FilenameContains string `protobuf:"bytes,2,opt,name=filename_contains,json=filenameContains,proto3" json:"filename_contains,omitempty"`
+	// statuses returns bindings in any of these states. Empty applies no
+	// filter; STATUS_UNSPECIFIED matches bindings with no per-file outcome.
+	// Each value may appear once; a repeated or unknown value is
+	// INVALID_ARGUMENT.
+	Statuses []ArgosDocumentFileBinding_Status `protobuf:"varint,3,rep,packed,name=statuses,proto3,enum=chainguard.platform.argos.ArgosDocumentFileBinding_Status" json:"statuses,omitempty"`
+	// page_size is the maximum number of bindings to return. Default: 50,
+	// Maximum: 200. An unset or negative page_size gets the default and a
+	// larger one is clamped to 200.
+	PageSize int32 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// page_token is the next_page_token of a previous ListBindings response
+	// with the same filters. Opaque; treat as a black box.
+	PageToken     string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListArgosDocumentBindingsRequest) Reset() {
+	*x = ListArgosDocumentBindingsRequest{}
+	mi := &file_argos_documents_platform_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListArgosDocumentBindingsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListArgosDocumentBindingsRequest) ProtoMessage() {}
+
+func (x *ListArgosDocumentBindingsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_documents_platform_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListArgosDocumentBindingsRequest.ProtoReflect.Descriptor instead.
+func (*ListArgosDocumentBindingsRequest) Descriptor() ([]byte, []int) {
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *ListArgosDocumentBindingsRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ListArgosDocumentBindingsRequest) GetFilenameContains() string {
+	if x != nil {
+		return x.FilenameContains
+	}
+	return ""
+}
+
+func (x *ListArgosDocumentBindingsRequest) GetStatuses() []ArgosDocumentFileBinding_Status {
+	if x != nil {
+		return x.Statuses
+	}
+	return nil
+}
+
+func (x *ListArgosDocumentBindingsRequest) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *ListArgosDocumentBindingsRequest) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+// ArgosDocumentBindingList is one page of a document's file bindings.
+type ArgosDocumentBindingList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// items are the page's bindings, sorted by filename.
+	Items []*ArgosDocumentFileBinding `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// next_page_token retrieves the next page. Empty on the last page.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	// total_count is the number of bindings matching the filters, across
+	// pages.
+	TotalCount int64 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	// id is the UIDP of the document the bindings belong to.
+	Id            string `protobuf:"bytes,4,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ArgosDocumentBindingList) Reset() {
+	*x = ArgosDocumentBindingList{}
+	mi := &file_argos_documents_platform_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ArgosDocumentBindingList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ArgosDocumentBindingList) ProtoMessage() {}
+
+func (x *ArgosDocumentBindingList) ProtoReflect() protoreflect.Message {
+	mi := &file_argos_documents_platform_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ArgosDocumentBindingList.ProtoReflect.Descriptor instead.
+func (*ArgosDocumentBindingList) Descriptor() ([]byte, []int) {
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ArgosDocumentBindingList) GetItems() []*ArgosDocumentFileBinding {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *ArgosDocumentBindingList) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *ArgosDocumentBindingList) GetTotalCount() int64 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+func (x *ArgosDocumentBindingList) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 type ArgosDocumentStatsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// uidp filters documents based on their position in the group hierarchy.
@@ -1189,7 +1354,7 @@ type ArgosDocumentStatsRequest struct {
 
 func (x *ArgosDocumentStatsRequest) Reset() {
 	*x = ArgosDocumentStatsRequest{}
-	mi := &file_argos_documents_platform_proto_msgTypes[9]
+	mi := &file_argos_documents_platform_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1201,7 +1366,7 @@ func (x *ArgosDocumentStatsRequest) String() string {
 func (*ArgosDocumentStatsRequest) ProtoMessage() {}
 
 func (x *ArgosDocumentStatsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_documents_platform_proto_msgTypes[9]
+	mi := &file_argos_documents_platform_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1214,7 +1379,7 @@ func (x *ArgosDocumentStatsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArgosDocumentStatsRequest.ProtoReflect.Descriptor instead.
 func (*ArgosDocumentStatsRequest) Descriptor() ([]byte, []int) {
-	return file_argos_documents_platform_proto_rawDescGZIP(), []int{9}
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ArgosDocumentStatsRequest) GetUidp() *v1.UIDPFilter {
@@ -1272,7 +1437,7 @@ type ArgosDocumentStats struct {
 
 func (x *ArgosDocumentStats) Reset() {
 	*x = ArgosDocumentStats{}
-	mi := &file_argos_documents_platform_proto_msgTypes[10]
+	mi := &file_argos_documents_platform_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1284,7 +1449,7 @@ func (x *ArgosDocumentStats) String() string {
 func (*ArgosDocumentStats) ProtoMessage() {}
 
 func (x *ArgosDocumentStats) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_documents_platform_proto_msgTypes[10]
+	mi := &file_argos_documents_platform_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1297,7 +1462,7 @@ func (x *ArgosDocumentStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArgosDocumentStats.ProtoReflect.Descriptor instead.
 func (*ArgosDocumentStats) Descriptor() ([]byte, []int) {
-	return file_argos_documents_platform_proto_rawDescGZIP(), []int{10}
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ArgosDocumentStats) GetSubmissions() map[string]int64 {
@@ -1345,7 +1510,7 @@ type ArgosDocumentCGPStats struct {
 
 func (x *ArgosDocumentCGPStats) Reset() {
 	*x = ArgosDocumentCGPStats{}
-	mi := &file_argos_documents_platform_proto_msgTypes[11]
+	mi := &file_argos_documents_platform_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1357,7 +1522,7 @@ func (x *ArgosDocumentCGPStats) String() string {
 func (*ArgosDocumentCGPStats) ProtoMessage() {}
 
 func (x *ArgosDocumentCGPStats) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_documents_platform_proto_msgTypes[11]
+	mi := &file_argos_documents_platform_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1370,7 +1535,7 @@ func (x *ArgosDocumentCGPStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArgosDocumentCGPStats.ProtoReflect.Descriptor instead.
 func (*ArgosDocumentCGPStats) Descriptor() ([]byte, []int) {
-	return file_argos_documents_platform_proto_rawDescGZIP(), []int{11}
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ArgosDocumentCGPStats) GetNovel() int64 {
@@ -1415,7 +1580,7 @@ type ArgosDocumentPatchStats struct {
 
 func (x *ArgosDocumentPatchStats) Reset() {
 	*x = ArgosDocumentPatchStats{}
-	mi := &file_argos_documents_platform_proto_msgTypes[12]
+	mi := &file_argos_documents_platform_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1427,7 +1592,7 @@ func (x *ArgosDocumentPatchStats) String() string {
 func (*ArgosDocumentPatchStats) ProtoMessage() {}
 
 func (x *ArgosDocumentPatchStats) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_documents_platform_proto_msgTypes[12]
+	mi := &file_argos_documents_platform_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1440,7 +1605,7 @@ func (x *ArgosDocumentPatchStats) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ArgosDocumentPatchStats.ProtoReflect.Descriptor instead.
 func (*ArgosDocumentPatchStats) Descriptor() ([]byte, []int) {
-	return file_argos_documents_platform_proto_rawDescGZIP(), []int{12}
+	return file_argos_documents_platform_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *ArgosDocumentPatchStats) GetFixAvailable() int64 {
@@ -1480,7 +1645,7 @@ type ArgosDocumentFileBinding_Finding struct {
 
 func (x *ArgosDocumentFileBinding_Finding) Reset() {
 	*x = ArgosDocumentFileBinding_Finding{}
-	mi := &file_argos_documents_platform_proto_msgTypes[13]
+	mi := &file_argos_documents_platform_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1492,7 +1657,7 @@ func (x *ArgosDocumentFileBinding_Finding) String() string {
 func (*ArgosDocumentFileBinding_Finding) ProtoMessage() {}
 
 func (x *ArgosDocumentFileBinding_Finding) ProtoReflect() protoreflect.Message {
-	mi := &file_argos_documents_platform_proto_msgTypes[13]
+	mi := &file_argos_documents_platform_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1626,7 +1791,21 @@ const file_argos_documents_platform_proto_rawDesc = "" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01\x12\x18\n" +
 	"\askipped\x18\x04 \x01(\x05R\askippedB\x0e\n" +
-	"\f_total_count\"\xa7\x04\n" +
+	"\f_total_count\"\x9a\x02\n" +
+	" ListArgosDocumentBindingsRequest\x12\x1a\n" +
+	"\x02id\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x02id\x124\n" +
+	"\x11filename_contains\x18\x02 \x01(\tB\a\xe2A\x01\x01\x80\x01\x01R\x10filenameContains\x12\\\n" +
+	"\bstatuses\x18\x03 \x03(\x0e2:.chainguard.platform.argos.ArgosDocumentFileBinding.StatusB\x04\xe2A\x01\x01R\bstatuses\x12!\n" +
+	"\tpage_size\x18\x04 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
+	"\n" +
+	"page_token\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xc4\x01\n" +
+	"\x18ArgosDocumentBindingList\x12I\n" +
+	"\x05items\x18\x01 \x03(\v23.chainguard.platform.argos.ArgosDocumentFileBindingR\x05items\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
+	"\vtotal_count\x18\x03 \x01(\x03R\n" +
+	"totalCount\x12\x14\n" +
+	"\x02id\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\x02id\"\xa7\x04\n" +
 	"\x19ArgosDocumentStatsRequest\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12G\n" +
 	"\x06status\x18\x02 \x01(\x0e2/.chainguard.platform.argos.ArgosDocument.StatusR\x06status\x12?\n" +
@@ -1661,7 +1840,7 @@ const file_argos_documents_platform_proto_rawDesc = "" +
 	"\tby_status\x18\x03 \x03(\v2@.chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntryB\x02\x18\x01R\bbyStatus\x1a;\n" +
 	"\rByStatusEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x012\xa7\a\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x012\xa1\t\n" +
 	"\x0eArgosDocuments\x12\xe2\x01\n" +
 	"\x06Create\x125.chainguard.platform.argos.CreateArgosDocumentRequest\x1a(.chainguard.platform.argos.ArgosDocument\"w\x82\xd3\xe4\x93\x02':\x01*\"\"/argos/v1/documents/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xa9\x14\xc2\xf0\x8e\xfc\v8\n" +
@@ -1669,7 +1848,10 @@ const file_argos_documents_platform_proto_rawDesc = "" +
 	"\x04List\x12..chainguard.platform.argos.ArgosDocumentFilter\x1a,.chainguard.platform.argos.ArgosDocumentList\")\x82\xd3\xe4\x93\x02\x15\x12\x13/argos/v1/documents\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xaa\x14\x10\x01\x12\x9d\x01\n" +
 	"\x05Stats\x124.chainguard.platform.argos.ArgosDocumentStatsRequest\x1a-.chainguard.platform.argos.ArgosDocumentStats\"/\x82\xd3\xe4\x93\x02\x1b\x12\x19/argos/v1/documents/stats\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
-	"\x02\xaa\x14\x10\x01\x12\xc6\x01\n" +
+	"\x02\xaa\x14\x10\x01\x12\xf7\x01\n" +
+	"\fListBindings\x12;.chainguard.platform.argos.ListArgosDocumentBindingsRequest\x1a3.chainguard.platform.argos.ArgosDocumentBindingList\"u\x82\xd3\xe4\x93\x02&\x12$/argos/v1/documents/{id=**}/bindings\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xaa\x14\xc2\xf0\x8e\xfc\v7\n" +
+	"5dev.chainguard.api.argos.documents.bindings.listed.v1\x12\xc6\x01\n" +
 	"\x06Delete\x125.chainguard.platform.argos.DeleteArgosDocumentRequest\x1a\x16.google.protobuf.Empty\"m\x82\xd3\xe4\x93\x02\x1d*\x1b/argos/v1/documents/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xab\x14\xc2\xf0\x8e\xfc\v8\n" +
 	"-dev.chainguard.api.argos.documents.deleted.v1\x12\x05group\x18\x01\x12\xb4\x01\n" +
@@ -1689,7 +1871,7 @@ func file_argos_documents_platform_proto_rawDescGZIP() []byte {
 }
 
 var file_argos_documents_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
-var file_argos_documents_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_argos_documents_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_argos_documents_platform_proto_goTypes = []any{
 	(ArgosDocument_Status)(0),                     // 0: chainguard.platform.argos.ArgosDocument.Status
 	(ArgosDocumentFileBinding_Status)(0),          // 1: chainguard.platform.argos.ArgosDocumentFileBinding.Status
@@ -1705,60 +1887,66 @@ var file_argos_documents_platform_proto_goTypes = []any{
 	(*DeleteArgosDocumentRequest)(nil),            // 11: chainguard.platform.argos.DeleteArgosDocumentRequest
 	(*ArgosDocumentFilter)(nil),                   // 12: chainguard.platform.argos.ArgosDocumentFilter
 	(*ArgosDocumentList)(nil),                     // 13: chainguard.platform.argos.ArgosDocumentList
-	(*ArgosDocumentStatsRequest)(nil),             // 14: chainguard.platform.argos.ArgosDocumentStatsRequest
-	(*ArgosDocumentStats)(nil),                    // 15: chainguard.platform.argos.ArgosDocumentStats
-	(*ArgosDocumentCGPStats)(nil),                 // 16: chainguard.platform.argos.ArgosDocumentCGPStats
-	(*ArgosDocumentPatchStats)(nil),               // 17: chainguard.platform.argos.ArgosDocumentPatchStats
-	(*ArgosDocumentFileBinding_Finding)(nil),      // 18: chainguard.platform.argos.ArgosDocumentFileBinding.Finding
-	nil,                                           // 19: chainguard.platform.argos.ArgosDocumentStats.SubmissionsEntry
-	nil,                                           // 20: chainguard.platform.argos.ArgosDocumentStats.FindingsEntry
-	nil,                                           // 21: chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntry
-	(*timestamppb.Timestamp)(nil),                 // 22: google.protobuf.Timestamp
-	(*v1.UIDPFilter)(nil),                         // 23: chainguard.platform.common.UIDPFilter
-	(*emptypb.Empty)(nil),                         // 24: google.protobuf.Empty
+	(*ListArgosDocumentBindingsRequest)(nil),      // 14: chainguard.platform.argos.ListArgosDocumentBindingsRequest
+	(*ArgosDocumentBindingList)(nil),              // 15: chainguard.platform.argos.ArgosDocumentBindingList
+	(*ArgosDocumentStatsRequest)(nil),             // 16: chainguard.platform.argos.ArgosDocumentStatsRequest
+	(*ArgosDocumentStats)(nil),                    // 17: chainguard.platform.argos.ArgosDocumentStats
+	(*ArgosDocumentCGPStats)(nil),                 // 18: chainguard.platform.argos.ArgosDocumentCGPStats
+	(*ArgosDocumentPatchStats)(nil),               // 19: chainguard.platform.argos.ArgosDocumentPatchStats
+	(*ArgosDocumentFileBinding_Finding)(nil),      // 20: chainguard.platform.argos.ArgosDocumentFileBinding.Finding
+	nil,                                           // 21: chainguard.platform.argos.ArgosDocumentStats.SubmissionsEntry
+	nil,                                           // 22: chainguard.platform.argos.ArgosDocumentStats.FindingsEntry
+	nil,                                           // 23: chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntry
+	(*timestamppb.Timestamp)(nil),                 // 24: google.protobuf.Timestamp
+	(*v1.UIDPFilter)(nil),                         // 25: chainguard.platform.common.UIDPFilter
+	(*emptypb.Empty)(nil),                         // 26: google.protobuf.Empty
 }
 var file_argos_documents_platform_proto_depIdxs = []int32{
 	0,  // 0: chainguard.platform.argos.ArgosDocument.status:type_name -> chainguard.platform.argos.ArgosDocument.Status
-	22, // 1: chainguard.platform.argos.ArgosDocument.created_at:type_name -> google.protobuf.Timestamp
-	22, // 2: chainguard.platform.argos.ArgosDocument.updated_at:type_name -> google.protobuf.Timestamp
+	24, // 1: chainguard.platform.argos.ArgosDocument.created_at:type_name -> google.protobuf.Timestamp
+	24, // 2: chainguard.platform.argos.ArgosDocument.updated_at:type_name -> google.protobuf.Timestamp
 	7,  // 3: chainguard.platform.argos.ArgosDocument.bindings:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding
 	6,  // 4: chainguard.platform.argos.ArgosDocument.finding_counts:type_name -> chainguard.platform.argos.ArgosDocumentFindingCounts
 	1,  // 5: chainguard.platform.argos.ArgosDocumentFileBinding.status:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Status
-	22, // 6: chainguard.platform.argos.ArgosDocumentFileBinding.processing_started_at:type_name -> google.protobuf.Timestamp
+	24, // 6: chainguard.platform.argos.ArgosDocumentFileBinding.processing_started_at:type_name -> google.protobuf.Timestamp
 	2,  // 7: chainguard.platform.argos.ArgosDocumentFileBinding.failure_reason:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.FailureReason
-	18, // 8: chainguard.platform.argos.ArgosDocumentFileBinding.findings:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Finding
-	23, // 9: chainguard.platform.argos.ArgosDocumentFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	20, // 8: chainguard.platform.argos.ArgosDocumentFileBinding.findings:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Finding
+	25, // 9: chainguard.platform.argos.ArgosDocumentFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	0,  // 10: chainguard.platform.argos.ArgosDocumentFilter.status:type_name -> chainguard.platform.argos.ArgosDocument.Status
-	22, // 11: chainguard.platform.argos.ArgosDocumentFilter.created_since:type_name -> google.protobuf.Timestamp
-	22, // 12: chainguard.platform.argos.ArgosDocumentFilter.created_before:type_name -> google.protobuf.Timestamp
-	22, // 13: chainguard.platform.argos.ArgosDocumentFilter.updated_since:type_name -> google.protobuf.Timestamp
+	24, // 11: chainguard.platform.argos.ArgosDocumentFilter.created_since:type_name -> google.protobuf.Timestamp
+	24, // 12: chainguard.platform.argos.ArgosDocumentFilter.created_before:type_name -> google.protobuf.Timestamp
+	24, // 13: chainguard.platform.argos.ArgosDocumentFilter.updated_since:type_name -> google.protobuf.Timestamp
 	5,  // 14: chainguard.platform.argos.ArgosDocumentList.items:type_name -> chainguard.platform.argos.ArgosDocument
-	23, // 15: chainguard.platform.argos.ArgosDocumentStatsRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	0,  // 16: chainguard.platform.argos.ArgosDocumentStatsRequest.status:type_name -> chainguard.platform.argos.ArgosDocument.Status
-	22, // 17: chainguard.platform.argos.ArgosDocumentStatsRequest.created_since:type_name -> google.protobuf.Timestamp
-	1,  // 18: chainguard.platform.argos.ArgosDocumentStatsRequest.finding_status:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Status
-	4,  // 19: chainguard.platform.argos.ArgosDocumentStatsRequest.patch_filter:type_name -> chainguard.platform.argos.ArgosDocumentStatsRequest.PatchFilter
-	19, // 20: chainguard.platform.argos.ArgosDocumentStats.submissions:type_name -> chainguard.platform.argos.ArgosDocumentStats.SubmissionsEntry
-	20, // 21: chainguard.platform.argos.ArgosDocumentStats.findings:type_name -> chainguard.platform.argos.ArgosDocumentStats.FindingsEntry
-	16, // 22: chainguard.platform.argos.ArgosDocumentStats.cgps:type_name -> chainguard.platform.argos.ArgosDocumentCGPStats
-	17, // 23: chainguard.platform.argos.ArgosDocumentStats.patches:type_name -> chainguard.platform.argos.ArgosDocumentPatchStats
-	21, // 24: chainguard.platform.argos.ArgosDocumentPatchStats.by_status:type_name -> chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntry
-	3,  // 25: chainguard.platform.argos.ArgosDocumentFileBinding.Finding.outcome:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Finding.Outcome
-	8,  // 26: chainguard.platform.argos.ArgosDocuments.Create:input_type -> chainguard.platform.argos.CreateArgosDocumentRequest
-	12, // 27: chainguard.platform.argos.ArgosDocuments.List:input_type -> chainguard.platform.argos.ArgosDocumentFilter
-	14, // 28: chainguard.platform.argos.ArgosDocuments.Stats:input_type -> chainguard.platform.argos.ArgosDocumentStatsRequest
-	11, // 29: chainguard.platform.argos.ArgosDocuments.Delete:input_type -> chainguard.platform.argos.DeleteArgosDocumentRequest
-	9,  // 30: chainguard.platform.argos.ArgosDocuments.GetOrgPublicKey:input_type -> chainguard.platform.argos.GetArgosOrgPublicKeyRequest
-	5,  // 31: chainguard.platform.argos.ArgosDocuments.Create:output_type -> chainguard.platform.argos.ArgosDocument
-	13, // 32: chainguard.platform.argos.ArgosDocuments.List:output_type -> chainguard.platform.argos.ArgosDocumentList
-	15, // 33: chainguard.platform.argos.ArgosDocuments.Stats:output_type -> chainguard.platform.argos.ArgosDocumentStats
-	24, // 34: chainguard.platform.argos.ArgosDocuments.Delete:output_type -> google.protobuf.Empty
-	10, // 35: chainguard.platform.argos.ArgosDocuments.GetOrgPublicKey:output_type -> chainguard.platform.argos.ArgosOrgPublicKey
-	31, // [31:36] is the sub-list for method output_type
-	26, // [26:31] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	1,  // 15: chainguard.platform.argos.ListArgosDocumentBindingsRequest.statuses:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Status
+	7,  // 16: chainguard.platform.argos.ArgosDocumentBindingList.items:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding
+	25, // 17: chainguard.platform.argos.ArgosDocumentStatsRequest.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	0,  // 18: chainguard.platform.argos.ArgosDocumentStatsRequest.status:type_name -> chainguard.platform.argos.ArgosDocument.Status
+	24, // 19: chainguard.platform.argos.ArgosDocumentStatsRequest.created_since:type_name -> google.protobuf.Timestamp
+	1,  // 20: chainguard.platform.argos.ArgosDocumentStatsRequest.finding_status:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Status
+	4,  // 21: chainguard.platform.argos.ArgosDocumentStatsRequest.patch_filter:type_name -> chainguard.platform.argos.ArgosDocumentStatsRequest.PatchFilter
+	21, // 22: chainguard.platform.argos.ArgosDocumentStats.submissions:type_name -> chainguard.platform.argos.ArgosDocumentStats.SubmissionsEntry
+	22, // 23: chainguard.platform.argos.ArgosDocumentStats.findings:type_name -> chainguard.platform.argos.ArgosDocumentStats.FindingsEntry
+	18, // 24: chainguard.platform.argos.ArgosDocumentStats.cgps:type_name -> chainguard.platform.argos.ArgosDocumentCGPStats
+	19, // 25: chainguard.platform.argos.ArgosDocumentStats.patches:type_name -> chainguard.platform.argos.ArgosDocumentPatchStats
+	23, // 26: chainguard.platform.argos.ArgosDocumentPatchStats.by_status:type_name -> chainguard.platform.argos.ArgosDocumentPatchStats.ByStatusEntry
+	3,  // 27: chainguard.platform.argos.ArgosDocumentFileBinding.Finding.outcome:type_name -> chainguard.platform.argos.ArgosDocumentFileBinding.Finding.Outcome
+	8,  // 28: chainguard.platform.argos.ArgosDocuments.Create:input_type -> chainguard.platform.argos.CreateArgosDocumentRequest
+	12, // 29: chainguard.platform.argos.ArgosDocuments.List:input_type -> chainguard.platform.argos.ArgosDocumentFilter
+	16, // 30: chainguard.platform.argos.ArgosDocuments.Stats:input_type -> chainguard.platform.argos.ArgosDocumentStatsRequest
+	14, // 31: chainguard.platform.argos.ArgosDocuments.ListBindings:input_type -> chainguard.platform.argos.ListArgosDocumentBindingsRequest
+	11, // 32: chainguard.platform.argos.ArgosDocuments.Delete:input_type -> chainguard.platform.argos.DeleteArgosDocumentRequest
+	9,  // 33: chainguard.platform.argos.ArgosDocuments.GetOrgPublicKey:input_type -> chainguard.platform.argos.GetArgosOrgPublicKeyRequest
+	5,  // 34: chainguard.platform.argos.ArgosDocuments.Create:output_type -> chainguard.platform.argos.ArgosDocument
+	13, // 35: chainguard.platform.argos.ArgosDocuments.List:output_type -> chainguard.platform.argos.ArgosDocumentList
+	17, // 36: chainguard.platform.argos.ArgosDocuments.Stats:output_type -> chainguard.platform.argos.ArgosDocumentStats
+	15, // 37: chainguard.platform.argos.ArgosDocuments.ListBindings:output_type -> chainguard.platform.argos.ArgosDocumentBindingList
+	26, // 38: chainguard.platform.argos.ArgosDocuments.Delete:output_type -> google.protobuf.Empty
+	10, // 39: chainguard.platform.argos.ArgosDocuments.GetOrgPublicKey:output_type -> chainguard.platform.argos.ArgosOrgPublicKey
+	34, // [34:40] is the sub-list for method output_type
+	28, // [28:34] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_argos_documents_platform_proto_init() }
@@ -1767,14 +1955,14 @@ func file_argos_documents_platform_proto_init() {
 		return
 	}
 	file_argos_documents_platform_proto_msgTypes[8].OneofWrappers = []any{}
-	file_argos_documents_platform_proto_msgTypes[9].OneofWrappers = []any{}
+	file_argos_documents_platform_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_argos_documents_platform_proto_rawDesc), len(file_argos_documents_platform_proto_rawDesc)),
 			NumEnums:      5,
-			NumMessages:   17,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

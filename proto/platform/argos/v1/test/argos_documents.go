@@ -22,10 +22,11 @@ var _ argos.ArgosDocumentsClient = (*MockArgosDocumentsClient)(nil)
 type MockArgosDocumentsClient struct {
 	argos.ArgosDocumentsClient
 
-	OnCreate []ArgosDocumentsOnCreate
-	OnList   []ArgosDocumentsOnList
-	OnStats  []ArgosDocumentsOnStats
-	OnDelete []ArgosDocumentsOnDelete
+	OnCreate       []ArgosDocumentsOnCreate
+	OnList         []ArgosDocumentsOnList
+	OnStats        []ArgosDocumentsOnStats
+	OnDelete       []ArgosDocumentsOnDelete
+	OnListBindings []ArgosDocumentsOnListBindings
 }
 
 type ArgosDocumentsOnCreate struct {
@@ -43,6 +44,12 @@ type ArgosDocumentsOnList struct {
 type ArgosDocumentsOnStats struct {
 	Given *argos.ArgosDocumentStatsRequest
 	Stats *argos.ArgosDocumentStats
+	Error error
+}
+
+type ArgosDocumentsOnListBindings struct {
+	Given *argos.ListArgosDocumentBindingsRequest
+	List  *argos.ArgosDocumentBindingList
 	Error error
 }
 
@@ -73,6 +80,15 @@ func (m MockArgosDocumentsClient) Stats(_ context.Context, given *argos.ArgosDoc
 	for _, o := range m.OnStats {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.Stats, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m MockArgosDocumentsClient) ListBindings(_ context.Context, given *argos.ListArgosDocumentBindingsRequest, _ ...grpc.CallOption) (*argos.ArgosDocumentBindingList, error) {
+	for _, o := range m.OnListBindings {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.List, o.Error
 		}
 	}
 	return nil, fmt.Errorf("mock not found for %v", given)

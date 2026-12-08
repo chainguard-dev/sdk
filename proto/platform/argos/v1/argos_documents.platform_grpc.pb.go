@@ -23,6 +23,7 @@ const (
 	ArgosDocuments_Create_FullMethodName          = "/chainguard.platform.argos.ArgosDocuments/Create"
 	ArgosDocuments_List_FullMethodName            = "/chainguard.platform.argos.ArgosDocuments/List"
 	ArgosDocuments_Stats_FullMethodName           = "/chainguard.platform.argos.ArgosDocuments/Stats"
+	ArgosDocuments_ListBindings_FullMethodName    = "/chainguard.platform.argos.ArgosDocuments/ListBindings"
 	ArgosDocuments_Delete_FullMethodName          = "/chainguard.platform.argos.ArgosDocuments/Delete"
 	ArgosDocuments_GetOrgPublicKey_FullMethodName = "/chainguard.platform.argos.ArgosDocuments/GetOrgPublicKey"
 )
@@ -39,6 +40,9 @@ type ArgosDocumentsClient interface {
 	// RESOURCE_EXHAUSTED when the documents reference more than 50,000 CGP
 	// identifiers, and UNAVAILABLE when the identifiers' records can't be read.
 	Stats(ctx context.Context, in *ArgosDocumentStatsRequest, opts ...grpc.CallOption) (*ArgosDocumentStats, error)
+	// ListBindings returns a page of one document's file bindings, sorted by
+	// filename, with the total of the bindings matching the filters.
+	ListBindings(ctx context.Context, in *ListArgosDocumentBindingsRequest, opts ...grpc.CallOption) (*ArgosDocumentBindingList, error)
 	Delete(ctx context.Context, in *DeleteArgosDocumentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetOrgPublicKey returns the PEM-encoded RSA-OAEP public key for the
 	// given organization. Clients fetch this once per upload destination and
@@ -85,6 +89,16 @@ func (c *argosDocumentsClient) Stats(ctx context.Context, in *ArgosDocumentStats
 	return out, nil
 }
 
+func (c *argosDocumentsClient) ListBindings(ctx context.Context, in *ListArgosDocumentBindingsRequest, opts ...grpc.CallOption) (*ArgosDocumentBindingList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ArgosDocumentBindingList)
+	err := c.cc.Invoke(ctx, ArgosDocuments_ListBindings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *argosDocumentsClient) Delete(ctx context.Context, in *DeleteArgosDocumentRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -117,6 +131,9 @@ type ArgosDocumentsServer interface {
 	// RESOURCE_EXHAUSTED when the documents reference more than 50,000 CGP
 	// identifiers, and UNAVAILABLE when the identifiers' records can't be read.
 	Stats(context.Context, *ArgosDocumentStatsRequest) (*ArgosDocumentStats, error)
+	// ListBindings returns a page of one document's file bindings, sorted by
+	// filename, with the total of the bindings matching the filters.
+	ListBindings(context.Context, *ListArgosDocumentBindingsRequest) (*ArgosDocumentBindingList, error)
 	Delete(context.Context, *DeleteArgosDocumentRequest) (*emptypb.Empty, error)
 	// GetOrgPublicKey returns the PEM-encoded RSA-OAEP public key for the
 	// given organization. Clients fetch this once per upload destination and
@@ -141,6 +158,9 @@ func (UnimplementedArgosDocumentsServer) List(context.Context, *ArgosDocumentFil
 }
 func (UnimplementedArgosDocumentsServer) Stats(context.Context, *ArgosDocumentStatsRequest) (*ArgosDocumentStats, error) {
 	return nil, status.Error(codes.Unimplemented, "method Stats not implemented")
+}
+func (UnimplementedArgosDocumentsServer) ListBindings(context.Context, *ListArgosDocumentBindingsRequest) (*ArgosDocumentBindingList, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListBindings not implemented")
 }
 func (UnimplementedArgosDocumentsServer) Delete(context.Context, *DeleteArgosDocumentRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method Delete not implemented")
@@ -223,6 +243,24 @@ func _ArgosDocuments_Stats_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ArgosDocuments_ListBindings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListArgosDocumentBindingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ArgosDocumentsServer).ListBindings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ArgosDocuments_ListBindings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ArgosDocumentsServer).ListBindings(ctx, req.(*ListArgosDocumentBindingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ArgosDocuments_Delete_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteArgosDocumentRequest)
 	if err := dec(in); err != nil {
@@ -277,6 +315,10 @@ var ArgosDocuments_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Stats",
 			Handler:    _ArgosDocuments_Stats_Handler,
+		},
+		{
+			MethodName: "ListBindings",
+			Handler:    _ArgosDocuments_ListBindings_Handler,
 		},
 		{
 			MethodName: "Delete",

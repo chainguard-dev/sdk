@@ -59,6 +59,24 @@ service ArgosDocuments {
     };
   }
 
+  // ListBindings returns a page of one document's file bindings, sorted by
+  // filename, with the total of the bindings matching the filters.
+  rpc ListBindings(ListArgosDocumentBindingsRequest)
+      returns (ArgosDocumentBindingList) {
+    option (google.api.http) = {
+      get: "/argos/v1/documents/{id=**}/bindings"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_ARGOS_DOCUMENTS_LIST]
+      }
+    };
+    option (chainguard.annotations.events) = {
+      type: "dev.chainguard.api.argos.documents.bindings.listed.v1"
+      audience: INTERNAL
+    };
+  }
+
   rpc Delete(DeleteArgosDocumentRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       delete: "/argos/v1/documents/{id=**}"
@@ -420,6 +438,55 @@ message ArgosDocumentList {
   // Number of results that were skipped. Accumulates across paginated
   // requests.
   int32 skipped = 4;
+}
+
+// ListArgosDocumentBindingsRequest names the document whose file bindings to
+// list, with optional filters and a page position.
+message ListArgosDocumentBindingsRequest {
+  // id is the exact UIDP of the document whose bindings are listed.
+  string id = 1 [(chainguard.annotations.iam_scope) = true,
+    (google.api.field_behavior) = REQUIRED];
+
+  // filename_contains returns bindings whose filename contains this text,
+  // ignoring case. At most 255 bytes, with no control characters. Empty
+  // applies no filter.
+  string filename_contains = 2 [
+    (google.api.field_behavior) = OPTIONAL,
+    debug_redact = true
+  ];
+
+  // statuses returns bindings in any of these states. Empty applies no
+  // filter; STATUS_UNSPECIFIED matches bindings with no per-file outcome.
+  // Each value may appear once; a repeated or unknown value is
+  // INVALID_ARGUMENT.
+  repeated ArgosDocumentFileBinding.Status statuses = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+
+  // page_size is the maximum number of bindings to return. Default: 50,
+  // Maximum: 200. An unset or negative page_size gets the default and a
+  // larger one is clamped to 200.
+  int32 page_size = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is the next_page_token of a previous ListBindings response
+  // with the same filters. Opaque; treat as a black box.
+  string page_token = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ArgosDocumentBindingList is one page of a document's file bindings.
+message ArgosDocumentBindingList {
+  // items are the page's bindings, sorted by filename.
+  repeated ArgosDocumentFileBinding items = 1;
+
+  // next_page_token retrieves the next page. Empty on the last page.
+  string next_page_token = 2;
+
+  // total_count is the number of bindings matching the filters, across
+  // pages.
+  int64 total_count = 3;
+
+  // id is the UIDP of the document the bindings belong to.
+  string id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message ArgosDocumentStatsRequest {
