@@ -486,7 +486,8 @@ var LibraryPolicyBindings_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	LibraryPolicyBlockEvents_ListBlockEvents_FullMethodName = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/ListBlockEvents"
+	LibraryPolicyBlockEvents_ListBlockEvents_FullMethodName      = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/ListBlockEvents"
+	LibraryPolicyBlockEvents_GetBlockEventSummary_FullMethodName = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/GetBlockEventSummary"
 )
 
 // LibraryPolicyBlockEventsClient is the client API for LibraryPolicyBlockEvents service.
@@ -498,6 +499,11 @@ const (
 // exposed in the public API.
 type LibraryPolicyBlockEventsClient interface {
 	ListBlockEvents(ctx context.Context, in *LibraryPolicyBlockEventFilter, opts ...grpc.CallOption) (*LibraryPolicyBlockEventList, error)
+	// GetBlockEventSummary aggregates one org's enforced malware-policy rows.
+	// Counts exclude scan_pending rows. Counts are ledger observations, not exact
+	// HTTP request totals or a count of independently confirmed malware
+	// verdicts.
+	GetBlockEventSummary(ctx context.Context, in *LibraryPolicyBlockEventSummaryFilter, opts ...grpc.CallOption) (*LibraryPolicyBlockEventSummary, error)
 }
 
 type libraryPolicyBlockEventsClient struct {
@@ -518,6 +524,16 @@ func (c *libraryPolicyBlockEventsClient) ListBlockEvents(ctx context.Context, in
 	return out, nil
 }
 
+func (c *libraryPolicyBlockEventsClient) GetBlockEventSummary(ctx context.Context, in *LibraryPolicyBlockEventSummaryFilter, opts ...grpc.CallOption) (*LibraryPolicyBlockEventSummary, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LibraryPolicyBlockEventSummary)
+	err := c.cc.Invoke(ctx, LibraryPolicyBlockEvents_GetBlockEventSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LibraryPolicyBlockEventsServer is the server API for LibraryPolicyBlockEvents service.
 // All implementations must embed UnimplementedLibraryPolicyBlockEventsServer
 // for forward compatibility.
@@ -527,6 +543,11 @@ func (c *libraryPolicyBlockEventsClient) ListBlockEvents(ctx context.Context, in
 // exposed in the public API.
 type LibraryPolicyBlockEventsServer interface {
 	ListBlockEvents(context.Context, *LibraryPolicyBlockEventFilter) (*LibraryPolicyBlockEventList, error)
+	// GetBlockEventSummary aggregates one org's enforced malware-policy rows.
+	// Counts exclude scan_pending rows. Counts are ledger observations, not exact
+	// HTTP request totals or a count of independently confirmed malware
+	// verdicts.
+	GetBlockEventSummary(context.Context, *LibraryPolicyBlockEventSummaryFilter) (*LibraryPolicyBlockEventSummary, error)
 	mustEmbedUnimplementedLibraryPolicyBlockEventsServer()
 }
 
@@ -539,6 +560,9 @@ type UnimplementedLibraryPolicyBlockEventsServer struct{}
 
 func (UnimplementedLibraryPolicyBlockEventsServer) ListBlockEvents(context.Context, *LibraryPolicyBlockEventFilter) (*LibraryPolicyBlockEventList, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListBlockEvents not implemented")
+}
+func (UnimplementedLibraryPolicyBlockEventsServer) GetBlockEventSummary(context.Context, *LibraryPolicyBlockEventSummaryFilter) (*LibraryPolicyBlockEventSummary, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBlockEventSummary not implemented")
 }
 func (UnimplementedLibraryPolicyBlockEventsServer) mustEmbedUnimplementedLibraryPolicyBlockEventsServer() {
 }
@@ -580,6 +604,24 @@ func _LibraryPolicyBlockEvents_ListBlockEvents_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LibraryPolicyBlockEvents_GetBlockEventSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LibraryPolicyBlockEventSummaryFilter)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LibraryPolicyBlockEventsServer).GetBlockEventSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LibraryPolicyBlockEvents_GetBlockEventSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LibraryPolicyBlockEventsServer).GetBlockEventSummary(ctx, req.(*LibraryPolicyBlockEventSummaryFilter))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LibraryPolicyBlockEvents_ServiceDesc is the grpc.ServiceDesc for LibraryPolicyBlockEvents service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -590,6 +632,10 @@ var LibraryPolicyBlockEvents_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListBlockEvents",
 			Handler:    _LibraryPolicyBlockEvents_ListBlockEvents_Handler,
+		},
+		{
+			MethodName: "GetBlockEventSummary",
+			Handler:    _LibraryPolicyBlockEvents_GetBlockEventSummary_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
