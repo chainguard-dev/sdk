@@ -28,6 +28,11 @@ linters:
           - errcheck
           - gosec
         path: _test\.go
+      # The mock clients implement the deprecated Libraries policy services
+      # for as long as the services exist. Delete with the services.
+      - linters: [staticcheck]
+        path: ^proto/platform/libraries/v1/test/
+        text: 'SA1019: \(?chainguard\.dev/sdk/proto/platform/libraries/v1\.(LibraryPolicies|LibraryPolicyBindings)(Client|Server)\b'
     paths:
       - third_party$
       - builtin$

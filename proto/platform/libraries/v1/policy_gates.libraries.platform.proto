@@ -13,11 +13,23 @@ import "entitlements.libraries.platform.proto";
 
 // LibraryPolicies manages customer-facing Libraries policies that configure the
 // automatic gates (cooldown, malware) applied to upstream package pulls.
+//
+// Deprecated: being replaced by chainguard.platform.policies.v1.Policies,
+// Bindings and Overrides. Keep using it until Chainguard announces that your
+// organization has moved to the policies API.
 service LibraryPolicies {
+  option deprecated = true;
+
   // CreatePolicy creates a custom policy under an org. expression is rejected
   // (INVALID_ARGUMENT); cooldown_days above 30 is rejected; an allow-list entry
   // with bypass_malware=true requires a non-empty justification.
+  //
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.CreateBinding for the gates, and
+  // Overrides.CreateOverride for allow-list entries. Keep using it until
+  // Chainguard announces that your organization has moved to the policies API.
   rpc CreatePolicy(CreateLibraryPolicyRequest) returns (LibraryPolicy) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/libraries/v1/policies/{parent_id=**}"
       body: "policy"
@@ -29,7 +41,14 @@ service LibraryPolicies {
 
   // UpdatePolicy updates a custom policy. Returns PERMISSION_DENIED for SYSTEM
   // policies and applies the same validation as CreatePolicy.
+  //
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.UpdateBinding for the gates, and
+  // Overrides.CreateOverride and Overrides.DeleteOverride for allow-list
+  // entries. Keep using it until Chainguard announces that your organization
+  // has moved to the policies API.
   rpc UpdatePolicy(LibraryPolicy) returns (LibraryPolicy) {
+    option deprecated = true;
     option (google.api.http) = {
       put: "/libraries/v1/policies/{id=**}"
       body: "*"
@@ -41,7 +60,14 @@ service LibraryPolicies {
 
   // ListPolicies returns all policies available to the org: SYSTEM policies and
   // the org's CUSTOM policies.
+  //
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Policies.ListPolicies for the policies,
+  // Bindings.ListBindings for their settings, and Overrides.ListOverrides for
+  // allow-list entries. Keep using it until Chainguard announces that your
+  // organization has moved to the policies API.
   rpc ListPolicies(LibraryPolicyFilter) returns (LibraryPolicyList) {
+    option deprecated = true;
     option (google.api.http) = {
       get: "/libraries/v1/policies"
     };
@@ -53,7 +79,12 @@ service LibraryPolicies {
     };
   }
 
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.DeleteBinding, and
+  // Overrides.DeleteOverride for allow-list entries. Keep using it until
+  // Chainguard announces that your organization has moved to the policies API.
   rpc DeletePolicy(DeleteLibraryPolicyRequest) returns (google.protobuf.Empty) {
+    option deprecated = true;
     option (google.api.http) = {
       delete: "/libraries/v1/policies/{id=**}"
     };
@@ -65,12 +96,23 @@ service LibraryPolicies {
 
 // LibraryPolicyBindings activates a LibraryPolicy for an (org, ecosystem) pair
 // in a given mode (ENFORCED or LOG).
+//
+// Deprecated: being replaced by chainguard.platform.policies.v1.Bindings. Keep
+// using it until Chainguard announces that your organization has moved to the
+// policies API.
 service LibraryPolicyBindings {
+  option deprecated = true;
+
   // CreateBinding activates a policy. Returns ALREADY_EXISTS if a binding for
   // the same (org, ecosystem, mode) already exists; use UpdateBinding instead.
   // JAVASCRIPT, PYTHON, and JAVA ecosystems are accepted; any other ecosystem
   // is rejected (INVALID_ARGUMENT).
+  //
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.CreateBinding. Keep using it until
+  // Chainguard announces that your organization has moved to the policies API.
   rpc CreateBinding(CreateLibraryPolicyBindingRequest) returns (LibraryPolicyBinding) {
+    option deprecated = true;
     option (google.api.http) = {
       post: "/libraries/v1/policy-bindings/{parent_id=**}"
       body: "binding"
@@ -80,7 +122,11 @@ service LibraryPolicyBindings {
     };
   }
 
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.UpdateBinding. Keep using it until
+  // Chainguard announces that your organization has moved to the policies API.
   rpc UpdateBinding(LibraryPolicyBinding) returns (LibraryPolicyBinding) {
+    option deprecated = true;
     option (google.api.http) = {
       put: "/libraries/v1/policy-bindings/{id=**}"
       body: "*"
@@ -90,7 +136,11 @@ service LibraryPolicyBindings {
     };
   }
 
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.ListBindings. Keep using it until
+  // Chainguard announces that your organization has moved to the policies API.
   rpc ListBindings(LibraryPolicyBindingFilter) returns (LibraryPolicyBindingList) {
+    option deprecated = true;
     option (google.api.http) = {
       get: "/libraries/v1/policy-bindings"
     };
@@ -102,7 +152,11 @@ service LibraryPolicyBindings {
     };
   }
 
+  // Deprecated: being replaced by
+  // chainguard.platform.policies.v1.Bindings.DeleteBinding. Keep using it until
+  // Chainguard announces that your organization has moved to the policies API.
   rpc DeleteBinding(DeleteLibraryPolicyBindingRequest) returns (google.protobuf.Empty) {
+    option deprecated = true;
     option (google.api.http) = {
       delete: "/libraries/v1/policy-bindings/{id=**}"
     };

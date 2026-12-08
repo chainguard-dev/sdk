@@ -1671,25 +1671,25 @@ const file_policy_gates_libraries_platform_proto_rawDesc = "" +
 	"\x18LibraryPolicyBindingMode\x12+\n" +
 	"'LIBRARY_POLICY_BINDING_MODE_UNSPECIFIED\x10\x00\x12(\n" +
 	"$LIBRARY_POLICY_BINDING_MODE_ENFORCED\x10\x01\x12#\n" +
-	"\x1fLIBRARY_POLICY_BINDING_MODE_LOG\x10\x022\xaf\x05\n" +
-	"\x0fLibraryPolicies\x12\xba\x01\n" +
-	"\fCreatePolicy\x129.chainguard.platform.libraries.CreateLibraryPolicyRequest\x1a,.chainguard.platform.libraries.LibraryPolicy\"A\x82\xd3\xe4\x93\x02/:\x06policy\"%/libraries/v1/policies/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xad\x14\x12\xa1\x01\n" +
-	"\fUpdatePolicy\x12,.chainguard.platform.libraries.LibraryPolicy\x1a,.chainguard.platform.libraries.LibraryPolicy\"5\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/libraries/v1/policies/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xae\x14\x12\xa2\x01\n" +
-	"\fListPolicies\x122.chainguard.platform.libraries.LibraryPolicyFilter\x1a0.chainguard.platform.libraries.LibraryPolicyList\",\x82\xd3\xe4\x93\x02\x18\x12\x16/libraries/v1/policies\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
-	"\x02\xaf\x14\x10\x01\x12\x95\x01\n" +
-	"\fDeletePolicy\x129.chainguard.platform.libraries.DeleteLibraryPolicyRequest\x1a\x16.google.protobuf.Empty\"2\x82\xd3\xe4\x93\x02 *\x1e/libraries/v1/policies/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xb0\x142\x86\x06\n" +
-	"\x15LibraryPolicyBindings\x12\xd1\x01\n" +
-	"\rCreateBinding\x12@.chainguard.platform.libraries.CreateLibraryPolicyBindingRequest\x1a3.chainguard.platform.libraries.LibraryPolicyBinding\"I\x82\xd3\xe4\x93\x027:\abinding\",/libraries/v1/policy-bindings/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xb1\x14\x12\xb7\x01\n" +
-	"\rUpdateBinding\x123.chainguard.platform.libraries.LibraryPolicyBinding\x1a3.chainguard.platform.libraries.LibraryPolicyBinding\"<\x82\xd3\xe4\x93\x02*:\x01*\x1a%/libraries/v1/policy-bindings/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xb2\x14\x12\xb7\x01\n" +
-	"\fListBindings\x129.chainguard.platform.libraries.LibraryPolicyBindingFilter\x1a7.chainguard.platform.libraries.LibraryPolicyBindingList\"3\x82\xd3\xe4\x93\x02\x1f\x12\x1d/libraries/v1/policy-bindings\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
-	"\x02\xb3\x14\x10\x01\x12\xa4\x01\n" +
-	"\rDeleteBinding\x12@.chainguard.platform.libraries.DeleteLibraryPolicyBindingRequest\x1a\x16.google.protobuf.Empty\"9\x82\xd3\xe4\x93\x02'*%/libraries/v1/policy-bindings/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xb4\x142\xb9\x03\n" +
+	"\x1fLIBRARY_POLICY_BINDING_MODE_LOG\x10\x022\xc0\x05\n" +
+	"\x0fLibraryPolicies\x12\xbd\x01\n" +
+	"\fCreatePolicy\x129.chainguard.platform.libraries.CreateLibraryPolicyRequest\x1a,.chainguard.platform.libraries.LibraryPolicy\"D\x82\xd3\xe4\x93\x02/:\x06policy\"%/libraries/v1/policies/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xad\x14\x88\x02\x01\x12\xa4\x01\n" +
+	"\fUpdatePolicy\x12,.chainguard.platform.libraries.LibraryPolicy\x1a,.chainguard.platform.libraries.LibraryPolicy\"8\x82\xd3\xe4\x93\x02#:\x01*\x1a\x1e/libraries/v1/policies/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xae\x14\x88\x02\x01\x12\xa5\x01\n" +
+	"\fListPolicies\x122.chainguard.platform.libraries.LibraryPolicyFilter\x1a0.chainguard.platform.libraries.LibraryPolicyList\"/\x82\xd3\xe4\x93\x02\x18\x12\x16/libraries/v1/policies\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
+	"\x02\xaf\x14\x10\x01\x88\x02\x01\x12\x98\x01\n" +
+	"\fDeletePolicy\x129.chainguard.platform.libraries.DeleteLibraryPolicyRequest\x1a\x16.google.protobuf.Empty\"5\x82\xd3\xe4\x93\x02 *\x1e/libraries/v1/policies/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xb0\x14\x88\x02\x01\x1a\x03\x88\x02\x012\x97\x06\n" +
+	"\x15LibraryPolicyBindings\x12\xd4\x01\n" +
+	"\rCreateBinding\x12@.chainguard.platform.libraries.CreateLibraryPolicyBindingRequest\x1a3.chainguard.platform.libraries.LibraryPolicyBinding\"L\x82\xd3\xe4\x93\x027:\abinding\",/libraries/v1/policy-bindings/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xb1\x14\x88\x02\x01\x12\xba\x01\n" +
+	"\rUpdateBinding\x123.chainguard.platform.libraries.LibraryPolicyBinding\x1a3.chainguard.platform.libraries.LibraryPolicyBinding\"?\x82\xd3\xe4\x93\x02*:\x01*\x1a%/libraries/v1/policy-bindings/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xb2\x14\x88\x02\x01\x12\xba\x01\n" +
+	"\fListBindings\x129.chainguard.platform.libraries.LibraryPolicyBindingFilter\x1a7.chainguard.platform.libraries.LibraryPolicyBindingList\"6\x82\xd3\xe4\x93\x02\x1f\x12\x1d/libraries/v1/policy-bindings\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
+	"\x02\xb3\x14\x10\x01\x88\x02\x01\x12\xa7\x01\n" +
+	"\rDeleteBinding\x12@.chainguard.platform.libraries.DeleteLibraryPolicyBindingRequest\x1a\x16.google.protobuf.Empty\"<\x82\xd3\xe4\x93\x02'*%/libraries/v1/policy-bindings/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xb4\x14\x88\x02\x01\x1a\x03\x88\x02\x012\xb9\x03\n" +
 	"\x18LibraryPolicyBlockEvents\x12\xc1\x01\n" +
 	"\x0fListBlockEvents\x12<.chainguard.platform.libraries.LibraryPolicyBlockEventFilter\x1a:.chainguard.platform.libraries.LibraryPolicyBlockEventList\"4\x82\xd3\xe4\x93\x02 \x12\x1e/libraries/v1/blocked-packages\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xb5\x14\x10\x01\x12\xd8\x01\n" +

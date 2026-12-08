@@ -32,17 +32,48 @@ const (
 //
 // LibraryPolicies manages customer-facing Libraries policies that configure the
 // automatic gates (cooldown, malware) applied to upstream package pulls.
+//
+// Deprecated: being replaced by chainguard.platform.policies.v1.Policies,
+// Bindings and Overrides. Keep using it until Chainguard announces that your
+// organization has moved to the policies API.
+//
+// Deprecated: Do not use.
 type LibraryPoliciesClient interface {
+	// Deprecated: Do not use.
 	// CreatePolicy creates a custom policy under an org. expression is rejected
 	// (INVALID_ARGUMENT); cooldown_days above 30 is rejected; an allow-list entry
 	// with bypass_malware=true requires a non-empty justification.
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.CreateBinding for the gates, and
+	// Overrides.CreateOverride for allow-list entries. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	CreatePolicy(ctx context.Context, in *CreateLibraryPolicyRequest, opts ...grpc.CallOption) (*LibraryPolicy, error)
+	// Deprecated: Do not use.
 	// UpdatePolicy updates a custom policy. Returns PERMISSION_DENIED for SYSTEM
 	// policies and applies the same validation as CreatePolicy.
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.UpdateBinding for the gates, and
+	// Overrides.CreateOverride and Overrides.DeleteOverride for allow-list
+	// entries. Keep using it until Chainguard announces that your organization
+	// has moved to the policies API.
 	UpdatePolicy(ctx context.Context, in *LibraryPolicy, opts ...grpc.CallOption) (*LibraryPolicy, error)
+	// Deprecated: Do not use.
 	// ListPolicies returns all policies available to the org: SYSTEM policies and
 	// the org's CUSTOM policies.
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Policies.ListPolicies for the policies,
+	// Bindings.ListBindings for their settings, and Overrides.ListOverrides for
+	// allow-list entries. Keep using it until Chainguard announces that your
+	// organization has moved to the policies API.
 	ListPolicies(ctx context.Context, in *LibraryPolicyFilter, opts ...grpc.CallOption) (*LibraryPolicyList, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.DeleteBinding, and
+	// Overrides.DeleteOverride for allow-list entries. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	DeletePolicy(ctx context.Context, in *DeleteLibraryPolicyRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -50,10 +81,12 @@ type libraryPoliciesClient struct {
 	cc grpc.ClientConnInterface
 }
 
+// Deprecated: Do not use.
 func NewLibraryPoliciesClient(cc grpc.ClientConnInterface) LibraryPoliciesClient {
 	return &libraryPoliciesClient{cc}
 }
 
+// Deprecated: Do not use.
 func (c *libraryPoliciesClient) CreatePolicy(ctx context.Context, in *CreateLibraryPolicyRequest, opts ...grpc.CallOption) (*LibraryPolicy, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LibraryPolicy)
@@ -64,6 +97,7 @@ func (c *libraryPoliciesClient) CreatePolicy(ctx context.Context, in *CreateLibr
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *libraryPoliciesClient) UpdatePolicy(ctx context.Context, in *LibraryPolicy, opts ...grpc.CallOption) (*LibraryPolicy, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LibraryPolicy)
@@ -74,6 +108,7 @@ func (c *libraryPoliciesClient) UpdatePolicy(ctx context.Context, in *LibraryPol
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *libraryPoliciesClient) ListPolicies(ctx context.Context, in *LibraryPolicyFilter, opts ...grpc.CallOption) (*LibraryPolicyList, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LibraryPolicyList)
@@ -84,6 +119,7 @@ func (c *libraryPoliciesClient) ListPolicies(ctx context.Context, in *LibraryPol
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *libraryPoliciesClient) DeletePolicy(ctx context.Context, in *DeleteLibraryPolicyRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -100,17 +136,48 @@ func (c *libraryPoliciesClient) DeletePolicy(ctx context.Context, in *DeleteLibr
 //
 // LibraryPolicies manages customer-facing Libraries policies that configure the
 // automatic gates (cooldown, malware) applied to upstream package pulls.
+//
+// Deprecated: being replaced by chainguard.platform.policies.v1.Policies,
+// Bindings and Overrides. Keep using it until Chainguard announces that your
+// organization has moved to the policies API.
+//
+// Deprecated: Do not use.
 type LibraryPoliciesServer interface {
+	// Deprecated: Do not use.
 	// CreatePolicy creates a custom policy under an org. expression is rejected
 	// (INVALID_ARGUMENT); cooldown_days above 30 is rejected; an allow-list entry
 	// with bypass_malware=true requires a non-empty justification.
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.CreateBinding for the gates, and
+	// Overrides.CreateOverride for allow-list entries. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	CreatePolicy(context.Context, *CreateLibraryPolicyRequest) (*LibraryPolicy, error)
+	// Deprecated: Do not use.
 	// UpdatePolicy updates a custom policy. Returns PERMISSION_DENIED for SYSTEM
 	// policies and applies the same validation as CreatePolicy.
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.UpdateBinding for the gates, and
+	// Overrides.CreateOverride and Overrides.DeleteOverride for allow-list
+	// entries. Keep using it until Chainguard announces that your organization
+	// has moved to the policies API.
 	UpdatePolicy(context.Context, *LibraryPolicy) (*LibraryPolicy, error)
+	// Deprecated: Do not use.
 	// ListPolicies returns all policies available to the org: SYSTEM policies and
 	// the org's CUSTOM policies.
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Policies.ListPolicies for the policies,
+	// Bindings.ListBindings for their settings, and Overrides.ListOverrides for
+	// allow-list entries. Keep using it until Chainguard announces that your
+	// organization has moved to the policies API.
 	ListPolicies(context.Context, *LibraryPolicyFilter) (*LibraryPolicyList, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.DeleteBinding, and
+	// Overrides.DeleteOverride for allow-list entries. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	DeletePolicy(context.Context, *DeleteLibraryPolicyRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedLibraryPoliciesServer()
 }
@@ -144,6 +211,7 @@ type UnsafeLibraryPoliciesServer interface {
 	mustEmbedUnimplementedLibraryPoliciesServer()
 }
 
+// Deprecated: Do not use.
 func RegisterLibraryPoliciesServer(s grpc.ServiceRegistrar, srv LibraryPoliciesServer) {
 	// If the following call panics, it indicates UnimplementedLibraryPoliciesServer was
 	// embedded by pointer and is nil.  This will cause panics if an
@@ -268,14 +336,37 @@ const (
 //
 // LibraryPolicyBindings activates a LibraryPolicy for an (org, ecosystem) pair
 // in a given mode (ENFORCED or LOG).
+//
+// Deprecated: being replaced by chainguard.platform.policies.v1.Bindings. Keep
+// using it until Chainguard announces that your organization has moved to the
+// policies API.
+//
+// Deprecated: Do not use.
 type LibraryPolicyBindingsClient interface {
+	// Deprecated: Do not use.
 	// CreateBinding activates a policy. Returns ALREADY_EXISTS if a binding for
 	// the same (org, ecosystem, mode) already exists; use UpdateBinding instead.
 	// JAVASCRIPT, PYTHON, and JAVA ecosystems are accepted; any other ecosystem
 	// is rejected (INVALID_ARGUMENT).
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.CreateBinding. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	CreateBinding(ctx context.Context, in *CreateLibraryPolicyBindingRequest, opts ...grpc.CallOption) (*LibraryPolicyBinding, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.UpdateBinding. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	UpdateBinding(ctx context.Context, in *LibraryPolicyBinding, opts ...grpc.CallOption) (*LibraryPolicyBinding, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.ListBindings. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	ListBindings(ctx context.Context, in *LibraryPolicyBindingFilter, opts ...grpc.CallOption) (*LibraryPolicyBindingList, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.DeleteBinding. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	DeleteBinding(ctx context.Context, in *DeleteLibraryPolicyBindingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -283,10 +374,12 @@ type libraryPolicyBindingsClient struct {
 	cc grpc.ClientConnInterface
 }
 
+// Deprecated: Do not use.
 func NewLibraryPolicyBindingsClient(cc grpc.ClientConnInterface) LibraryPolicyBindingsClient {
 	return &libraryPolicyBindingsClient{cc}
 }
 
+// Deprecated: Do not use.
 func (c *libraryPolicyBindingsClient) CreateBinding(ctx context.Context, in *CreateLibraryPolicyBindingRequest, opts ...grpc.CallOption) (*LibraryPolicyBinding, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LibraryPolicyBinding)
@@ -297,6 +390,7 @@ func (c *libraryPolicyBindingsClient) CreateBinding(ctx context.Context, in *Cre
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *libraryPolicyBindingsClient) UpdateBinding(ctx context.Context, in *LibraryPolicyBinding, opts ...grpc.CallOption) (*LibraryPolicyBinding, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LibraryPolicyBinding)
@@ -307,6 +401,7 @@ func (c *libraryPolicyBindingsClient) UpdateBinding(ctx context.Context, in *Lib
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *libraryPolicyBindingsClient) ListBindings(ctx context.Context, in *LibraryPolicyBindingFilter, opts ...grpc.CallOption) (*LibraryPolicyBindingList, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(LibraryPolicyBindingList)
@@ -317,6 +412,7 @@ func (c *libraryPolicyBindingsClient) ListBindings(ctx context.Context, in *Libr
 	return out, nil
 }
 
+// Deprecated: Do not use.
 func (c *libraryPolicyBindingsClient) DeleteBinding(ctx context.Context, in *DeleteLibraryPolicyBindingRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -333,14 +429,37 @@ func (c *libraryPolicyBindingsClient) DeleteBinding(ctx context.Context, in *Del
 //
 // LibraryPolicyBindings activates a LibraryPolicy for an (org, ecosystem) pair
 // in a given mode (ENFORCED or LOG).
+//
+// Deprecated: being replaced by chainguard.platform.policies.v1.Bindings. Keep
+// using it until Chainguard announces that your organization has moved to the
+// policies API.
+//
+// Deprecated: Do not use.
 type LibraryPolicyBindingsServer interface {
+	// Deprecated: Do not use.
 	// CreateBinding activates a policy. Returns ALREADY_EXISTS if a binding for
 	// the same (org, ecosystem, mode) already exists; use UpdateBinding instead.
 	// JAVASCRIPT, PYTHON, and JAVA ecosystems are accepted; any other ecosystem
 	// is rejected (INVALID_ARGUMENT).
+	//
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.CreateBinding. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	CreateBinding(context.Context, *CreateLibraryPolicyBindingRequest) (*LibraryPolicyBinding, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.UpdateBinding. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	UpdateBinding(context.Context, *LibraryPolicyBinding) (*LibraryPolicyBinding, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.ListBindings. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	ListBindings(context.Context, *LibraryPolicyBindingFilter) (*LibraryPolicyBindingList, error)
+	// Deprecated: Do not use.
+	// Deprecated: being replaced by
+	// chainguard.platform.policies.v1.Bindings.DeleteBinding. Keep using it until
+	// Chainguard announces that your organization has moved to the policies API.
 	DeleteBinding(context.Context, *DeleteLibraryPolicyBindingRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedLibraryPolicyBindingsServer()
 }
@@ -374,6 +493,7 @@ type UnsafeLibraryPolicyBindingsServer interface {
 	mustEmbedUnimplementedLibraryPolicyBindingsServer()
 }
 
+// Deprecated: Do not use.
 func RegisterLibraryPolicyBindingsServer(s grpc.ServiceRegistrar, srv LibraryPolicyBindingsServer) {
 	// If the following call panics, it indicates UnimplementedLibraryPolicyBindingsServer was
 	// embedded by pointer and is nil.  This will cause panics if an
