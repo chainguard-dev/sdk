@@ -4708,9 +4708,10 @@ type Context struct {
 	// pull_request event tests; the head it merges is
 	// [WorkflowRun.github_head_revision][]. A change planned without a test
 	// merge names its head. For dataplane repositories this is an immutable
-	// revision whose root must equal input_digest. The workspace is an archive
-	// without Git history; base_revision, refs, trigger, repository_id, and
-	// platform events must be absent, and skip_cache_lookup must be true.
+	// revision whose root must equal input_digest. The workspace is that
+	// revision's tree, with no Git history beyond what base_revision adds; refs,
+	// trigger, repository_id, and platform events must be absent, and
+	// skip_cache_lookup must be true.
 	Revision string `protobuf:"bytes,4,opt,name=revision,proto3" json:"revision,omitempty"`
 	// The commit `revision` is measured against. For a head revision it is the
 	// MERGE BASE of the change and the line it targets, never that line's tip:
@@ -4726,6 +4727,11 @@ type Context struct {
 	// every step, so a check can compute the diff or history range it needs.
 	// MUST be empty when `repository` is, and MAY be empty for a change with
 	// nothing to measure against — the first commit of a line.
+	//
+	// For a dataplane repository it is an immutable dataplane revision. Those
+	// are not Git commits, so the executor builds a .git holding one commit per
+	// tree, the revision's a child of the base's, and exports the base's commit
+	// to every step in place of this value.
 	BaseRevision string `protobuf:"bytes,5,opt,name=base_revision,proto3" json:"base_revision,omitempty"`
 	// The full Git ref a postsubmit run's `revision` landed on (e.g.
 	// "refs/heads/main"). Empty for a run of a proposed change, whose code has
