@@ -9,6 +9,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
@@ -80,6 +81,37 @@ func Test_Advisories_Search_ReadOnly(t *testing.T) {
 	// destructive is optional, and unset means "assume destructive".
 	if mcp.Destructive == nil || mcp.GetDestructive() {
 		t.Errorf("mcp destructive: got = %v, want = set to false", mcp.Destructive)
+	}
+}
+
+// Test_Advisories_Search_ToolDescription pins the MCP tool's exposure and the
+// statements its description must make, from the Tool description section of
+// docs/customer-platform/2026-11-advisory-search.md. The last one is the
+// launch's safety wording: an agent must not read no results as not affected.
+func Test_Advisories_Search_ToolDescription(t *testing.T) {
+	mcp, _ := proto.GetExtension(searchAdvisoriesMethod(t).Options(), annpb.E_Mcp).(*annpb.MCP)
+	if mcp.GetHidden() {
+		t.Error("mcp hidden: got = true, want = false: the tool is exposed")
+	}
+	desc := mcp.GetDescription()
+	for _, want := range []struct{ what, text string }{
+		{"each status", "FIXED, fixed in fixed_version or patched_versions"},
+		{"each status", "NOT_AFFECTED, the package is not affected"},
+		{"each status", "PENDING_UPSTREAM, waiting on an upstream fix"},
+		{"each status", "FIX_NOT_PLANNED, no fix is planned"},
+		{"each status", "ANALYSIS_NOT_PLANNED, no analysis is planned"},
+		{"each status", "UNDER_INVESTIGATION, a scanner flagged it"},
+		{"each status", "AFFECTED, confirmed affected"},
+		{"not an image scan", "It is not an image scan."},
+		{"what package means", "origin matches an origin package and its subpackages, and artifact_names matches exact package names"},
+		{"how to narrow a rejected query", "narrow it with origin or artifact_names, aliases or advisory_ids, or artifact_types or artifact_architectures"},
+		{"take every update", "follow next_page_token until it is empty"},
+		{"severity is context", "Severities are context, not a filter."},
+		{"no results", "No results means Chainguard has no published status for this CVE and package. It does not mean the package is not affected."},
+	} {
+		if !strings.Contains(desc, want.text) {
+			t.Errorf("mcp description must say %s (%q); got %q", want.what, want.text, desc)
+		}
 	}
 }
 

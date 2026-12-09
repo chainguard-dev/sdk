@@ -1345,7 +1345,8 @@ type SearchAdvisoriesRequest struct {
 	// Restrict results to the given artifact types.
 	ArtifactTypes []string `protobuf:"bytes,5,rep,name=artifact_types,json=artifactTypes,proto3" json:"artifact_types,omitempty"`
 	// Restrict results to artifacts of the given architectures (e.g., x86_64,
-	// aarch64).
+	// aarch64). With origin, at most 4 distinct architectures; more is rejected
+	// with INVALID_ARGUMENT.
 	// protolint:disable:next MAX_LINE_LENGTH
 	ArtifactArchitectures []string `protobuf:"bytes,6,rep,name=artifact_architectures,json=artifactArchitectures,proto3" json:"artifact_architectures,omitempty"`
 	// Maximum number of results to return per page.
@@ -2676,18 +2677,20 @@ const file_chainguard_platform_vulnerabilities_v2beta1_advisories_proto_rawDesc 
 	"\x1fADVISORY_STATUS_FIX_NOT_PLANNED\x10\x04\x12(\n" +
 	"$ADVISORY_STATUS_ANALYSIS_NOT_PLANNED\x10\x05\x12'\n" +
 	"#ADVISORY_STATUS_UNDER_INVESTIGATION\x10\x06\x12\x1c\n" +
-	"\x18ADVISORY_STATUS_AFFECTED\x10\a2\x93\n" +
-	"\n" +
+	"\x18ADVISORY_STATUS_AFFECTED\x10\a2\x84\x11\n" +
 	"\x11AdvisoriesService\x12\xfb\x01\n" +
 	"\vGetAdvisory\x12?.chainguard.platform.vulnerabilities.v2beta1.GetAdvisoryRequest\x1a5.chainguard.platform.vulnerabilities.v2beta1.Advisory\"t\x82\xd3\xe4\x93\x02.\x12,/vulnerabilities/v2beta1/advisories/{uid=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xee\x0e\x9a\xaf\xa8\xd2\x05.\n" +
 	"$Get a security advisory by its UIDP.\x18\x01 \x00(\x010\x00\x12\xe4\x02\n" +
 	"\x0eListAdvisories\x12B.chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesRequest\x1aC.chainguard.platform.vulnerabilities.v2beta1.ListAdvisoriesResponse\"\xc8\x01\x82\xd3\xe4\x93\x02%\x12#/vulnerabilities/v2beta1/advisories\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xee\x0e\x10\x01\x9a\xaf\xa8\xd2\x05\x88\x01\n" +
-	"|List security advisories the caller has access to. Supports filtering by artifact, component, vulnerability, and pagination.\x10\x01\x18\x01 \x00(\x010\x00\x12\x98\x05\n" +
-	"\x10SearchAdvisories\x12D.chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesRequest\x1aE.chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse\"\xf6\x03\x82\xd3\xe4\x93\x026\x124/vulnerabilities/v2beta1/advisories:searchAdvisories\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
-	"\x02\xee\x0e\x10\x01\x9a\xaf\xa8\xd2\x05\xa5\x03\n" +
-	"\x98\x03Search Chainguard's published advisory status by CVE or GHSA ID, advisory ID, origin package or package name. Each result is the status of one package for one vulnerability: fixed, not affected, pending upstream, fix not planned, analysis not planned, under investigation or affected. No results means Chainguard has no published status for this CVE and package. It does not mean the package is not affected.\x10\x01\x18\x01 \x00(\x010\x00B\x8a\x01\n" +
+	"|List security advisories the caller has access to. Supports filtering by artifact, component, vulnerability, and pagination.\x10\x01\x18\x01 \x00(\x010\x00\x12\x89\f\n" +
+	"\x10SearchAdvisories\x12D.chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesRequest\x1aE.chainguard.platform.vulnerabilities.v2beta1.SearchAdvisoriesResponse\"\xe7\n" +
+	"\x82\xd3\xe4\x93\x026\x124/vulnerabilities/v2beta1/advisories:searchAdvisories\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
+	"\x02\xee\x0e\x10\x01\x9a\xaf\xa8\xd2\x05\x96\n" +
+	"\n" +
+	"\x8b\n" +
+	"Look up Chainguard's published advisory status for a vulnerability in Chainguard packages. Search by CVE or GHSA ID (aliases), Chainguard advisory ID (advisory_ids), or package: origin matches an origin package and its subpackages, and artifact_names matches exact package names. Set one of origin and artifact_names, not both. Each result is one package's status for one vulnerability, from Chainguard's reviewed advisories. It is not an image scan. Statuses: FIXED, fixed in fixed_version or patched_versions; NOT_AFFECTED, the package is not affected, and not_affected_reason says why; PENDING_UPSTREAM, waiting on an upstream fix; FIX_NOT_PLANNED, no fix is planned; ANALYSIS_NOT_PLANNED, no analysis is planned; UNDER_INVESTIGATION, a scanner flagged it and Chainguard has not confirmed it yet; AFFECTED, confirmed affected with no fix yet. Severities are context, not a filter. A query matching more than 5,000 advisories is refused: narrow it with origin or artifact_names, aliases or advisory_ids, or artifact_types or artifact_architectures. Take every update: follow next_page_token until it is empty, because a page can be short or empty while more remain. No results means Chainguard has no published status for this CVE and package. It does not mean the package is not affected.\x18\x01 \x00(\x010\x00B\x8a\x01\n" +
 	"/com.chainguard.platform.vulnerabilities.v2beta1B\x0fAdvisoriesProtoP\x01ZDchainguard.dev/sdk/proto/chainguard/platform/vulnerabilities/v2beta1b\x06proto3"
 
 var (

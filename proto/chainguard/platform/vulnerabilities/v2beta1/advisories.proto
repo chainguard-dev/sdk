@@ -83,22 +83,36 @@ service AdvisoriesService {
         unscoped: true
       }
     };
+    // The tool is listed for every caller with CAP_ADVISORIES_LIST, whether or
+    // not the early-access gate admits them. The gate refuses a caller it
+    // doesn't admit with PERMISSION_DENIED; see the Gate section of
+    // docs/customer-platform/2026-11-advisory-search.md.
     option (chainguard.annotations.mcp) = {
       description:
-        "Search Chainguard's published advisory status by CVE or GHSA ID, "
-        "advisory ID, origin package or package name. Each result is the "
-        "status of one package for one vulnerability: fixed, not affected, "
-        "pending upstream, fix not planned, analysis not planned, under "
-        "investigation or affected. No results means Chainguard has no "
-        "published status for this CVE and package. It does not mean the "
-        "package is not affected."
+        "Look up Chainguard's published advisory status for a vulnerability "
+        "in Chainguard packages. Search by CVE or GHSA ID (aliases), "
+        "Chainguard advisory ID (advisory_ids), or package: origin matches an "
+        "origin package and its subpackages, and artifact_names matches exact "
+        "package names. Set one of origin and artifact_names, not both. Each "
+        "result is one package's status for one vulnerability, from "
+        "Chainguard's reviewed advisories. It is not an image scan. "
+        "Statuses: FIXED, fixed in fixed_version or patched_versions; "
+        "NOT_AFFECTED, the package is not affected, and not_affected_reason "
+        "says why; PENDING_UPSTREAM, waiting on an upstream fix; "
+        "FIX_NOT_PLANNED, no fix is planned; ANALYSIS_NOT_PLANNED, no analysis "
+        "is planned; UNDER_INVESTIGATION, a scanner flagged it and Chainguard "
+        "has not confirmed it yet; AFFECTED, confirmed affected with no fix "
+        "yet. Severities are context, not a filter. A query matching more "
+        "than 5,000 advisories is refused: narrow it with origin or "
+        "artifact_names, aliases or advisory_ids, or artifact_types or "
+        "artifact_architectures. Take every update: follow next_page_token "
+        "until it is empty, because a page can be short or empty while more "
+        "remain. No results means Chainguard has no published status for this "
+        "CVE and package. It does not mean the package is not affected."
       read_only: true
       destructive: false
       idempotent: true
       open_world: false
-      // Withheld from the MCP tool surface until the handler and its privacy
-      // tests land. Until then the RPC returns UNIMPLEMENTED.
-      hidden: true
     };
   }
 }
@@ -547,7 +561,8 @@ message SearchAdvisoriesRequest {
   // Restrict results to the given artifact types.
   repeated string artifact_types = 5 [(google.api.field_behavior) = OPTIONAL];
   // Restrict results to artifacts of the given architectures (e.g., x86_64,
-  // aarch64).
+  // aarch64). With origin, at most 4 distinct architectures; more is rejected
+  // with INVALID_ARGUMENT.
   // protolint:disable:next MAX_LINE_LENGTH
   repeated string artifact_architectures = 6 [(google.api.field_behavior) = OPTIONAL];
   // Maximum number of results to return per page.
