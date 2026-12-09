@@ -436,6 +436,13 @@ message PolicyFilter {
   // that is not a known PolicyType is rejected with INVALID_ARGUMENT.
   // Note: Changing policy_type between pages invalidates the page token.
   PolicyType policy_type = 8;
+
+  // Only return policies whose name contains this value, ignoring case, so
+  // "cool" finds "cooldown" and "cooldown 60 days". The value matches as
+  // typed, with % and _ taken literally. Empty returns policies of every
+  // name. Combines with every other field, name included.
+  // Note: Changing name_contains between pages invalidates the page token.
+  string name_contains = 9;
 }
 
 message CreatePolicyRequest {

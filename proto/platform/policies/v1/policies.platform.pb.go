@@ -757,7 +757,13 @@ type PolicyFilter struct {
 	// wrote. POLICY_TYPE_UNSPECIFIED returns policies of every type. A value
 	// that is not a known PolicyType is rejected with INVALID_ARGUMENT.
 	// Note: Changing policy_type between pages invalidates the page token.
-	PolicyType    PolicyType `protobuf:"varint,8,opt,name=policy_type,json=policyType,proto3,enum=chainguard.platform.policies.v1.PolicyType" json:"policy_type,omitempty"`
+	PolicyType PolicyType `protobuf:"varint,8,opt,name=policy_type,json=policyType,proto3,enum=chainguard.platform.policies.v1.PolicyType" json:"policy_type,omitempty"`
+	// Only return policies whose name contains this value, ignoring case, so
+	// "cool" finds "cooldown" and "cooldown 60 days". The value matches as
+	// typed, with % and _ taken literally. Empty returns policies of every
+	// name. Combines with every other field, name included.
+	// Note: Changing name_contains between pages invalidates the page token.
+	NameContains  string `protobuf:"bytes,9,opt,name=name_contains,json=nameContains,proto3" json:"name_contains,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -846,6 +852,13 @@ func (x *PolicyFilter) GetPolicyType() PolicyType {
 		return x.PolicyType
 	}
 	return PolicyType_POLICY_TYPE_UNSPECIFIED
+}
+
+func (x *PolicyFilter) GetNameContains() string {
+	if x != nil {
+		return x.NameContains
+	}
+	return ""
 }
 
 type CreatePolicyRequest struct {
@@ -2815,7 +2828,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\xdb\x02\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\x80\x03\n" +
 	"\fPolicyFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -2826,7 +2839,8 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x04name\x18\x06 \x01(\tR\x04name\x126\n" +
 	"\x17supported_resource_type\x18\a \x01(\tR\x15supportedResourceType\x12L\n" +
 	"\vpolicy_type\x18\b \x01(\x0e2+.chainguard.platform.policies.v1.PolicyTypeR\n" +
-	"policyType\"{\n" +
+	"policyType\x12#\n" +
+	"\rname_contains\x18\t \x01(\tR\fnameContains\"{\n" +
 	"\x13CreatePolicyRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12?\n" +
 	"\x06policy\x18\x02 \x01(\v2'.chainguard.platform.policies.v1.PolicyR\x06policy\"-\n" +
