@@ -195,6 +195,38 @@ default allow = true`,
 	fmt.Printf("Valid: %v\n", resp.GetValid())
 }
 
+// ExampleMockPoliciesClient_ListResourceTypes demonstrates mocking the list
+// of resource types an organization manages policies for.
+func ExampleMockPoliciesClient_ListResourceTypes() {
+	ctx := context.Background()
+
+	req := &policies.ListResourceTypesRequest{ParentId: "org-1"}
+	mock := &test.MockPoliciesClient{
+		OnListResourceTypes: []test.OnListResourceTypes{{
+			Given: req,
+			Response: &policies.ListResourceTypesResponse{
+				ResourceTypes: []string{
+					"libraries.chainguard.dev/NPMPackage@v1",
+					"registry.chainguard.dev/Repo@v1",
+				},
+			},
+		}},
+	}
+
+	resp, err := mock.ListResourceTypes(ctx, req)
+	if err != nil {
+		fmt.Printf("error: %v\n", err)
+		return
+	}
+
+	for _, rt := range resp.GetResourceTypes() {
+		fmt.Println(rt)
+	}
+	// Output:
+	// libraries.chainguard.dev/NPMPackage@v1
+	// registry.chainguard.dev/Repo@v1
+}
+
 // ExampleMockBindingsClient_CreateBinding demonstrates mocking binding creation.
 func ExampleMockBindingsClient_CreateBinding() {
 	ctx := context.Background()

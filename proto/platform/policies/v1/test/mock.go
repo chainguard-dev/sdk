@@ -53,12 +53,19 @@ var _ policies.PoliciesClient = (*MockPoliciesClient)(nil)
 type MockPoliciesClient struct {
 	policies.PoliciesClient
 
-	OnCreatePolicy   []OnCreatePolicy
-	OnUpdatePolicy   []OnUpdatePolicy
-	OnListPolicies   []OnListPolicies
-	OnDeletePolicy   []OnDeletePolicy
-	OnValidatePolicy []OnValidatePolicy
-	OnCheck          []OnCheck
+	OnCreatePolicy      []OnCreatePolicy
+	OnUpdatePolicy      []OnUpdatePolicy
+	OnListPolicies      []OnListPolicies
+	OnDeletePolicy      []OnDeletePolicy
+	OnValidatePolicy    []OnValidatePolicy
+	OnCheck             []OnCheck
+	OnListResourceTypes []OnListResourceTypes
+}
+
+type OnListResourceTypes struct {
+	Given    *policies.ListResourceTypesRequest
+	Response *policies.ListResourceTypesResponse
+	Error    error
 }
 
 type OnCheck struct {
@@ -143,6 +150,15 @@ func (m *MockPoliciesClient) ValidatePolicy(_ context.Context, given *policies.V
 
 func (m *MockPoliciesClient) Check(_ context.Context, given *policies.CheckRequest, _ ...grpc.CallOption) (*policies.CheckResponse, error) {
 	for _, o := range m.OnCheck {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Response, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m *MockPoliciesClient) ListResourceTypes(_ context.Context, given *policies.ListResourceTypesRequest, _ ...grpc.CallOption) (*policies.ListResourceTypesResponse, error) {
+	for _, o := range m.OnListResourceTypes {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.Response, o.Error
 		}

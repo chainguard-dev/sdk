@@ -20,12 +20,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	Policies_CreatePolicy_FullMethodName   = "/chainguard.platform.policies.v1.Policies/CreatePolicy"
-	Policies_UpdatePolicy_FullMethodName   = "/chainguard.platform.policies.v1.Policies/UpdatePolicy"
-	Policies_ListPolicies_FullMethodName   = "/chainguard.platform.policies.v1.Policies/ListPolicies"
-	Policies_DeletePolicy_FullMethodName   = "/chainguard.platform.policies.v1.Policies/DeletePolicy"
-	Policies_ValidatePolicy_FullMethodName = "/chainguard.platform.policies.v1.Policies/ValidatePolicy"
-	Policies_Check_FullMethodName          = "/chainguard.platform.policies.v1.Policies/Check"
+	Policies_CreatePolicy_FullMethodName      = "/chainguard.platform.policies.v1.Policies/CreatePolicy"
+	Policies_UpdatePolicy_FullMethodName      = "/chainguard.platform.policies.v1.Policies/UpdatePolicy"
+	Policies_ListPolicies_FullMethodName      = "/chainguard.platform.policies.v1.Policies/ListPolicies"
+	Policies_DeletePolicy_FullMethodName      = "/chainguard.platform.policies.v1.Policies/DeletePolicy"
+	Policies_ValidatePolicy_FullMethodName    = "/chainguard.platform.policies.v1.Policies/ValidatePolicy"
+	Policies_Check_FullMethodName             = "/chainguard.platform.policies.v1.Policies/Check"
+	Policies_ListResourceTypes_FullMethodName = "/chainguard.platform.policies.v1.Policies/ListResourceTypes"
 )
 
 // PoliciesClient is the client API for Policies service.
@@ -43,6 +44,9 @@ type PoliciesClient interface {
 	// Check evaluates an artifact against the policies that apply to it,
 	// without pulling it and without recording a Decision.
 	Check(ctx context.Context, in *CheckRequest, opts ...grpc.CallOption) (*CheckResponse, error)
+	// ListResourceTypes lists the resource types the parent's organization can
+	// manage policies for through this API.
+	ListResourceTypes(ctx context.Context, in *ListResourceTypesRequest, opts ...grpc.CallOption) (*ListResourceTypesResponse, error)
 }
 
 type policiesClient struct {
@@ -113,6 +117,16 @@ func (c *policiesClient) Check(ctx context.Context, in *CheckRequest, opts ...gr
 	return out, nil
 }
 
+func (c *policiesClient) ListResourceTypes(ctx context.Context, in *ListResourceTypesRequest, opts ...grpc.CallOption) (*ListResourceTypesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListResourceTypesResponse)
+	err := c.cc.Invoke(ctx, Policies_ListResourceTypes_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PoliciesServer is the server API for Policies service.
 // All implementations must embed UnimplementedPoliciesServer
 // for forward compatibility.
@@ -128,6 +142,9 @@ type PoliciesServer interface {
 	// Check evaluates an artifact against the policies that apply to it,
 	// without pulling it and without recording a Decision.
 	Check(context.Context, *CheckRequest) (*CheckResponse, error)
+	// ListResourceTypes lists the resource types the parent's organization can
+	// manage policies for through this API.
+	ListResourceTypes(context.Context, *ListResourceTypesRequest) (*ListResourceTypesResponse, error)
 	mustEmbedUnimplementedPoliciesServer()
 }
 
@@ -155,6 +172,9 @@ func (UnimplementedPoliciesServer) ValidatePolicy(context.Context, *ValidatePoli
 }
 func (UnimplementedPoliciesServer) Check(context.Context, *CheckRequest) (*CheckResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Check not implemented")
+}
+func (UnimplementedPoliciesServer) ListResourceTypes(context.Context, *ListResourceTypesRequest) (*ListResourceTypesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListResourceTypes not implemented")
 }
 func (UnimplementedPoliciesServer) mustEmbedUnimplementedPoliciesServer() {}
 func (UnimplementedPoliciesServer) testEmbeddedByValue()                  {}
@@ -285,6 +305,24 @@ func _Policies_Check_Handler(srv interface{}, ctx context.Context, dec func(inte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Policies_ListResourceTypes_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListResourceTypesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PoliciesServer).ListResourceTypes(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Policies_ListResourceTypes_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PoliciesServer).ListResourceTypes(ctx, req.(*ListResourceTypesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Policies_ServiceDesc is the grpc.ServiceDesc for Policies service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -315,6 +353,10 @@ var Policies_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Check",
 			Handler:    _Policies_Check_Handler,
+		},
+		{
+			MethodName: "ListResourceTypes",
+			Handler:    _Policies_ListResourceTypes_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

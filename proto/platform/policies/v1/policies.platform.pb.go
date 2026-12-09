@@ -2568,6 +2568,99 @@ func (x *ValidatePolicyResponse) GetErrors() []*PolicyDiagnostic {
 	return nil
 }
 
+type ListResourceTypesRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// An organization or folder. The list is for its organization.
+	ParentId      string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListResourceTypesRequest) Reset() {
+	*x = ListResourceTypesRequest{}
+	mi := &file_policies_platform_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListResourceTypesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListResourceTypesRequest) ProtoMessage() {}
+
+func (x *ListResourceTypesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListResourceTypesRequest.ProtoReflect.Descriptor instead.
+func (*ListResourceTypesRequest) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *ListResourceTypesRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+type ListResourceTypesResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The resource types, in the form Policy.supported_resource_type takes
+	// (e.g. "registry.chainguard.dev/Repo@v1"), sorted. A library type is
+	// listed once its organization manages that type's policies through this
+	// API rather than the Libraries policy API.
+	ResourceTypes []string `protobuf:"bytes,1,rep,name=resource_types,json=resourceTypes,proto3" json:"resource_types,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListResourceTypesResponse) Reset() {
+	*x = ListResourceTypesResponse{}
+	mi := &file_policies_platform_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListResourceTypesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListResourceTypesResponse) ProtoMessage() {}
+
+func (x *ListResourceTypesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListResourceTypesResponse.ProtoReflect.Descriptor instead.
+func (*ListResourceTypesResponse) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListResourceTypesResponse) GetResourceTypes() []string {
+	if x != nil {
+		return x.ResourceTypes
+	}
+	return nil
+}
+
 type CheckRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The group the check runs under. For an image, the image's repository;
@@ -2589,7 +2682,7 @@ type CheckRequest struct {
 
 func (x *CheckRequest) Reset() {
 	*x = CheckRequest{}
-	mi := &file_policies_platform_proto_msgTypes[25]
+	mi := &file_policies_platform_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2601,7 +2694,7 @@ func (x *CheckRequest) String() string {
 func (*CheckRequest) ProtoMessage() {}
 
 func (x *CheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[25]
+	mi := &file_policies_platform_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2614,7 +2707,7 @@ func (x *CheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckRequest.ProtoReflect.Descriptor instead.
 func (*CheckRequest) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{25}
+	return file_policies_platform_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CheckRequest) GetParentId() string {
@@ -2649,7 +2742,7 @@ type CheckResponse struct {
 
 func (x *CheckResponse) Reset() {
 	*x = CheckResponse{}
-	mi := &file_policies_platform_proto_msgTypes[26]
+	mi := &file_policies_platform_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2661,7 +2754,7 @@ func (x *CheckResponse) String() string {
 func (*CheckResponse) ProtoMessage() {}
 
 func (x *CheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[26]
+	mi := &file_policies_platform_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2674,7 +2767,7 @@ func (x *CheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResponse.ProtoReflect.Descriptor instead.
 func (*CheckResponse) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{26}
+	return file_policies_platform_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *CheckResponse) GetResults() []*CheckResult {
@@ -2725,7 +2818,7 @@ type CheckResult struct {
 
 func (x *CheckResult) Reset() {
 	*x = CheckResult{}
-	mi := &file_policies_platform_proto_msgTypes[27]
+	mi := &file_policies_platform_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2737,7 +2830,7 @@ func (x *CheckResult) String() string {
 func (*CheckResult) ProtoMessage() {}
 
 func (x *CheckResult) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[27]
+	mi := &file_policies_platform_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2750,7 +2843,7 @@ func (x *CheckResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResult.ProtoReflect.Descriptor instead.
 func (*CheckResult) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{27}
+	return file_policies_platform_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *CheckResult) GetArtifactId() string {
@@ -3030,7 +3123,11 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x18supported_resource_types\x18\x04 \x03(\tB\x04\xe2A\x01\x02R\x16supportedResourceTypes\"y\n" +
 	"\x16ValidatePolicyResponse\x12\x14\n" +
 	"\x05valid\x18\x01 \x01(\bR\x05valid\x12I\n" +
-	"\x06errors\x18\x02 \x03(\v21.chainguard.platform.policies.v1.PolicyDiagnosticR\x06errors\"\x93\x01\n" +
+	"\x06errors\x18\x02 \x03(\v21.chainguard.platform.policies.v1.PolicyDiagnosticR\x06errors\"?\n" +
+	"\x18ListResourceTypesRequest\x12#\n" +
+	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\"B\n" +
+	"\x19ListResourceTypesResponse\x12%\n" +
+	"\x0eresource_types\x18\x01 \x03(\tR\rresourceTypes\"\x93\x01\n" +
 	"\fCheckRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12%\n" +
 	"\vartifact_id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\n" +
@@ -3087,7 +3184,8 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\fRESULT_ERROR\x10\x03\x1a\x02\x10\x01*K\n" +
 	"\x0eExpressionType\x12\x1f\n" +
 	"\x1bEXPRESSION_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
-	"\x14EXPRESSION_TYPE_REGO\x10\x012\xa2\t\n" +
+	"\x14EXPRESSION_TYPE_REGO\x10\x012\xef\n" +
+	"\n" +
 	"\bPolicies\x12\xf0\x01\n" +
 	"\fCreatePolicy\x124.chainguard.platform.policies.v1.CreatePolicyRequest\x1a'.chainguard.platform.policies.v1.Policy\"\x80\x01\x82\xd3\xe4\x93\x02.:\x06policy\"$/policies/v1/policies/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xd1\x0f\xc2\xf0\x8e\xfc\v:\n" +
@@ -3103,7 +3201,9 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0eValidatePolicy\x126.chainguard.platform.policies.v1.ValidatePolicyRequest\x1a7.chainguard.platform.policies.v1.ValidatePolicyResponse\"7\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/policies/v1/policies/validate\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xd1\x0f\x10\x01\x12\xa0\x01\n" +
 	"\x05Check\x12-.chainguard.platform.policies.v1.CheckRequest\x1a..chainguard.platform.policies.v1.CheckResponse\"8\x82\xd3\xe4\x93\x02&:\x01*\"!/policies/v1/check/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xe4\x0f2\xfa\a\n" +
+	"\x02\xe4\x0f\x12\xca\x01\n" +
+	"\x11ListResourceTypes\x129.chainguard.platform.policies.v1.ListResourceTypesRequest\x1a:.chainguard.platform.policies.v1.ListResourceTypesResponse\">\x82\xd3\xe4\x93\x02,\x12*/policies/v1/resource_types/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xd3\x0f2\xfa\a\n" +
 	"\bBindings\x12\xf4\x01\n" +
 	"\rCreateBinding\x125.chainguard.platform.policies.v1.CreateBindingRequest\x1a(.chainguard.platform.policies.v1.Binding\"\x81\x01\x82\xd3\xe4\x93\x02/:\abinding\"$/policies/v1/bindings/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xdb\x0f\xc2\xf0\x8e\xfc\v:\n" +
@@ -3144,135 +3244,139 @@ func file_policies_platform_proto_rawDescGZIP() []byte {
 }
 
 var file_policies_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_policies_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 30)
+var file_policies_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_policies_platform_proto_goTypes = []any{
-	(PolicyMode)(0),                // 0: chainguard.platform.policies.v1.PolicyMode
-	(PolicyType)(0),                // 1: chainguard.platform.policies.v1.PolicyType
-	(ParameterType)(0),             // 2: chainguard.platform.policies.v1.ParameterType
-	(ParameterFormat)(0),           // 3: chainguard.platform.policies.v1.ParameterFormat
-	(Result)(0),                    // 4: chainguard.platform.policies.v1.Result
-	(ExpressionType)(0),            // 5: chainguard.platform.policies.v1.ExpressionType
-	(*ParameterSchema)(nil),        // 6: chainguard.platform.policies.v1.ParameterSchema
-	(*Policy)(nil),                 // 7: chainguard.platform.policies.v1.Policy
-	(*PolicyList)(nil),             // 8: chainguard.platform.policies.v1.PolicyList
-	(*PolicyFilter)(nil),           // 9: chainguard.platform.policies.v1.PolicyFilter
-	(*CreatePolicyRequest)(nil),    // 10: chainguard.platform.policies.v1.CreatePolicyRequest
-	(*DeletePolicyRequest)(nil),    // 11: chainguard.platform.policies.v1.DeletePolicyRequest
-	(*Binding)(nil),                // 12: chainguard.platform.policies.v1.Binding
-	(*BindingList)(nil),            // 13: chainguard.platform.policies.v1.BindingList
-	(*BindingFilter)(nil),          // 14: chainguard.platform.policies.v1.BindingFilter
-	(*BindingCountFilter)(nil),     // 15: chainguard.platform.policies.v1.BindingCountFilter
-	(*BindingCount)(nil),           // 16: chainguard.platform.policies.v1.BindingCount
-	(*BindingCountList)(nil),       // 17: chainguard.platform.policies.v1.BindingCountList
-	(*CreateBindingRequest)(nil),   // 18: chainguard.platform.policies.v1.CreateBindingRequest
-	(*DeleteBindingRequest)(nil),   // 19: chainguard.platform.policies.v1.DeleteBindingRequest
-	(*Decision)(nil),               // 20: chainguard.platform.policies.v1.Decision
-	(*DecisionList)(nil),           // 21: chainguard.platform.policies.v1.DecisionList
-	(*DecisionFilter)(nil),         // 22: chainguard.platform.policies.v1.DecisionFilter
-	(*Override)(nil),               // 23: chainguard.platform.policies.v1.Override
-	(*OverrideList)(nil),           // 24: chainguard.platform.policies.v1.OverrideList
-	(*OverrideFilter)(nil),         // 25: chainguard.platform.policies.v1.OverrideFilter
-	(*CreateOverrideRequest)(nil),  // 26: chainguard.platform.policies.v1.CreateOverrideRequest
-	(*DeleteOverrideRequest)(nil),  // 27: chainguard.platform.policies.v1.DeleteOverrideRequest
-	(*PolicyDiagnostic)(nil),       // 28: chainguard.platform.policies.v1.PolicyDiagnostic
-	(*ValidatePolicyRequest)(nil),  // 29: chainguard.platform.policies.v1.ValidatePolicyRequest
-	(*ValidatePolicyResponse)(nil), // 30: chainguard.platform.policies.v1.ValidatePolicyResponse
-	(*CheckRequest)(nil),           // 31: chainguard.platform.policies.v1.CheckRequest
-	(*CheckResponse)(nil),          // 32: chainguard.platform.policies.v1.CheckResponse
-	(*CheckResult)(nil),            // 33: chainguard.platform.policies.v1.CheckResult
-	nil,                            // 34: chainguard.platform.policies.v1.Binding.ParametersEntry
-	nil,                            // 35: chainguard.platform.policies.v1.CheckResult.ParametersEntry
-	(*structpb.Value)(nil),         // 36: google.protobuf.Value
-	(*timestamppb.Timestamp)(nil),  // 37: google.protobuf.Timestamp
-	(*v1.UIDPFilter)(nil),          // 38: chainguard.platform.common.UIDPFilter
-	(*date.Date)(nil),              // 39: google.type.Date
-	(v11.Tier)(0),                  // 40: chainguard.platform.libraries.Tier
-	(*emptypb.Empty)(nil),          // 41: google.protobuf.Empty
+	(PolicyMode)(0),                   // 0: chainguard.platform.policies.v1.PolicyMode
+	(PolicyType)(0),                   // 1: chainguard.platform.policies.v1.PolicyType
+	(ParameterType)(0),                // 2: chainguard.platform.policies.v1.ParameterType
+	(ParameterFormat)(0),              // 3: chainguard.platform.policies.v1.ParameterFormat
+	(Result)(0),                       // 4: chainguard.platform.policies.v1.Result
+	(ExpressionType)(0),               // 5: chainguard.platform.policies.v1.ExpressionType
+	(*ParameterSchema)(nil),           // 6: chainguard.platform.policies.v1.ParameterSchema
+	(*Policy)(nil),                    // 7: chainguard.platform.policies.v1.Policy
+	(*PolicyList)(nil),                // 8: chainguard.platform.policies.v1.PolicyList
+	(*PolicyFilter)(nil),              // 9: chainguard.platform.policies.v1.PolicyFilter
+	(*CreatePolicyRequest)(nil),       // 10: chainguard.platform.policies.v1.CreatePolicyRequest
+	(*DeletePolicyRequest)(nil),       // 11: chainguard.platform.policies.v1.DeletePolicyRequest
+	(*Binding)(nil),                   // 12: chainguard.platform.policies.v1.Binding
+	(*BindingList)(nil),               // 13: chainguard.platform.policies.v1.BindingList
+	(*BindingFilter)(nil),             // 14: chainguard.platform.policies.v1.BindingFilter
+	(*BindingCountFilter)(nil),        // 15: chainguard.platform.policies.v1.BindingCountFilter
+	(*BindingCount)(nil),              // 16: chainguard.platform.policies.v1.BindingCount
+	(*BindingCountList)(nil),          // 17: chainguard.platform.policies.v1.BindingCountList
+	(*CreateBindingRequest)(nil),      // 18: chainguard.platform.policies.v1.CreateBindingRequest
+	(*DeleteBindingRequest)(nil),      // 19: chainguard.platform.policies.v1.DeleteBindingRequest
+	(*Decision)(nil),                  // 20: chainguard.platform.policies.v1.Decision
+	(*DecisionList)(nil),              // 21: chainguard.platform.policies.v1.DecisionList
+	(*DecisionFilter)(nil),            // 22: chainguard.platform.policies.v1.DecisionFilter
+	(*Override)(nil),                  // 23: chainguard.platform.policies.v1.Override
+	(*OverrideList)(nil),              // 24: chainguard.platform.policies.v1.OverrideList
+	(*OverrideFilter)(nil),            // 25: chainguard.platform.policies.v1.OverrideFilter
+	(*CreateOverrideRequest)(nil),     // 26: chainguard.platform.policies.v1.CreateOverrideRequest
+	(*DeleteOverrideRequest)(nil),     // 27: chainguard.platform.policies.v1.DeleteOverrideRequest
+	(*PolicyDiagnostic)(nil),          // 28: chainguard.platform.policies.v1.PolicyDiagnostic
+	(*ValidatePolicyRequest)(nil),     // 29: chainguard.platform.policies.v1.ValidatePolicyRequest
+	(*ValidatePolicyResponse)(nil),    // 30: chainguard.platform.policies.v1.ValidatePolicyResponse
+	(*ListResourceTypesRequest)(nil),  // 31: chainguard.platform.policies.v1.ListResourceTypesRequest
+	(*ListResourceTypesResponse)(nil), // 32: chainguard.platform.policies.v1.ListResourceTypesResponse
+	(*CheckRequest)(nil),              // 33: chainguard.platform.policies.v1.CheckRequest
+	(*CheckResponse)(nil),             // 34: chainguard.platform.policies.v1.CheckResponse
+	(*CheckResult)(nil),               // 35: chainguard.platform.policies.v1.CheckResult
+	nil,                               // 36: chainguard.platform.policies.v1.Binding.ParametersEntry
+	nil,                               // 37: chainguard.platform.policies.v1.CheckResult.ParametersEntry
+	(*structpb.Value)(nil),            // 38: google.protobuf.Value
+	(*timestamppb.Timestamp)(nil),     // 39: google.protobuf.Timestamp
+	(*v1.UIDPFilter)(nil),             // 40: chainguard.platform.common.UIDPFilter
+	(*date.Date)(nil),                 // 41: google.type.Date
+	(v11.Tier)(0),                     // 42: chainguard.platform.libraries.Tier
+	(*emptypb.Empty)(nil),             // 43: google.protobuf.Empty
 }
 var file_policies_platform_proto_depIdxs = []int32{
 	2,  // 0: chainguard.platform.policies.v1.ParameterSchema.type:type_name -> chainguard.platform.policies.v1.ParameterType
-	36, // 1: chainguard.platform.policies.v1.ParameterSchema.default:type_name -> google.protobuf.Value
-	36, // 2: chainguard.platform.policies.v1.ParameterSchema.minimum:type_name -> google.protobuf.Value
-	36, // 3: chainguard.platform.policies.v1.ParameterSchema.maximum:type_name -> google.protobuf.Value
-	36, // 4: chainguard.platform.policies.v1.ParameterSchema.allowed_values:type_name -> google.protobuf.Value
+	38, // 1: chainguard.platform.policies.v1.ParameterSchema.default:type_name -> google.protobuf.Value
+	38, // 2: chainguard.platform.policies.v1.ParameterSchema.minimum:type_name -> google.protobuf.Value
+	38, // 3: chainguard.platform.policies.v1.ParameterSchema.maximum:type_name -> google.protobuf.Value
+	38, // 4: chainguard.platform.policies.v1.ParameterSchema.allowed_values:type_name -> google.protobuf.Value
 	3,  // 5: chainguard.platform.policies.v1.ParameterSchema.format:type_name -> chainguard.platform.policies.v1.ParameterFormat
 	1,  // 6: chainguard.platform.policies.v1.Policy.policy_type:type_name -> chainguard.platform.policies.v1.PolicyType
-	37, // 7: chainguard.platform.policies.v1.Policy.created_at:type_name -> google.protobuf.Timestamp
-	37, // 8: chainguard.platform.policies.v1.Policy.updated_at:type_name -> google.protobuf.Timestamp
+	39, // 7: chainguard.platform.policies.v1.Policy.created_at:type_name -> google.protobuf.Timestamp
+	39, // 8: chainguard.platform.policies.v1.Policy.updated_at:type_name -> google.protobuf.Timestamp
 	6,  // 9: chainguard.platform.policies.v1.Policy.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
 	7,  // 10: chainguard.platform.policies.v1.PolicyList.items:type_name -> chainguard.platform.policies.v1.Policy
-	38, // 11: chainguard.platform.policies.v1.PolicyFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	40, // 11: chainguard.platform.policies.v1.PolicyFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	1,  // 12: chainguard.platform.policies.v1.PolicyFilter.policy_type:type_name -> chainguard.platform.policies.v1.PolicyType
 	7,  // 13: chainguard.platform.policies.v1.CreatePolicyRequest.policy:type_name -> chainguard.platform.policies.v1.Policy
 	0,  // 14: chainguard.platform.policies.v1.Binding.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
-	34, // 15: chainguard.platform.policies.v1.Binding.parameters:type_name -> chainguard.platform.policies.v1.Binding.ParametersEntry
-	37, // 16: chainguard.platform.policies.v1.Binding.created_at:type_name -> google.protobuf.Timestamp
-	37, // 17: chainguard.platform.policies.v1.Binding.updated_at:type_name -> google.protobuf.Timestamp
+	36, // 15: chainguard.platform.policies.v1.Binding.parameters:type_name -> chainguard.platform.policies.v1.Binding.ParametersEntry
+	39, // 16: chainguard.platform.policies.v1.Binding.created_at:type_name -> google.protobuf.Timestamp
+	39, // 17: chainguard.platform.policies.v1.Binding.updated_at:type_name -> google.protobuf.Timestamp
 	12, // 18: chainguard.platform.policies.v1.BindingList.items:type_name -> chainguard.platform.policies.v1.Binding
-	38, // 19: chainguard.platform.policies.v1.BindingFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	38, // 20: chainguard.platform.policies.v1.BindingCountFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	40, // 19: chainguard.platform.policies.v1.BindingFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	40, // 20: chainguard.platform.policies.v1.BindingCountFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	0,  // 21: chainguard.platform.policies.v1.BindingCount.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
 	16, // 22: chainguard.platform.policies.v1.BindingCountList.items:type_name -> chainguard.platform.policies.v1.BindingCount
 	12, // 23: chainguard.platform.policies.v1.CreateBindingRequest.binding:type_name -> chainguard.platform.policies.v1.Binding
 	0,  // 24: chainguard.platform.policies.v1.Decision.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
 	4,  // 25: chainguard.platform.policies.v1.Decision.result:type_name -> chainguard.platform.policies.v1.Result
-	39, // 26: chainguard.platform.policies.v1.Decision.pulled_on:type_name -> google.type.Date
+	41, // 26: chainguard.platform.policies.v1.Decision.pulled_on:type_name -> google.type.Date
 	20, // 27: chainguard.platform.policies.v1.DecisionList.items:type_name -> chainguard.platform.policies.v1.Decision
-	38, // 28: chainguard.platform.policies.v1.DecisionFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	40, // 28: chainguard.platform.policies.v1.DecisionFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	0,  // 29: chainguard.platform.policies.v1.DecisionFilter.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
 	4,  // 30: chainguard.platform.policies.v1.DecisionFilter.result:type_name -> chainguard.platform.policies.v1.Result
-	39, // 31: chainguard.platform.policies.v1.DecisionFilter.since:type_name -> google.type.Date
-	39, // 32: chainguard.platform.policies.v1.DecisionFilter.until:type_name -> google.type.Date
-	37, // 33: chainguard.platform.policies.v1.Override.created_at:type_name -> google.protobuf.Timestamp
-	37, // 34: chainguard.platform.policies.v1.Override.expires_at:type_name -> google.protobuf.Timestamp
+	41, // 31: chainguard.platform.policies.v1.DecisionFilter.since:type_name -> google.type.Date
+	41, // 32: chainguard.platform.policies.v1.DecisionFilter.until:type_name -> google.type.Date
+	39, // 33: chainguard.platform.policies.v1.Override.created_at:type_name -> google.protobuf.Timestamp
+	39, // 34: chainguard.platform.policies.v1.Override.expires_at:type_name -> google.protobuf.Timestamp
 	23, // 35: chainguard.platform.policies.v1.OverrideList.items:type_name -> chainguard.platform.policies.v1.Override
-	38, // 36: chainguard.platform.policies.v1.OverrideFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	37, // 37: chainguard.platform.policies.v1.OverrideFilter.expires_before:type_name -> google.protobuf.Timestamp
+	40, // 36: chainguard.platform.policies.v1.OverrideFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	39, // 37: chainguard.platform.policies.v1.OverrideFilter.expires_before:type_name -> google.protobuf.Timestamp
 	23, // 38: chainguard.platform.policies.v1.CreateOverrideRequest.override:type_name -> chainguard.platform.policies.v1.Override
 	5,  // 39: chainguard.platform.policies.v1.ValidatePolicyRequest.type:type_name -> chainguard.platform.policies.v1.ExpressionType
 	6,  // 40: chainguard.platform.policies.v1.ValidatePolicyRequest.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
 	28, // 41: chainguard.platform.policies.v1.ValidatePolicyResponse.errors:type_name -> chainguard.platform.policies.v1.PolicyDiagnostic
-	40, // 42: chainguard.platform.policies.v1.CheckRequest.tier:type_name -> chainguard.platform.libraries.Tier
-	33, // 43: chainguard.platform.policies.v1.CheckResponse.results:type_name -> chainguard.platform.policies.v1.CheckResult
-	40, // 44: chainguard.platform.policies.v1.CheckResult.tier:type_name -> chainguard.platform.libraries.Tier
+	42, // 42: chainguard.platform.policies.v1.CheckRequest.tier:type_name -> chainguard.platform.libraries.Tier
+	35, // 43: chainguard.platform.policies.v1.CheckResponse.results:type_name -> chainguard.platform.policies.v1.CheckResult
+	42, // 44: chainguard.platform.policies.v1.CheckResult.tier:type_name -> chainguard.platform.libraries.Tier
 	0,  // 45: chainguard.platform.policies.v1.CheckResult.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
 	4,  // 46: chainguard.platform.policies.v1.CheckResult.result:type_name -> chainguard.platform.policies.v1.Result
-	35, // 47: chainguard.platform.policies.v1.CheckResult.parameters:type_name -> chainguard.platform.policies.v1.CheckResult.ParametersEntry
+	37, // 47: chainguard.platform.policies.v1.CheckResult.parameters:type_name -> chainguard.platform.policies.v1.CheckResult.ParametersEntry
 	4,  // 48: chainguard.platform.policies.v1.CheckResult.evaluated_result:type_name -> chainguard.platform.policies.v1.Result
-	36, // 49: chainguard.platform.policies.v1.Binding.ParametersEntry.value:type_name -> google.protobuf.Value
-	36, // 50: chainguard.platform.policies.v1.CheckResult.ParametersEntry.value:type_name -> google.protobuf.Value
+	38, // 49: chainguard.platform.policies.v1.Binding.ParametersEntry.value:type_name -> google.protobuf.Value
+	38, // 50: chainguard.platform.policies.v1.CheckResult.ParametersEntry.value:type_name -> google.protobuf.Value
 	10, // 51: chainguard.platform.policies.v1.Policies.CreatePolicy:input_type -> chainguard.platform.policies.v1.CreatePolicyRequest
 	7,  // 52: chainguard.platform.policies.v1.Policies.UpdatePolicy:input_type -> chainguard.platform.policies.v1.Policy
 	9,  // 53: chainguard.platform.policies.v1.Policies.ListPolicies:input_type -> chainguard.platform.policies.v1.PolicyFilter
 	11, // 54: chainguard.platform.policies.v1.Policies.DeletePolicy:input_type -> chainguard.platform.policies.v1.DeletePolicyRequest
 	29, // 55: chainguard.platform.policies.v1.Policies.ValidatePolicy:input_type -> chainguard.platform.policies.v1.ValidatePolicyRequest
-	31, // 56: chainguard.platform.policies.v1.Policies.Check:input_type -> chainguard.platform.policies.v1.CheckRequest
-	18, // 57: chainguard.platform.policies.v1.Bindings.CreateBinding:input_type -> chainguard.platform.policies.v1.CreateBindingRequest
-	12, // 58: chainguard.platform.policies.v1.Bindings.UpdateBinding:input_type -> chainguard.platform.policies.v1.Binding
-	14, // 59: chainguard.platform.policies.v1.Bindings.ListBindings:input_type -> chainguard.platform.policies.v1.BindingFilter
-	15, // 60: chainguard.platform.policies.v1.Bindings.CountBindings:input_type -> chainguard.platform.policies.v1.BindingCountFilter
-	19, // 61: chainguard.platform.policies.v1.Bindings.DeleteBinding:input_type -> chainguard.platform.policies.v1.DeleteBindingRequest
-	22, // 62: chainguard.platform.policies.v1.Decisions.ListDecisions:input_type -> chainguard.platform.policies.v1.DecisionFilter
-	26, // 63: chainguard.platform.policies.v1.Overrides.CreateOverride:input_type -> chainguard.platform.policies.v1.CreateOverrideRequest
-	25, // 64: chainguard.platform.policies.v1.Overrides.ListOverrides:input_type -> chainguard.platform.policies.v1.OverrideFilter
-	27, // 65: chainguard.platform.policies.v1.Overrides.DeleteOverride:input_type -> chainguard.platform.policies.v1.DeleteOverrideRequest
-	7,  // 66: chainguard.platform.policies.v1.Policies.CreatePolicy:output_type -> chainguard.platform.policies.v1.Policy
-	7,  // 67: chainguard.platform.policies.v1.Policies.UpdatePolicy:output_type -> chainguard.platform.policies.v1.Policy
-	8,  // 68: chainguard.platform.policies.v1.Policies.ListPolicies:output_type -> chainguard.platform.policies.v1.PolicyList
-	41, // 69: chainguard.platform.policies.v1.Policies.DeletePolicy:output_type -> google.protobuf.Empty
-	30, // 70: chainguard.platform.policies.v1.Policies.ValidatePolicy:output_type -> chainguard.platform.policies.v1.ValidatePolicyResponse
-	32, // 71: chainguard.platform.policies.v1.Policies.Check:output_type -> chainguard.platform.policies.v1.CheckResponse
-	12, // 72: chainguard.platform.policies.v1.Bindings.CreateBinding:output_type -> chainguard.platform.policies.v1.Binding
-	12, // 73: chainguard.platform.policies.v1.Bindings.UpdateBinding:output_type -> chainguard.platform.policies.v1.Binding
-	13, // 74: chainguard.platform.policies.v1.Bindings.ListBindings:output_type -> chainguard.platform.policies.v1.BindingList
-	17, // 75: chainguard.platform.policies.v1.Bindings.CountBindings:output_type -> chainguard.platform.policies.v1.BindingCountList
-	41, // 76: chainguard.platform.policies.v1.Bindings.DeleteBinding:output_type -> google.protobuf.Empty
-	21, // 77: chainguard.platform.policies.v1.Decisions.ListDecisions:output_type -> chainguard.platform.policies.v1.DecisionList
-	23, // 78: chainguard.platform.policies.v1.Overrides.CreateOverride:output_type -> chainguard.platform.policies.v1.Override
-	24, // 79: chainguard.platform.policies.v1.Overrides.ListOverrides:output_type -> chainguard.platform.policies.v1.OverrideList
-	41, // 80: chainguard.platform.policies.v1.Overrides.DeleteOverride:output_type -> google.protobuf.Empty
-	66, // [66:81] is the sub-list for method output_type
-	51, // [51:66] is the sub-list for method input_type
+	33, // 56: chainguard.platform.policies.v1.Policies.Check:input_type -> chainguard.platform.policies.v1.CheckRequest
+	31, // 57: chainguard.platform.policies.v1.Policies.ListResourceTypes:input_type -> chainguard.platform.policies.v1.ListResourceTypesRequest
+	18, // 58: chainguard.platform.policies.v1.Bindings.CreateBinding:input_type -> chainguard.platform.policies.v1.CreateBindingRequest
+	12, // 59: chainguard.platform.policies.v1.Bindings.UpdateBinding:input_type -> chainguard.platform.policies.v1.Binding
+	14, // 60: chainguard.platform.policies.v1.Bindings.ListBindings:input_type -> chainguard.platform.policies.v1.BindingFilter
+	15, // 61: chainguard.platform.policies.v1.Bindings.CountBindings:input_type -> chainguard.platform.policies.v1.BindingCountFilter
+	19, // 62: chainguard.platform.policies.v1.Bindings.DeleteBinding:input_type -> chainguard.platform.policies.v1.DeleteBindingRequest
+	22, // 63: chainguard.platform.policies.v1.Decisions.ListDecisions:input_type -> chainguard.platform.policies.v1.DecisionFilter
+	26, // 64: chainguard.platform.policies.v1.Overrides.CreateOverride:input_type -> chainguard.platform.policies.v1.CreateOverrideRequest
+	25, // 65: chainguard.platform.policies.v1.Overrides.ListOverrides:input_type -> chainguard.platform.policies.v1.OverrideFilter
+	27, // 66: chainguard.platform.policies.v1.Overrides.DeleteOverride:input_type -> chainguard.platform.policies.v1.DeleteOverrideRequest
+	7,  // 67: chainguard.platform.policies.v1.Policies.CreatePolicy:output_type -> chainguard.platform.policies.v1.Policy
+	7,  // 68: chainguard.platform.policies.v1.Policies.UpdatePolicy:output_type -> chainguard.platform.policies.v1.Policy
+	8,  // 69: chainguard.platform.policies.v1.Policies.ListPolicies:output_type -> chainguard.platform.policies.v1.PolicyList
+	43, // 70: chainguard.platform.policies.v1.Policies.DeletePolicy:output_type -> google.protobuf.Empty
+	30, // 71: chainguard.platform.policies.v1.Policies.ValidatePolicy:output_type -> chainguard.platform.policies.v1.ValidatePolicyResponse
+	34, // 72: chainguard.platform.policies.v1.Policies.Check:output_type -> chainguard.platform.policies.v1.CheckResponse
+	32, // 73: chainguard.platform.policies.v1.Policies.ListResourceTypes:output_type -> chainguard.platform.policies.v1.ListResourceTypesResponse
+	12, // 74: chainguard.platform.policies.v1.Bindings.CreateBinding:output_type -> chainguard.platform.policies.v1.Binding
+	12, // 75: chainguard.platform.policies.v1.Bindings.UpdateBinding:output_type -> chainguard.platform.policies.v1.Binding
+	13, // 76: chainguard.platform.policies.v1.Bindings.ListBindings:output_type -> chainguard.platform.policies.v1.BindingList
+	17, // 77: chainguard.platform.policies.v1.Bindings.CountBindings:output_type -> chainguard.platform.policies.v1.BindingCountList
+	43, // 78: chainguard.platform.policies.v1.Bindings.DeleteBinding:output_type -> google.protobuf.Empty
+	21, // 79: chainguard.platform.policies.v1.Decisions.ListDecisions:output_type -> chainguard.platform.policies.v1.DecisionList
+	23, // 80: chainguard.platform.policies.v1.Overrides.CreateOverride:output_type -> chainguard.platform.policies.v1.Override
+	24, // 81: chainguard.platform.policies.v1.Overrides.ListOverrides:output_type -> chainguard.platform.policies.v1.OverrideList
+	43, // 82: chainguard.platform.policies.v1.Overrides.DeleteOverride:output_type -> google.protobuf.Empty
+	67, // [67:83] is the sub-list for method output_type
+	51, // [51:67] is the sub-list for method input_type
 	51, // [51:51] is the sub-list for extension type_name
 	51, // [51:51] is the sub-list for extension extendee
 	0,  // [0:51] is the sub-list for field type_name
@@ -3290,7 +3394,7 @@ func file_policies_platform_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_policies_platform_proto_rawDesc), len(file_policies_platform_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   30,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

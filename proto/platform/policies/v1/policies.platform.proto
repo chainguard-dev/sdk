@@ -102,6 +102,18 @@ service Policies {
       enabled: { capabilities: [CAP_REPO_CHECK_POLICIES] }
     };
   }
+
+  // ListResourceTypes lists the resource types the parent's organization can
+  // manage policies for through this API.
+  rpc ListResourceTypes(ListResourceTypesRequest)
+      returns (ListResourceTypesResponse) {
+    option (google.api.http) = {
+      get: "/policies/v1/resource_types/{parent_id=**}"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: { capabilities: [CAP_POLICIES_POLICY_LIST] }
+    };
+  }
 }
 
 service Bindings {
@@ -899,6 +911,19 @@ message ValidatePolicyResponse {
   // Structural or compile problems that would cause CreatePolicy /
   // UpdatePolicy to reject the expression.
   repeated PolicyDiagnostic errors = 2;
+}
+
+message ListResourceTypesRequest {
+  // An organization or folder. The list is for its organization.
+  string parent_id = 1 [(chainguard.annotations.iam_scope) = true];
+}
+
+message ListResourceTypesResponse {
+  // The resource types, in the form Policy.supported_resource_type takes
+  // (e.g. "registry.chainguard.dev/Repo@v1"), sorted. A library type is
+  // listed once its organization manages that type's policies through this
+  // API rather than the Libraries policy API.
+  repeated string resource_types = 1;
 }
 
 message CheckRequest {
