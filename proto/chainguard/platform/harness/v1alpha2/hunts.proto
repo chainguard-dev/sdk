@@ -1,0 +1,364 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.harness.v1alpha2;
+
+import "annotations/auth.proto";
+import "annotations/mcp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/longrunning/operations.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2";
+option java_multiple_files = true;
+option java_outer_classname = "HuntsProto";
+option java_package = "com.chainguard.platform.harness.v1alpha2";
+
+// Hunts requests hunts over a customer's uploads and follows them until they
+// end.
+//
+// A hunt is a long-running operation named "hunts/{hunt_id}", with a
+// HuntMetadata as its metadata. Operation.done is true once the hunt ends,
+// and the operation says how:
+//   - HUNT_PHASE_SUCCEEDED: the report was released, and Operation.response
+//     is a HuntResult.
+//   - HUNT_PHASE_FAILED with ABORTED: the report was reviewed and not
+//     released.
+//   - HUNT_PHASE_FAILED with FAILED_PRECONDITION: Chainguard stopped the hunt
+//     before it produced a report, and will reach out.
+//   - HUNT_PHASE_FAILED with INTERNAL: the run broke, e.g. it timed out or an
+//     upload was refused. A refused upload's rejection_reason says why.
+//   - HUNT_PHASE_CANCELLED with CANCELLED: the hunt stopped before its VM
+//     started.
+//
+// More HUNT_PHASE_FAILED codes may be added. Treat one not listed here as a
+// failure.
+service Hunts {
+  // CreateHunt requests a hunt over one or more uploads and returns its
+  // operation. The hunt waits at HUNT_PHASE_QUEUED until a Chainguard operator
+  // starts it.
+  //
+  // A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
+  // While it does, the same request (the same uploads in any order, and the
+  // same model) returns that hunt rather than starting another, and
+  // Uploads.DeleteUpload refuses those uploads.
+  //
+  // It fails with PERMISSION_DENIED for an organization not enabled for the
+  // harness. Each field's comment lists the errors for that field.
+  rpc CreateHunt(CreateHuntRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/hunts/{parent_id=**}"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_HUNTS_CREATE]
+      }
+    };
+    option (google.longrunning.operation_info) = {
+      response_type: "chainguard.platform.harness.v1alpha2.HuntResult"
+      metadata_type: "chainguard.platform.harness.v1alpha2.HuntMetadata"
+    };
+    // No events annotation: an event's redactor is a method on the response
+    // type, and Operation has none. ACID-2656 tracks adding one.
+    //
+    // Hidden from MCP: every hunt takes an operator's time, and nothing
+    // confirms the request first.
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // GetHuntOperation returns a hunt's operation by its name,
+  // "hunts/{hunt_id}".
+  //
+  // (-- api-linter: core::0131::response-message-name=disabled
+  //     aip.dev/not-precedent: A hunt is an operation, not a resource. --)
+  // (-- api-linter: core::0151::operation-info=disabled
+  //     aip.dev/not-precedent: CreateHunt names the types. --)
+  rpc GetHuntOperation(GetHuntOperationRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {get: "/harness/v1alpha2/{name=hunts/*/**}"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_HUNTS_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "Get a harness hunt's phase, uploads, model and outcome by its "
+        "operation name."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // ListHuntOperations lists an organization's hunts, newest first, including
+  // ones a Chainguard operator started.
+  rpc ListHuntOperations(ListHuntOperationsRequest)
+      returns (ListHuntOperationsResponse) {
+    option (google.api.http) = {get: "/harness/v1alpha2/hunts"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_HUNTS_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List an organization's harness hunts, newest first, one bounded page "
+        "at a time, optionally narrowed to one phase or one upload."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // CancelHuntOperation cancels a hunt at HUNT_PHASE_QUEUED, and returns its
+  // operation at HUNT_PHASE_CANCELLED with error code CANCELLED. The hunt
+  // stops holding its uploads. A hunt that already ended comes back
+  // unchanged.
+  //
+  // Any other hunt has started, and it fails with FAILED_PRECONDITION. So
+  // does a hunt an operator started after the caller last read it.
+  //
+  // (-- api-linter: core::0151::operation-info=disabled
+  //     aip.dev/not-precedent: CreateHunt names the types. --)
+  rpc CancelHuntOperation(CancelHuntOperationRequest)
+      returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/{name=hunts/*/**}:cancel"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_HUNTS_CANCEL]
+      }
+    };
+    // Hidden from MCP: a cancelled hunt can't be resumed, and nothing confirms
+    // the request first.
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+}
+
+// CreateHuntRequest names what to hunt and the model to hunt it with.
+message CreateHuntRequest {
+  // parent_id is the UIDP of the organization the hunt belongs to, and the
+  // IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // target is what the hunt reads. It's required: leaving it unset fails with
+  // INVALID_ARGUMENT.
+  oneof target {
+    // uploads hunts a set of the organization's uploads.
+    UploadSet uploads = 2;
+
+    // Field 3 is reserved for hunting an application.
+  }
+
+  // models picks the model to hunt with. Unset uses the default.
+  oneof models {
+    // model is a model name, e.g. "mythos", or an exact version. A name
+    // resolves to its exact version when the hunt is created, and
+    // HuntMetadata.model records it. A model the server doesn't offer fails
+    // with INVALID_ARGUMENT.
+    string model = 4;
+
+    // Field 5 is reserved for running several models in one request.
+  }
+
+  // display_name labels the hunt wherever it's listed. It's at most 64
+  // printable characters and need not be unique. Anything else fails with
+  // INVALID_ARGUMENT.
+  //
+  // Left empty, a hunt over one named upload takes that upload's
+  // display_name. Otherwise it's "hunt-" and the create time, e.g.
+  // "hunt-20261203-1542". The label doesn't change after the hunt is created.
+  string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// UploadSet is the uploads a hunt reads.
+message UploadSet {
+  // upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any
+  // order. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id
+  // named twice, NOT_FOUND for an id not in the organization, and
+  // FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY or for
+  // uploads that don't all share one report key
+  // (CreateUploadRequest.report_public_key) or all have none.
+  repeated string upload_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// HuntMetadata is Operation.metadata for a hunt. How the hunt ended is in
+// Operation.response or Operation.error.
+message HuntMetadata {
+  // hunt_id is the hunt's UIDP, e.g. "4f2a...c81d/9c1e7b02a4d3f518". The
+  // operation name is "hunts/" and this id. Reports.GetReport takes the id
+  // alone.
+  string hunt_id = 1;
+
+  // phase is where the hunt is in its lifecycle.
+  HuntPhase phase = 2;
+
+  // upload_ids are the UIDPs of the hunt's uploads. They stay listed after
+  // the uploads expire.
+  repeated string upload_ids = 3;
+
+  // bundle_size is the total Upload.bundle_size of the hunt's uploads.
+  int64 bundle_size = 4;
+
+  // file_count is the total Upload.file_count of the hunt's uploads. It's
+  // zero until the hunt opens them.
+  int64 file_count = 5;
+
+  // create_time is when the hunt was requested.
+  google.protobuf.Timestamp create_time = 6;
+
+  // update_time is when the hunt last changed.
+  google.protobuf.Timestamp update_time = 7;
+
+  // model is the exact model version the hunt runs. Never empty.
+  string model = 8;
+
+  // display_name is the hunt's label. Never empty:
+  // CreateHuntRequest.display_name gives the default.
+  string display_name = 9;
+
+  // expire_time is when the hunt and its report are deleted: 30 days after
+  // the hunt reaches HUNT_PHASE_IN_REVIEW, or after it fails or is cancelled
+  // without a review. Unset until then. Releasing the report doesn't change
+  // it.
+  google.protobuf.Timestamp expire_time = 10;
+
+  // Fields 11 and 12 are reserved for the application a hunt was created
+  // from, and its version.
+}
+
+// HuntResult is Operation.response once a hunt's report is released.
+message HuntResult {
+  // release_time is when the report was released to the customer.
+  google.protobuf.Timestamp release_time = 1;
+
+  // expire_time is when the hunt and its report are deleted, the same as
+  // HuntMetadata.expire_time.
+  google.protobuf.Timestamp expire_time = 2;
+
+  // customer_key_sha256 is the lowercase hex SHA-256 of the DER
+  // SubjectPublicKeyInfo of the key the report is sealed to, as in
+  // Report.customer_key_sha256. It identifies the private key that opens the
+  // report. Empty when the hunt's uploads carry no report key.
+  string customer_key_sha256 = 3;
+
+  // Field 4 is reserved for a count of the report's findings.
+}
+
+// GetHuntOperationRequest names one hunt to read.
+message GetHuntOperationRequest {
+  // parent_id is the UIDP of the organization the hunt belongs to, and the
+  // IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // name is the operation name, "hunts/{hunt_id}". Any other form fails with
+  // INVALID_ARGUMENT, and a hunt not under parent_id with NOT_FOUND.
+  // (-- api-linter: core::0131::request-name-reference=disabled
+  //     aip.dev/not-precedent: An operation name has no resource type. --)
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CancelHuntOperationRequest names one hunt to cancel.
+message CancelHuntOperationRequest {
+  // parent_id is the UIDP of the organization the hunt belongs to, and the
+  // IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // name is the operation name, "hunts/{hunt_id}". Any other form fails with
+  // INVALID_ARGUMENT, and a hunt not under parent_id with NOT_FOUND.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListHuntOperationsRequest names the organization whose hunts to list, and
+// filters and pages them.
+message ListHuntOperationsRequest {
+  // parent_id is the UIDP of the organization whose hunts to list, and the
+  // IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // phase, if set, lists only hunts in that phase.
+  HuntPhase phase = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_size is the most hunts to return. The server applies a default and a
+  // cap.
+  int32 page_size = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is a previous response's next_page_token. Omit it for the
+  // first page.
+  string page_token = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // upload_id, if set, lists only hunts over that upload, by its UIDP. With
+  // phase, a hunt must match both.
+  string upload_id = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListHuntOperationsResponse is one page of hunts.
+message ListHuntOperationsResponse {
+  // operations are this page's hunts, newest first, as GetHuntOperation
+  // returns them.
+  repeated google.longrunning.Operation operations = 1;
+
+  // next_page_token fetches the next page. Empty on the last page.
+  string next_page_token = 2;
+}
+
+// HuntSummary is a hunt as an upload lists it.
+message HuntSummary {
+  // hunt_id is HuntMetadata.hunt_id.
+  string hunt_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // display_name is HuntMetadata.display_name. Never empty.
+  string display_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // phase is HuntMetadata.phase.
+  HuntPhase phase = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// HuntPhase is where a hunt is in its lifecycle. How an ended hunt ended is
+// in its operation: see the Hunts service. Phases may be added. Show one you
+// don't know as in progress.
+enum HuntPhase {
+  // Not set.
+  HUNT_PHASE_UNSPECIFIED = 0;
+  // Requested, and not yet started by a Chainguard operator. Only a queued
+  // hunt can be cancelled.
+  HUNT_PHASE_QUEUED = 1;
+  // Started: getting its VM ready, researching the source and planning the
+  // lab.
+  HUNT_PHASE_PREPARING = 2;
+  // Setting up the lab, hunting and writing the report.
+  HUNT_PHASE_RUNNING = 3;
+  // The run finished and Chainguard is reviewing the report. The hunt no
+  // longer holds its uploads, but Operation.done is still false.
+  HUNT_PHASE_IN_REVIEW = 4;
+  // The report was released. Operation.response is a HuntResult.
+  HUNT_PHASE_SUCCEEDED = 5;
+  // Ended without a released report. Operation.error's code says why.
+  HUNT_PHASE_FAILED = 6;
+  // Stopped before its VM started: the customer cancelled it, an operator
+  // declined or stopped it, or an upload expired first. Operation.error's
+  // code is CANCELLED.
+  HUNT_PHASE_CANCELLED = 7;
+}

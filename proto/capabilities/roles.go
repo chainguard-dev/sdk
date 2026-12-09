@@ -283,8 +283,8 @@ var (
 		// others via sandbox.user; they also see and manage every user's
 		// develop sessions in the group.
 		SandboxAdminCaps,
-		// Owners can submit their own source for a harness hunt and read the
-		// org's hunts. Like SkillsPublishCaps, HarnessHuntCaps can be granted
+		// Owners can submit their own source for a harness hunt, read the
+		// org's hunts and cancel one an operator hasn't started. Like SkillsPublishCaps, HarnessHuntCaps can be granted
 		// independently to a service principal or non-owner via role-bindings,
 		// which is how a CI identity submits hunts.
 		HarnessHuntCaps,
@@ -777,8 +777,9 @@ var (
 	})
 
 	// HarnessHuntCaps is the capability set for `chainctl harness hunt`:
-	// submitting a source bundle to be hunted and reading the org's hunts. It
-	// is customer-facing and included in OwnerCaps.
+	// submitting a source bundle to be hunted, reading the org's hunts and
+	// cancelling one an operator hasn't started. It is customer-facing and
+	// included in OwnerCaps.
 	//
 	// It carries neither the submitted source nor the findings. The bundle is
 	// sealed client-side under the org's public key, which only the fetch
@@ -787,6 +788,7 @@ var (
 	HarnessHuntCaps = SortCaps([]Capability{
 		Capability_CAP_HARNESS_HUNTS_CREATE,
 		Capability_CAP_HARNESS_HUNTS_LIST,
+		Capability_CAP_HARNESS_HUNTS_CANCEL,
 	})
 
 	// HarnessUploadCaps is the capability set for `chainctl harness upload`:

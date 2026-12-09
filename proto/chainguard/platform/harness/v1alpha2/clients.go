@@ -15,6 +15,7 @@ type Clients interface {
 	// Reports returns report parts of up to 8 MiB, above gRPC's 4 MiB default
 	// receive limit: call GetReport with grpc.MaxCallRecvMsgSize, or dial with it.
 	Reports() ReportsClient
+	Hunts() HuntsClient
 
 	Close() error
 }
@@ -25,6 +26,7 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 	return &clients{
 		uploads: NewUploadsClient(conn),
 		reports: NewReportsClient(conn),
+		hunts:   NewHuntsClient(conn),
 		// conn is not set; this client struct does not own closing it.
 	}
 }
@@ -32,6 +34,7 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 type clients struct {
 	uploads UploadsClient
 	reports ReportsClient
+	hunts   HuntsClient
 
 	conn *grpc.ClientConn
 }
@@ -42,6 +45,10 @@ func (c *clients) Uploads() UploadsClient {
 
 func (c *clients) Reports() ReportsClient {
 	return c.reports
+}
+
+func (c *clients) Hunts() HuntsClient {
+	return c.hunts
 }
 
 func (c *clients) Close() error {

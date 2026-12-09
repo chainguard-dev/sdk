@@ -197,6 +197,26 @@ func TestLibrariesSwiftPullCaps(t *testing.T) {
 	}
 }
 
+// Owners hold the hunt caps, cancel included; Viewers and Editors don't.
+func TestHarnessHuntCaps(t *testing.T) {
+	want := SortCaps([]Capability{
+		Capability_CAP_HARNESS_HUNTS_CREATE,
+		Capability_CAP_HARNESS_HUNTS_LIST,
+		Capability_CAP_HARNESS_HUNTS_CANCEL,
+	})
+	if diff := cmp.Diff(want, HarnessHuntCaps); diff != "" {
+		t.Errorf("HarnessHuntCaps (-want, +got): %s", diff)
+	}
+	for _, c := range want {
+		if !slices.Contains(OwnerCaps, c) {
+			t.Errorf("OwnerCaps must include %v", c)
+		}
+		if slices.Contains(ViewerCaps, c) || slices.Contains(EditorCaps, c) {
+			t.Errorf("only Owners may hold %v", c)
+		}
+	}
+}
+
 // Owners hold the upload caps, and the upload bundle carries no hunt caps:
 // uploading must not let a holder start or read hunts.
 func TestHarnessUploadCaps(t *testing.T) {

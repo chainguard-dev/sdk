@@ -737,14 +737,17 @@ enum Capability {
   ];
 
   // Baddie Hunter harness hunts (the Hunts intake API,
-  // chainguard.platform.harness.v1alpha1): submitting source bundles to be
-  // hunted and reading the hunts' metadata. Customer-facing — an org's members
-  // hunt their own source in their own organization — and held by Owners.
-  // hunts.create also authorizes Hunts.GetOrgPublicKey, the harness-keyring
-  // key a submitter seals the bundle under.
+  // chainguard.platform.harness.v1alpha1 and v1alpha2): submitting source
+  // bundles to be hunted (v1alpha1) or requesting a hunt over uploads
+  // (v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling
+  // a hunt an operator hasn't started. Customer-facing — an org's members hunt
+  // their own source in their own organization — and held by Owners. In
+  // v1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the
+  // harness-keyring key a submitter seals the bundle under.
   //
-  // Neither reaches the submitted source or the hunt's findings: the bundle is
-  // sealed to a key this API cannot use, and these grant hunt metadata only.
+  // None of them reaches the submitted source or the hunt's findings: the
+  // bundle is sealed to a key this API cannot use, and these grant hunt
+  // metadata only.
   CAP_HARNESS_HUNTS_CREATE = 3401 [
     (name) = "harness.hunts.create",
     (bit) = 248
@@ -752,6 +755,10 @@ enum Capability {
   CAP_HARNESS_HUNTS_LIST = 3402 [
     (name) = "harness.hunts.list",
     (bit) = 249
+  ];
+  CAP_HARNESS_HUNTS_CANCEL = 3406 [
+    (name) = "harness.hunts.cancel",
+    (bit) = 281
   ];
 
   // Baddie Hunter harness uploads (the Uploads intake API,
@@ -789,5 +796,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 281
+  // next bit: 282
 }

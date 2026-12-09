@@ -541,16 +541,20 @@ const (
 	// limited_owner only.
 	Capability_CAP_BILLING_MANAGE Capability = 3301
 	// Baddie Hunter harness hunts (the Hunts intake API,
-	// chainguard.platform.harness.v1alpha1): submitting source bundles to be
-	// hunted and reading the hunts' metadata. Customer-facing — an org's members
-	// hunt their own source in their own organization — and held by Owners.
-	// hunts.create also authorizes Hunts.GetOrgPublicKey, the harness-keyring
-	// key a submitter seals the bundle under.
+	// chainguard.platform.harness.v1alpha1 and v1alpha2): submitting source
+	// bundles to be hunted (v1alpha1) or requesting a hunt over uploads
+	// (v1alpha2), reading the hunts' metadata and, in v1alpha2 only, cancelling
+	// a hunt an operator hasn't started. Customer-facing — an org's members hunt
+	// their own source in their own organization — and held by Owners. In
+	// v1alpha1, hunts.create also authorizes Hunts.GetOrgPublicKey, the
+	// harness-keyring key a submitter seals the bundle under.
 	//
-	// Neither reaches the submitted source or the hunt's findings: the bundle is
-	// sealed to a key this API cannot use, and these grant hunt metadata only.
+	// None of them reaches the submitted source or the hunt's findings: the
+	// bundle is sealed to a key this API cannot use, and these grant hunt
+	// metadata only.
 	Capability_CAP_HARNESS_HUNTS_CREATE Capability = 3401
 	Capability_CAP_HARNESS_HUNTS_LIST   Capability = 3402
+	Capability_CAP_HARNESS_HUNTS_CANCEL Capability = 3406
 	// Baddie Hunter harness uploads (the Uploads intake API,
 	// chainguard.platform.harness.v1alpha1): submitting one repository's sealed
 	// source bundle and reading the org's uploads. Customer-facing and held by
@@ -843,6 +847,7 @@ var (
 		3301:  "CAP_BILLING_MANAGE",
 		3401:  "CAP_HARNESS_HUNTS_CREATE",
 		3402:  "CAP_HARNESS_HUNTS_LIST",
+		3406:  "CAP_HARNESS_HUNTS_CANCEL",
 		3403:  "CAP_HARNESS_UPLOADS_CREATE",
 		3404:  "CAP_HARNESS_UPLOADS_LIST",
 		3405:  "CAP_HARNESS_REPORTS_READ",
@@ -1114,6 +1119,7 @@ var (
 		"CAP_BILLING_MANAGE":                                 3301,
 		"CAP_HARNESS_HUNTS_CREATE":                           3401,
 		"CAP_HARNESS_HUNTS_LIST":                             3402,
+		"CAP_HARNESS_HUNTS_CANCEL":                           3406,
 		"CAP_HARNESS_UPLOADS_CREATE":                         3403,
 		"CAP_HARNESS_UPLOADS_LIST":                           3404,
 		"CAP_HARNESS_REPORTS_READ":                           3405,
@@ -1201,7 +1207,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*ђ\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\x92\x93\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1488,7 +1494,8 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x1dCAP_TELEMETRY_CONTAINERS_LIST\x10\x9d\x18\x1a%\xa8ˑM\xf1\x01\x9a\xaf\xa8\xd2\x05\x19telemetry.containers.list\x123\n" +
 	"\x12CAP_BILLING_MANAGE\x10\xe5\x19\x1a\x1a\xa8ˑM\xf5\x01\x9a\xaf\xa8\xd2\x05\x0ebilling.manage\x12?\n" +
 	"\x18CAP_HARNESS_HUNTS_CREATE\x10\xc9\x1a\x1a \xa8ˑM\xf8\x01\x9a\xaf\xa8\xd2\x05\x14harness.hunts.create\x12;\n" +
-	"\x16CAP_HARNESS_HUNTS_LIST\x10\xca\x1a\x1a\x1e\xa8ˑM\xf9\x01\x9a\xaf\xa8\xd2\x05\x12harness.hunts.list\x12C\n" +
+	"\x16CAP_HARNESS_HUNTS_LIST\x10\xca\x1a\x1a\x1e\xa8ˑM\xf9\x01\x9a\xaf\xa8\xd2\x05\x12harness.hunts.list\x12?\n" +
+	"\x18CAP_HARNESS_HUNTS_CANCEL\x10\xce\x1a\x1a \xa8ˑM\x99\x02\x9a\xaf\xa8\xd2\x05\x14harness.hunts.cancel\x12C\n" +
 	"\x1aCAP_HARNESS_UPLOADS_CREATE\x10\xcb\x1a\x1a\"\xa8ˑM\xff\x01\x9a\xaf\xa8\xd2\x05\x16harness.uploads.create\x12?\n" +
 	"\x18CAP_HARNESS_UPLOADS_LIST\x10\xcc\x1a\x1a \xa8ˑM\x80\x02\x9a\xaf\xa8\xd2\x05\x14harness.uploads.list\x12?\n" +
 	"\x18CAP_HARNESS_REPORTS_READ\x10\xcd\x1a\x1a \xa8ˑM\x97\x02\x9a\xaf\xa8\xd2\x05\x14harness.reports.read\x127\n" +
