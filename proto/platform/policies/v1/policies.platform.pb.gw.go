@@ -500,6 +500,8 @@ func local_request_Decisions_ListDecisions_0(ctx context.Context, marshaler runt
 	return msg, metadata, err
 }
 
+var filter_Overrides_CreateOverride_0 = &utilities.DoubleArray{Encoding: map[string]int{"override": 0, "parent_id": 1}, Base: []int{1, 1, 2, 0, 0}, Check: []int{0, 1, 1, 2, 3}}
+
 func request_Overrides_CreateOverride_0(ctx context.Context, marshaler runtime.Marshaler, client OverridesClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq CreateOverrideRequest
@@ -516,6 +518,12 @@ func request_Overrides_CreateOverride_0(ctx context.Context, marshaler runtime.M
 	protoReq.ParentId, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "parent_id", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_Overrides_CreateOverride_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	if req.Body != nil {
 		_, _ = io.Copy(io.Discard, req.Body)
@@ -540,6 +548,12 @@ func local_request_Overrides_CreateOverride_0(ctx context.Context, marshaler run
 	protoReq.ParentId, err = runtime.String(val)
 	if err != nil {
 		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "parent_id", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_Overrides_CreateOverride_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
 	}
 	msg, err := server.CreateOverride(ctx, &protoReq)
 	return msg, metadata, err

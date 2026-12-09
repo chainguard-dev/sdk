@@ -1937,7 +1937,15 @@ type Override struct {
 	// "<repo>@<digest>", the form a Decision's artifact_id takes; either way
 	// only the digest is stored and returned.
 	// Exactly one of artifact_id or the deprecated digest may be set on create.
-	ArtifactId    string `protobuf:"bytes,7,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	ArtifactId string `protobuf:"bytes,7,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	// When the override stops applying. Unset means it never expires.
+	// On create it must be in the future, and it must not be set together with
+	// CreateOverrideRequest.permanent. It is stored to the second: a fraction of
+	// a second is dropped.
+	// Once it has passed, pulls are evaluated as if the override did not exist,
+	// and ListOverrides leaves the override out unless include_expired is set.
+	// The override is kept, not deleted.
+	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2020,6 +2028,13 @@ func (x *Override) GetArtifactId() string {
 		return x.ArtifactId
 	}
 	return ""
+}
+
+func (x *Override) GetExpiresAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresAt
+	}
+	return nil
 }
 
 type OverrideList struct {
@@ -2133,9 +2148,18 @@ type OverrideFilter struct {
 	// selects the override for that digest. Any other value matches any part
 	// of the artifact_id, with % and _ taken literally.
 	// Note: Changing artifact_id between pages invalidates the page token.
-	ArtifactId    string `protobuf:"bytes,7,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ArtifactId string `protobuf:"bytes,7,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	// Only return overrides whose expires_at is before this time. Overrides
+	// that never expire are left out. Combine it with include_expired to also
+	// return overrides that have already expired.
+	// Note: Changing expires_before between pages invalidates the page token.
+	ExpiresBefore *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_before,json=expiresBefore,proto3" json:"expires_before,omitempty"`
+	// Also return overrides whose expires_at has passed. By default they are
+	// left out.
+	// Note: Changing include_expired between pages invalidates the page token.
+	IncludeExpired bool `protobuf:"varint,9,opt,name=include_expired,json=includeExpired,proto3" json:"include_expired,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *OverrideFilter) Reset() {
@@ -2217,10 +2241,30 @@ func (x *OverrideFilter) GetArtifactId() string {
 	return ""
 }
 
+func (x *OverrideFilter) GetExpiresBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpiresBefore
+	}
+	return nil
+}
+
+func (x *OverrideFilter) GetIncludeExpired() bool {
+	if x != nil {
+		return x.IncludeExpired
+	}
+	return false
+}
+
 type CreateOverrideRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ParentId      string                 `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	Override      *Override              `protobuf:"bytes,2,opt,name=override,proto3" json:"override,omitempty"`
+	state    protoimpl.MessageState `protogen:"open.v1"`
+	ParentId string                 `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	Override *Override              `protobuf:"bytes,2,opt,name=override,proto3" json:"override,omitempty"`
+	// Create an override that never expires. Must not be set together with
+	// override.expires_at.
+	// With neither set, the override also never expires.
+	// Over REST the request body is the override, so this is sent as the query
+	// parameter permanent=true.
+	Permanent     bool `protobuf:"varint,3,opt,name=permanent,proto3" json:"permanent,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2267,6 +2311,13 @@ func (x *CreateOverrideRequest) GetOverride() *Override {
 		return x.Override
 	}
 	return nil
+}
+
+func (x *CreateOverrideRequest) GetPermanent() bool {
+	if x != nil {
+		return x.Permanent
+	}
+	return false
 }
 
 type DeleteOverrideRequest struct {
@@ -2928,7 +2979,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x06digest\x18\v \x01(\tB\x02\x18\x01R\x06digest\x12\x1f\n" +
 	"\vartifact_id\x18\f \x01(\tR\n" +
 	"artifactId\x12#\n" +
-	"\rresource_type\x18\r \x01(\tR\fresourceType\"\xfa\x01\n" +
+	"\rresource_type\x18\r \x01(\tR\fresourceType\"\xb5\x02\n" +
 	"\bOverride\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x1b\n" +
 	"\tpolicy_id\x18\x02 \x01(\tR\bpolicyId\x12\x1a\n" +
@@ -2939,13 +2990,15 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\n" +
 	"created_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tcreatedAt\x12\x1f\n" +
 	"\vartifact_id\x18\a \x01(\tR\n" +
-	"artifactId\"\xb2\x01\n" +
+	"artifactId\x129\n" +
+	"\n" +
+	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xb2\x01\n" +
 	"\fOverrideList\x12?\n" +
 	"\x05items\x18\x01 \x03(\v2).chainguard.platform.policies.v1.OverrideR\x05items\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\x89\x02\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\xf5\x02\n" +
 	"\x0eOverrideFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -2955,10 +3008,13 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x04skip\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\x12#\n" +
 	"\rresource_type\x18\x06 \x01(\tR\fresourceType\x12\x1f\n" +
 	"\vartifact_id\x18\a \x01(\tR\n" +
-	"artifactId\"\x83\x01\n" +
+	"artifactId\x12A\n" +
+	"\x0eexpires_before\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\rexpiresBefore\x12'\n" +
+	"\x0finclude_expired\x18\t \x01(\bR\x0eincludeExpired\"\xa1\x01\n" +
 	"\x15CreateOverrideRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12E\n" +
-	"\boverride\x18\x02 \x01(\v2).chainguard.platform.policies.v1.OverrideR\boverride\"/\n" +
+	"\boverride\x18\x02 \x01(\v2).chainguard.platform.policies.v1.OverrideR\boverride\x12\x1c\n" +
+	"\tpermanent\x18\x03 \x01(\bR\tpermanent\"/\n" +
 	"\x15DeleteOverrideRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"X\n" +
 	"\x10PolicyDiagnostic\x12\x12\n" +
@@ -3168,56 +3224,58 @@ var file_policies_platform_proto_depIdxs = []int32{
 	39, // 31: chainguard.platform.policies.v1.DecisionFilter.since:type_name -> google.type.Date
 	39, // 32: chainguard.platform.policies.v1.DecisionFilter.until:type_name -> google.type.Date
 	37, // 33: chainguard.platform.policies.v1.Override.created_at:type_name -> google.protobuf.Timestamp
-	23, // 34: chainguard.platform.policies.v1.OverrideList.items:type_name -> chainguard.platform.policies.v1.Override
-	38, // 35: chainguard.platform.policies.v1.OverrideFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	23, // 36: chainguard.platform.policies.v1.CreateOverrideRequest.override:type_name -> chainguard.platform.policies.v1.Override
-	5,  // 37: chainguard.platform.policies.v1.ValidatePolicyRequest.type:type_name -> chainguard.platform.policies.v1.ExpressionType
-	6,  // 38: chainguard.platform.policies.v1.ValidatePolicyRequest.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
-	28, // 39: chainguard.platform.policies.v1.ValidatePolicyResponse.errors:type_name -> chainguard.platform.policies.v1.PolicyDiagnostic
-	40, // 40: chainguard.platform.policies.v1.CheckRequest.tier:type_name -> chainguard.platform.libraries.Tier
-	33, // 41: chainguard.platform.policies.v1.CheckResponse.results:type_name -> chainguard.platform.policies.v1.CheckResult
-	40, // 42: chainguard.platform.policies.v1.CheckResult.tier:type_name -> chainguard.platform.libraries.Tier
-	0,  // 43: chainguard.platform.policies.v1.CheckResult.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
-	4,  // 44: chainguard.platform.policies.v1.CheckResult.result:type_name -> chainguard.platform.policies.v1.Result
-	35, // 45: chainguard.platform.policies.v1.CheckResult.parameters:type_name -> chainguard.platform.policies.v1.CheckResult.ParametersEntry
-	4,  // 46: chainguard.platform.policies.v1.CheckResult.evaluated_result:type_name -> chainguard.platform.policies.v1.Result
-	36, // 47: chainguard.platform.policies.v1.Binding.ParametersEntry.value:type_name -> google.protobuf.Value
-	36, // 48: chainguard.platform.policies.v1.CheckResult.ParametersEntry.value:type_name -> google.protobuf.Value
-	10, // 49: chainguard.platform.policies.v1.Policies.CreatePolicy:input_type -> chainguard.platform.policies.v1.CreatePolicyRequest
-	7,  // 50: chainguard.platform.policies.v1.Policies.UpdatePolicy:input_type -> chainguard.platform.policies.v1.Policy
-	9,  // 51: chainguard.platform.policies.v1.Policies.ListPolicies:input_type -> chainguard.platform.policies.v1.PolicyFilter
-	11, // 52: chainguard.platform.policies.v1.Policies.DeletePolicy:input_type -> chainguard.platform.policies.v1.DeletePolicyRequest
-	29, // 53: chainguard.platform.policies.v1.Policies.ValidatePolicy:input_type -> chainguard.platform.policies.v1.ValidatePolicyRequest
-	31, // 54: chainguard.platform.policies.v1.Policies.Check:input_type -> chainguard.platform.policies.v1.CheckRequest
-	18, // 55: chainguard.platform.policies.v1.Bindings.CreateBinding:input_type -> chainguard.platform.policies.v1.CreateBindingRequest
-	12, // 56: chainguard.platform.policies.v1.Bindings.UpdateBinding:input_type -> chainguard.platform.policies.v1.Binding
-	14, // 57: chainguard.platform.policies.v1.Bindings.ListBindings:input_type -> chainguard.platform.policies.v1.BindingFilter
-	15, // 58: chainguard.platform.policies.v1.Bindings.CountBindings:input_type -> chainguard.platform.policies.v1.BindingCountFilter
-	19, // 59: chainguard.platform.policies.v1.Bindings.DeleteBinding:input_type -> chainguard.platform.policies.v1.DeleteBindingRequest
-	22, // 60: chainguard.platform.policies.v1.Decisions.ListDecisions:input_type -> chainguard.platform.policies.v1.DecisionFilter
-	26, // 61: chainguard.platform.policies.v1.Overrides.CreateOverride:input_type -> chainguard.platform.policies.v1.CreateOverrideRequest
-	25, // 62: chainguard.platform.policies.v1.Overrides.ListOverrides:input_type -> chainguard.platform.policies.v1.OverrideFilter
-	27, // 63: chainguard.platform.policies.v1.Overrides.DeleteOverride:input_type -> chainguard.platform.policies.v1.DeleteOverrideRequest
-	7,  // 64: chainguard.platform.policies.v1.Policies.CreatePolicy:output_type -> chainguard.platform.policies.v1.Policy
-	7,  // 65: chainguard.platform.policies.v1.Policies.UpdatePolicy:output_type -> chainguard.platform.policies.v1.Policy
-	8,  // 66: chainguard.platform.policies.v1.Policies.ListPolicies:output_type -> chainguard.platform.policies.v1.PolicyList
-	41, // 67: chainguard.platform.policies.v1.Policies.DeletePolicy:output_type -> google.protobuf.Empty
-	30, // 68: chainguard.platform.policies.v1.Policies.ValidatePolicy:output_type -> chainguard.platform.policies.v1.ValidatePolicyResponse
-	32, // 69: chainguard.platform.policies.v1.Policies.Check:output_type -> chainguard.platform.policies.v1.CheckResponse
-	12, // 70: chainguard.platform.policies.v1.Bindings.CreateBinding:output_type -> chainguard.platform.policies.v1.Binding
-	12, // 71: chainguard.platform.policies.v1.Bindings.UpdateBinding:output_type -> chainguard.platform.policies.v1.Binding
-	13, // 72: chainguard.platform.policies.v1.Bindings.ListBindings:output_type -> chainguard.platform.policies.v1.BindingList
-	17, // 73: chainguard.platform.policies.v1.Bindings.CountBindings:output_type -> chainguard.platform.policies.v1.BindingCountList
-	41, // 74: chainguard.platform.policies.v1.Bindings.DeleteBinding:output_type -> google.protobuf.Empty
-	21, // 75: chainguard.platform.policies.v1.Decisions.ListDecisions:output_type -> chainguard.platform.policies.v1.DecisionList
-	23, // 76: chainguard.platform.policies.v1.Overrides.CreateOverride:output_type -> chainguard.platform.policies.v1.Override
-	24, // 77: chainguard.platform.policies.v1.Overrides.ListOverrides:output_type -> chainguard.platform.policies.v1.OverrideList
-	41, // 78: chainguard.platform.policies.v1.Overrides.DeleteOverride:output_type -> google.protobuf.Empty
-	64, // [64:79] is the sub-list for method output_type
-	49, // [49:64] is the sub-list for method input_type
-	49, // [49:49] is the sub-list for extension type_name
-	49, // [49:49] is the sub-list for extension extendee
-	0,  // [0:49] is the sub-list for field type_name
+	37, // 34: chainguard.platform.policies.v1.Override.expires_at:type_name -> google.protobuf.Timestamp
+	23, // 35: chainguard.platform.policies.v1.OverrideList.items:type_name -> chainguard.platform.policies.v1.Override
+	38, // 36: chainguard.platform.policies.v1.OverrideFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	37, // 37: chainguard.platform.policies.v1.OverrideFilter.expires_before:type_name -> google.protobuf.Timestamp
+	23, // 38: chainguard.platform.policies.v1.CreateOverrideRequest.override:type_name -> chainguard.platform.policies.v1.Override
+	5,  // 39: chainguard.platform.policies.v1.ValidatePolicyRequest.type:type_name -> chainguard.platform.policies.v1.ExpressionType
+	6,  // 40: chainguard.platform.policies.v1.ValidatePolicyRequest.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
+	28, // 41: chainguard.platform.policies.v1.ValidatePolicyResponse.errors:type_name -> chainguard.platform.policies.v1.PolicyDiagnostic
+	40, // 42: chainguard.platform.policies.v1.CheckRequest.tier:type_name -> chainguard.platform.libraries.Tier
+	33, // 43: chainguard.platform.policies.v1.CheckResponse.results:type_name -> chainguard.platform.policies.v1.CheckResult
+	40, // 44: chainguard.platform.policies.v1.CheckResult.tier:type_name -> chainguard.platform.libraries.Tier
+	0,  // 45: chainguard.platform.policies.v1.CheckResult.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
+	4,  // 46: chainguard.platform.policies.v1.CheckResult.result:type_name -> chainguard.platform.policies.v1.Result
+	35, // 47: chainguard.platform.policies.v1.CheckResult.parameters:type_name -> chainguard.platform.policies.v1.CheckResult.ParametersEntry
+	4,  // 48: chainguard.platform.policies.v1.CheckResult.evaluated_result:type_name -> chainguard.platform.policies.v1.Result
+	36, // 49: chainguard.platform.policies.v1.Binding.ParametersEntry.value:type_name -> google.protobuf.Value
+	36, // 50: chainguard.platform.policies.v1.CheckResult.ParametersEntry.value:type_name -> google.protobuf.Value
+	10, // 51: chainguard.platform.policies.v1.Policies.CreatePolicy:input_type -> chainguard.platform.policies.v1.CreatePolicyRequest
+	7,  // 52: chainguard.platform.policies.v1.Policies.UpdatePolicy:input_type -> chainguard.platform.policies.v1.Policy
+	9,  // 53: chainguard.platform.policies.v1.Policies.ListPolicies:input_type -> chainguard.platform.policies.v1.PolicyFilter
+	11, // 54: chainguard.platform.policies.v1.Policies.DeletePolicy:input_type -> chainguard.platform.policies.v1.DeletePolicyRequest
+	29, // 55: chainguard.platform.policies.v1.Policies.ValidatePolicy:input_type -> chainguard.platform.policies.v1.ValidatePolicyRequest
+	31, // 56: chainguard.platform.policies.v1.Policies.Check:input_type -> chainguard.platform.policies.v1.CheckRequest
+	18, // 57: chainguard.platform.policies.v1.Bindings.CreateBinding:input_type -> chainguard.platform.policies.v1.CreateBindingRequest
+	12, // 58: chainguard.platform.policies.v1.Bindings.UpdateBinding:input_type -> chainguard.platform.policies.v1.Binding
+	14, // 59: chainguard.platform.policies.v1.Bindings.ListBindings:input_type -> chainguard.platform.policies.v1.BindingFilter
+	15, // 60: chainguard.platform.policies.v1.Bindings.CountBindings:input_type -> chainguard.platform.policies.v1.BindingCountFilter
+	19, // 61: chainguard.platform.policies.v1.Bindings.DeleteBinding:input_type -> chainguard.platform.policies.v1.DeleteBindingRequest
+	22, // 62: chainguard.platform.policies.v1.Decisions.ListDecisions:input_type -> chainguard.platform.policies.v1.DecisionFilter
+	26, // 63: chainguard.platform.policies.v1.Overrides.CreateOverride:input_type -> chainguard.platform.policies.v1.CreateOverrideRequest
+	25, // 64: chainguard.platform.policies.v1.Overrides.ListOverrides:input_type -> chainguard.platform.policies.v1.OverrideFilter
+	27, // 65: chainguard.platform.policies.v1.Overrides.DeleteOverride:input_type -> chainguard.platform.policies.v1.DeleteOverrideRequest
+	7,  // 66: chainguard.platform.policies.v1.Policies.CreatePolicy:output_type -> chainguard.platform.policies.v1.Policy
+	7,  // 67: chainguard.platform.policies.v1.Policies.UpdatePolicy:output_type -> chainguard.platform.policies.v1.Policy
+	8,  // 68: chainguard.platform.policies.v1.Policies.ListPolicies:output_type -> chainguard.platform.policies.v1.PolicyList
+	41, // 69: chainguard.platform.policies.v1.Policies.DeletePolicy:output_type -> google.protobuf.Empty
+	30, // 70: chainguard.platform.policies.v1.Policies.ValidatePolicy:output_type -> chainguard.platform.policies.v1.ValidatePolicyResponse
+	32, // 71: chainguard.platform.policies.v1.Policies.Check:output_type -> chainguard.platform.policies.v1.CheckResponse
+	12, // 72: chainguard.platform.policies.v1.Bindings.CreateBinding:output_type -> chainguard.platform.policies.v1.Binding
+	12, // 73: chainguard.platform.policies.v1.Bindings.UpdateBinding:output_type -> chainguard.platform.policies.v1.Binding
+	13, // 74: chainguard.platform.policies.v1.Bindings.ListBindings:output_type -> chainguard.platform.policies.v1.BindingList
+	17, // 75: chainguard.platform.policies.v1.Bindings.CountBindings:output_type -> chainguard.platform.policies.v1.BindingCountList
+	41, // 76: chainguard.platform.policies.v1.Bindings.DeleteBinding:output_type -> google.protobuf.Empty
+	21, // 77: chainguard.platform.policies.v1.Decisions.ListDecisions:output_type -> chainguard.platform.policies.v1.DecisionList
+	23, // 78: chainguard.platform.policies.v1.Overrides.CreateOverride:output_type -> chainguard.platform.policies.v1.Override
+	24, // 79: chainguard.platform.policies.v1.Overrides.ListOverrides:output_type -> chainguard.platform.policies.v1.OverrideList
+	41, // 80: chainguard.platform.policies.v1.Overrides.DeleteOverride:output_type -> google.protobuf.Empty
+	66, // [66:81] is the sub-list for method output_type
+	51, // [51:66] is the sub-list for method input_type
+	51, // [51:51] is the sub-list for extension type_name
+	51, // [51:51] is the sub-list for extension extendee
+	0,  // [0:51] is the sub-list for field type_name
 }
 
 func init() { file_policies_platform_proto_init() }

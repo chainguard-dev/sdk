@@ -755,6 +755,15 @@ message Override {
   // only the digest is stored and returned.
   // Exactly one of artifact_id or the deprecated digest may be set on create.
   string artifact_id = 7;
+
+  // When the override stops applying. Unset means it never expires.
+  // On create it must be in the future, and it must not be set together with
+  // CreateOverrideRequest.permanent. It is stored to the second: a fraction of
+  // a second is dropped.
+  // Once it has passed, pulls are evaluated as if the override did not exist,
+  // and ListOverrides leaves the override out unless include_expired is set.
+  // The override is kept, not deleted.
+  google.protobuf.Timestamp expires_at = 8;
 }
 
 message OverrideList {
@@ -816,11 +825,29 @@ message OverrideFilter {
   // of the artifact_id, with % and _ taken literally.
   // Note: Changing artifact_id between pages invalidates the page token.
   string artifact_id = 7;
+
+  // Only return overrides whose expires_at is before this time. Overrides
+  // that never expire are left out. Combine it with include_expired to also
+  // return overrides that have already expired.
+  // Note: Changing expires_before between pages invalidates the page token.
+  google.protobuf.Timestamp expires_before = 8;
+
+  // Also return overrides whose expires_at has passed. By default they are
+  // left out.
+  // Note: Changing include_expired between pages invalidates the page token.
+  bool include_expired = 9;
 }
 
 message CreateOverrideRequest {
   string parent_id = 1 [(chainguard.annotations.iam_scope) = true];
   Override override = 2;
+
+  // Create an override that never expires. Must not be set together with
+  // override.expires_at.
+  // With neither set, the override also never expires.
+  // Over REST the request body is the override, so this is sent as the query
+  // parameter permanent=true.
+  bool permanent = 3;
 }
 
 message DeleteOverrideRequest {
