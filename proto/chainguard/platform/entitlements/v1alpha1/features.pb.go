@@ -125,9 +125,18 @@ type FeatureEntitlement struct {
 	// delete_time is when the entitlement was deleted. It is set only on a
 	// deleted entitlement, which ListFeatureEntitlements returns when asked
 	// with include_deleted.
-	DeleteTime    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DeleteTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
+	// sandbox_budget_liftable is true when billing lifts this entitlement's
+	// vCPU-hour budget once compute is bought: the entitlement is the one the
+	// organization's plan grants for a sandbox feature, its budget comes from
+	// the plan or from billing stopping a spent balance, and the
+	// organization's sandbox is ready for a compute purchase. Whether the
+	// organization may buy compute at all is billing's to decide at checkout.
+	// It is false for every other entitlement, including a budget Chainguard
+	// set by hand, and when it could not be decided.
+	SandboxBudgetLiftable bool `protobuf:"varint,13,opt,name=sandbox_budget_liftable,json=sandboxBudgetLiftable,proto3" json:"sandbox_budget_liftable,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *FeatureEntitlement) Reset() {
@@ -255,6 +264,13 @@ func (x *FeatureEntitlement) GetDeleteTime() *timestamppb.Timestamp {
 		return x.DeleteTime
 	}
 	return nil
+}
+
+func (x *FeatureEntitlement) GetSandboxBudgetLiftable() bool {
+	if x != nil {
+		return x.SandboxBudgetLiftable
+	}
+	return false
 }
 
 type isFeatureEntitlement_Config interface {
@@ -981,7 +997,7 @@ var File_chainguard_platform_entitlements_v1alpha1_features_proto protoreflect.F
 
 const file_chainguard_platform_entitlements_v1alpha1_features_proto_rawDesc = "" +
 	"\n" +
-	"8chainguard/platform/entitlements/v1alpha1/features.proto\x12)chainguard.platform.entitlements.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcd\x06\n" +
+	"8chainguard/platform/entitlements/v1alpha1/features.proto\x12)chainguard.platform.entitlements.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x8b\a\n" +
 	"\x12FeatureEntitlement\x12\x16\n" +
 	"\x03uid\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03uid\x12\x1c\n" +
 	"\x06parent\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x06parent\x12\x1e\n" +
@@ -999,7 +1015,8 @@ const file_chainguard_platform_entitlements_v1alpha1_features_proto_rawDesc = ""
 	"\rversion_token\x18\n" +
 	" \x01(\tB\x04\xe2A\x01\x03R\fversionToken\x12A\n" +
 	"\vdelete_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"deleteTimeB\b\n" +
+	"deleteTime\x12<\n" +
+	"\x17sandbox_budget_liftable\x18\r \x01(\bB\x04\xe2A\x01\x03R\x15sandboxBudgetLiftableB\b\n" +
 	"\x06config\"\xba\x03\n" +
 	"\x13SandboxChecksConfig\x12;\n" +
 	"\x14max_outstanding_runs\x18\x01 \x01(\x05B\x04\xe2A\x01\x01H\x00R\x12maxOutstandingRuns\x88\x01\x01\x120\n" +

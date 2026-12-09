@@ -181,6 +181,18 @@ message FeatureEntitlement {
   google.protobuf.Timestamp delete_time = 11 [
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
+
+  // sandbox_budget_liftable is true when billing lifts this entitlement's
+  // vCPU-hour budget once compute is bought: the entitlement is the one the
+  // organization's plan grants for a sandbox feature, its budget comes from
+  // the plan or from billing stopping a spent balance, and the
+  // organization's sandbox is ready for a compute purchase. Whether the
+  // organization may buy compute at all is billing's to decide at checkout.
+  // It is false for every other entitlement, including a budget Chainguard
+  // set by hand, and when it could not be decided.
+  bool sandbox_budget_liftable = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
 }
 
 // SandboxChecksConfig holds an organization's limits for sandbox Checks. An
