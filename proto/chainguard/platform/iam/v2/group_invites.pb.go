@@ -403,9 +403,12 @@ type ListGroupInvitesRequest struct {
 	OrderBy string `protobuf:"bytes,5,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
 	// Number of results to skip before returning.
 	// Used for random-access pagination (jumping to arbitrary pages).
-	Skip          int32 `protobuf:"varint,6,opt,name=skip,proto3" json:"skip,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Skip int32 `protobuf:"varint,6,opt,name=skip,proto3" json:"skip,omitempty"`
+	// Include expired invites, which are left out by default, so they can be
+	// found and deleted.
+	IncludeExpired bool `protobuf:"varint,7,opt,name=include_expired,json=includeExpired,proto3" json:"include_expired,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListGroupInvitesRequest) Reset() {
@@ -478,6 +481,13 @@ func (x *ListGroupInvitesRequest) GetSkip() int32 {
 		return x.Skip
 	}
 	return 0
+}
+
+func (x *ListGroupInvitesRequest) GetIncludeExpired() bool {
+	if x != nil {
+		return x.IncludeExpired
+	}
+	return false
 }
 
 // ListGroupInvitesResponse is the response message for ListGroupInvites.
@@ -591,7 +601,7 @@ const file_chainguard_platform_iam_v2_group_invites_proto_rawDesc = "" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\"8\n" +
 	"\x18DeleteGroupInviteRequest\x12\x1c\n" +
 	"\x03uid\x18\x01 \x01(\tB\n" +
-	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\"\xfb\x01\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x03uid\"\xaa\x02\n" +
 	"\x17ListGroupInvitesRequest\x12@\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterB\x04\xe2A\x01\x01R\x04uidp\x12\x1b\n" +
 	"\x06key_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x05keyId\x12!\n" +
@@ -599,7 +609,8 @@ const file_chainguard_platform_iam_v2_group_invites_proto_rawDesc = "" +
 	"\n" +
 	"page_token\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1f\n" +
 	"\border_by\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\aorderBy\x12\x18\n" +
-	"\x04skip\x18\x06 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\"\xe0\x01\n" +
+	"\x04skip\x18\x06 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\x12-\n" +
+	"\x0finclude_expired\x18\a \x01(\bB\x04\xe2A\x01\x01R\x0eincludeExpired\"\xe0\x01\n" +
 	"\x18ListGroupInvitesResponse\x12L\n" +
 	"\rgroup_invites\x18\x01 \x03(\v2'.chainguard.platform.iam.v2.GroupInviteR\fgroupInvites\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
