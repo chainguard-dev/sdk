@@ -170,6 +170,24 @@ service LibraryPolicyBindings {
 // is withheld. Writes are performed internally by the serve layer and are not
 // exposed in the public API.
 service LibraryPolicyBlockEvents {
+  // Summarizes recorded Python Simple API GET refusals for MALWARE_DETECTED.
+  // A successful filtered listing and a named-version refusal are excluded.
+  // Recording begins only after the index-refusal recorder is deployed; since
+  // selects the query window and does not assert historical coverage.
+  // Since defaults to 30 days ago at UTC midnight. An explicit value must be
+  // UTC midnight within the last 30 days and not in the future.
+  rpc GetPackageIndexRefusalSummary(LibraryPolicyBlockEventSummaryFilter)
+      returns (LibraryPackageIndexRefusalSummary) {
+    option (google.api.http) = {
+      get: "/libraries/v1/package-index-refusals/summary"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_LIBRARIES_POLICY_BLOCK_EVENT_LIST]
+        unscoped: true
+      }
+    };
+  }
   rpc ListBlockEvents(LibraryPolicyBlockEventFilter) returns (LibraryPolicyBlockEventList) {
     option (google.api.http) = {
       get: "/libraries/v1/blocked-packages"
@@ -184,7 +202,9 @@ service LibraryPolicyBlockEvents {
   // GetBlockEventSummary aggregates one org's enforced malware-policy rows.
   // Counts exclude scan_pending rows. Counts are ledger observations, not exact
   // HTTP request totals or a count of independently confirmed malware
-  // verdicts.
+  // verdicts. Since defaults to the later of 2026-12-05 (coverage start) and
+  // 30 days ago at UTC midnight. An explicit value must be UTC midnight, on
+  // or after both boundaries, and not in the future.
   rpc GetBlockEventSummary(LibraryPolicyBlockEventSummaryFilter)
       returns (LibraryPolicyBlockEventSummary) {
     option (google.api.http) = {
@@ -466,10 +486,8 @@ message LibraryPolicyBlockEventSummaryFilter {
   // An organization root UIDP. Repository-only callers cannot read org totals.
   string parent_id = 1 [(google.api.field_behavior) = REQUIRED];
   Ecosystem ecosystem = 2;
-  // Inclusive UTC midnight, no earlier than the available request-site
-  // coverage.
-  // Defaults to the later of that coverage date and 30 days ago at UTC
-  // midnight.
+  // Inclusive UTC midnight within 30 days. Default and earliest coverage are
+  // RPC-specific; see GetBlockEventSummary and GetPackageIndexRefusalSummary.
   google.protobuf.Timestamp since = 3;
 }
 
@@ -490,4 +508,18 @@ message LibraryPolicyBlockEventSummary {
   google.protobuf.Timestamp since = 3;
   // Time the read started; the current UTC day is partial.
   google.protobuf.Timestamp as_of = 4;
+}
+
+// Deduplicated observations of rejected Python package-index GETs whose wire
+// reason was MALWARE_DETECTED. Not install failures or exact HTTP totals.
+message LibraryPackageIndexRefusalSummary {
+  int64 recorded_refusal_count = 1;
+  // Observed event bounds within the query window, not coverage guarantees.
+  // Both are absent when the window has no matching observations.
+  google.protobuf.Timestamp first_recorded_at = 2;
+  google.protobuf.Timestamp last_recorded_at = 3;
+  // Applied query window start; this does not assert recording coverage.
+  google.protobuf.Timestamp since = 4;
+  // Time the read started; the current UTC day is partial.
+  google.protobuf.Timestamp as_of = 5;
 }
