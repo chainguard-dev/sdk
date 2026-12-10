@@ -335,8 +335,11 @@ message Policy {
   string id = 1 [(chainguard.annotations.iam_scope) = true];
 
   // Human-readable name of the policy.
-  // Name may be up to 128 characters in length, can consist
-  // of characters [a-zA-Z0-9._-], but may not start with '.' or '-'
+  // Name may be up to 255 characters long and may use lowercase letters,
+  // digits, spaces, '.', '_' and '-' ([a-z0-9 ._-]).
+  // Names reserved for Chainguard policies are refused on create and rename:
+  // blocklist, cooldown, licenses, malware, no-eol, support-window, and any
+  // name starting with "cg-".
   string name = 2;
 
   // Human-readable description of the policy.
