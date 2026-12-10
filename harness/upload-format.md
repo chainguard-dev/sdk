@@ -22,7 +22,8 @@ your client. "Reader" means the code Harness runs over what you upload.
 
 ```
 source tree
-  └─ pack ──────────► bundle: one zstd frame holding a tar, manifest first   (§2)
+  └─ pack ──────────► bundle: one zstd frame or gzip member holding a tar,  (§2)
+                        manifest first
                         ├─ bundle_size    = length of the bundle             (§2.10)
                         └─ bundle_sha256  = "sha256:" + hex SHA-256          (§2.10)
 GetOrgPublicKey ────► RSA-3072 key, algorithm, key_version
@@ -44,12 +45,19 @@ vectors before you upload.
 
 ### 2.1 Layers
 
-A bundle is exactly one [zstd](https://www.rfc-editor.org/rfc/rfc8878) frame.
-The frame decompresses to one POSIX tar archive. The archive's first entry is
+A bundle is exactly one [zstd](https://www.rfc-editor.org/rfc/rfc8878) frame
+or one [gzip](https://www.rfc-editor.org/rfc/rfc1952) member. It decompresses
+to one POSIX tar archive. The archive's first entry is
 a JSON manifest, and every entry after it is a file, directory or symlink
 from the source tree.
 
-### 2.2 zstd
+### 2.2 Compression
+
+Readers tell the codec by the bundle's first bytes: `28 b5 2f fd` is zstd,
+`1f 8b` is gzip, and anything else is rejected. Nothing else declares it.
+Writers MAY use either; `bundle.Writer` writes zstd.
+
+zstd:
 
 - The bundle MUST be exactly one standard zstd frame (magic `28 b5 2f fd`),
   starting at byte 0. Readers reject a skippable frame anywhere
@@ -59,8 +67,21 @@ from the source tree.
   levels 1–19 without long-distance matching stay under it. `--long` and the
   `--ultra` levels 20–22 can go over it.
 - The content checksum and the frame content size are optional. Any
-  compression level is fine. The compressed bytes aren't pinned: two
-  correct writers can produce different bundles for the same tree.
+  compression level is fine.
+
+gzip:
+
+- The bundle MUST be exactly one gzip member (magic `1f 8b`), starting at
+  byte 0, with compression method 8 (deflate). Readers reject a second
+  member and any byte after the member, and check its CRC-32 and ISIZE.
+- The header's FLG byte MUST be zero. Readers reject FTEXT, FHCRC, FEXTRA,
+  FNAME, FCOMMENT and the reserved bits: the optional fields carry bytes no
+  entry declares and `tree_sha256` doesn't cover. Command-line `gzip` sets
+  FNAME unless given `-n`.
+- MTIME, XFL and OS aren't checked. Any compression level is fine.
+
+With either codec, the compressed bytes aren't pinned: two correct writers
+can produce different bundles for the same tree.
 
 ### 2.3 Tar framing
 
@@ -325,6 +346,8 @@ can't be uploaded (§2.4). Each golden vector gives a complete input under
 | zstd window | 64 MiB |
 | Compression ratio | decompressed ≤ 100 × compressed |
 
+Every limit but the zstd window applies to both codecs.
+
 Readers check the ratio continuously as they read, but only once more than
 8 MiB (8388608 bytes) has been decompressed. A tree whose start is extremely
 compressible, such as thousands of empty files, can therefore fail even
@@ -493,7 +516,7 @@ a JSON envelope. Uploads v1alpha2 doesn't use it.
 
 - Pack: the manifest first, then entries sorted by path bytes; normalized
   modes, zeroed metadata, ustar or PAX only; one zstd frame with a window of
-  at most 64 MiB.
+  at most 64 MiB, or one gzip member with FLG zero.
 - Hash: `bundle_size` and `bundle_sha256` over the compressed bytes.
 - Fetch the key, check `algorithm`, and parse `key_version`.
 - Compute `envelope_size` with §3.6 and call `CreateUpload`.
@@ -533,8 +556,9 @@ schema.
     PAX `path` and `linkpath` records, the ustar prefix split, and byte
     counts in `field()`. A test re-packs both with `bundle.Writer` and
     checks the tar comes out byte for byte the same. Others cover a plain
-    ustar archive with implied directories, record padding, and a frame
-    with no checksum.
+    ustar archive with implied directories, record padding, a frame
+    with no checksum, and the first golden bundle's tar as gzip, which the
+    re-pack test checks too.
   - `tree_hash_edge_cases`: an empty tree, a manifest with no entries. It
     pins the `tree_sha256` of the first field alone. `bundle.Validate`
     accepts it, but a writer MUST NOT upload it (§2.4).

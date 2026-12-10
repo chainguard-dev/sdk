@@ -62,14 +62,9 @@ func Validate(ctx context.Context, src io.Reader) (*Manifest, error) {
 func (r *Reader) Read(ctx context.Context, src io.Reader, fn func(Entry, io.Reader) error) (*Manifest, error) {
 	lim := r.Limits.withDefaults()
 	in := &countingReader{r: src, limit: lim.MaxCompressedBytes}
-	// The guard sits between the size count and the decoder, so a frame the
-	// decoder would silently skip is refused instead (zstdframe.go).
-	zr, err := zstd.NewReader(&zstdFrameGuard{r: in},
-		zstd.WithDecoderConcurrency(1),
-		zstd.WithDecoderLowmem(true),
-		zstd.WithDecoderMaxWindow(maxDecoderWindow))
+	zr, err := decompress(in)
 	if err != nil {
-		return nil, rejectf(ReasonMalformed, "", "creating zstd reader: %w", err)
+		return nil, err
 	}
 	defer zr.Close()
 	// Every byte the tar reader pulls — headers, skipped payloads and content
@@ -148,6 +143,31 @@ func (r *Reader) Read(ctx context.Context, src io.Reader, fn func(Entry, io.Read
 		return nil, rejectf(ReasonInvalidManifest, "", "entries are %d files of %d bytes, manifest declares %d of %d", files, content, m.Files, m.Bytes)
 	}
 	return m, nil
+}
+
+// decompress picks the bundle's decoder by its first two bytes: gzip's magic
+// takes the gzip path, and anything else the zstd path, whose guard refuses
+// what is not a zstd frame.
+func decompress(in io.Reader) (io.ReadCloser, error) {
+	var magic [2]byte
+	n, err := io.ReadFull(in, magic[:])
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+		return nil, wrapRead(err, "", "reading bundle")
+	}
+	src := io.MultiReader(bytes.NewReader(magic[:n]), in)
+	if magic == gzipMagic {
+		return newGzipMember(src)
+	}
+	// The guard sits between the size count and the decoder, so a frame the
+	// decoder would silently skip is refused instead (zstdframe.go).
+	zr, err := zstd.NewReader(&zstdFrameGuard{r: src},
+		zstd.WithDecoderConcurrency(1),
+		zstd.WithDecoderLowmem(true),
+		zstd.WithDecoderMaxWindow(maxDecoderWindow))
+	if err != nil {
+		return nil, rejectf(ReasonMalformed, "", "creating zstd reader: %w", err)
+	}
+	return zr.IOReadCloser(), nil
 }
 
 // checkTrailer reads what follows the tar's end-of-archive marker. The tree

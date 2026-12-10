@@ -120,7 +120,7 @@ func (g *zstdFrameGuard) field() *Error {
 			return rejectf(ReasonMalformed, "", "bundle carries a zstd skippable frame: its bytes are never decoded, so no entry declares them and tree_sha256 does not cover them")
 		}
 		if v != zstdMagic {
-			return rejectf(ReasonMalformed, "", "bundle does not start with a zstd frame")
+			return rejectf(ReasonMalformed, "", "bundle starts with neither a zstd frame nor a gzip member")
 		}
 		g.state, g.need = wantDescriptor, 0
 

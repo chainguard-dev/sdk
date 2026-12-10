@@ -7,6 +7,7 @@ package bundle_test
 
 import (
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -710,6 +711,17 @@ func sha256hex(b []byte) string {
 // untar decompresses a bundle to its tar bytes.
 func untar(t testing.TB, data []byte) []byte {
 	t.Helper()
+	if bytes.HasPrefix(data, []byte{0x1f, 0x8b}) {
+		gr, err := gzip.NewReader(bytes.NewReader(data))
+		if err != nil {
+			t.Fatalf("gzip reader: %v", err)
+		}
+		raw, err := io.ReadAll(gr)
+		if err != nil {
+			t.Fatalf("decompressing: %v", err)
+		}
+		return raw
+	}
 	zr, err := zstd.NewReader(bytes.NewReader(data))
 	if err != nil {
 		t.Fatalf("zstd reader: %v", err)

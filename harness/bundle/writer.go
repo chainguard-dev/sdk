@@ -133,7 +133,7 @@ func write(ctx context.Context, dst io.Writer, m Manifest, entries []Entry, lim 
 	}
 
 	out := &countingWriter{w: dst, what: "compressed bundle", reason: ReasonBundleTooLarge, limit: lim.MaxCompressedBytes}
-	// The format pins the codec, not the ratio, so the encoder keeps its default
+	// The format pins the codecs, not the ratio, so the encoder keeps its default
 	// level and a later zstd may compress the same tar differently. Concurrency
 	// is pinned anyway, so one build's output does not also depend on how many
 	// cores the machine that packed it had.

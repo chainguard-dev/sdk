@@ -5,7 +5,8 @@ SPDX-License-Identifier: Apache-2.0
 
 // Package bundle implements harness-source-v1alpha1, the single artifact a
 // "chainctl harness hunt" submission becomes whatever source kind it was built
-// from: a zstd-compressed tar of normalized entries with a manifest first.
+// from: a zstd- or gzip-compressed tar of normalized entries with a manifest
+// first. [Writer] writes zstd.
 //
 // chainctl packs a bundle with [Writer] and the pipeline streams it back
 // through [Validate]. Both ends link this package so the rules below have one
@@ -84,10 +85,10 @@ SPDX-License-Identifier: Apache-2.0
 // to change when it writes an extended header, so a future toolchain may frame
 // the same tree differently.
 //
-// The compressed bundle is not pinned. zstd's output depends on the encoder's
-// version and its level, and the format pins the codec rather than the ratio
-// (see [Writer.Write]), so two clients on different builds can send different
-// bytes for one tree and both be correct. Nothing in the format compares
+// The compressed bundle is not pinned. Either codec's output depends on the
+// encoder's version and its level, and the format pins the codecs rather than
+// the ratio (see [Writer.Write]), so two clients on different builds can send
+// different bytes for one tree and both be correct. Nothing in the format compares
 // compressed bundles.
 //
 // What pins exact bytes end to end is the bundle's own SHA-256, declared at
