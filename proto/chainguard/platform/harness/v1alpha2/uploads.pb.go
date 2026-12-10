@@ -14,6 +14,8 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
+	fieldmaskpb "google.golang.org/protobuf/types/known/fieldmaskpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -38,7 +40,7 @@ const (
 	// verified a stored bundle. An upload left here is reclaimed.
 	UploadStatus_UPLOAD_STATUS_PENDING UploadStatus = 1
 	// The sealed bundle is stored and its size and checksum matched. A hunt can
-	// be started over it.
+	// be requested over it.
 	UploadStatus_UPLOAD_STATUS_READY UploadStatus = 2
 	// The upload was refused; see rejection_reason.
 	UploadStatus_UPLOAD_STATUS_REJECTED UploadStatus = 3
@@ -211,7 +213,23 @@ type Upload struct {
 	// create_time is when the upload was recorded.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// update_time is when the upload last changed status.
-	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
+	// display_name labels the upload wherever it's listed. It's at most 64
+	// printable characters, need not be unique, and is empty when none was
+	// given. Set it with CreateUpload or UpdateUpload.
+	DisplayName string `protobuf:"bytes,12,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// expire_time is when the upload and its bundle are due for deletion: 30
+	// days after create_time, or 24 hours for an upload still
+	// UPLOAD_STATUS_PENDING. A hunt keeps its uploads from CreateHunt until it
+	// reaches HUNT_PHASE_IN_REVIEW or ends. Requesting a hunt doesn't extend it.
+	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	// hunts are every hunt over the upload, newest first, as ListHuntOperations
+	// lists them with upload_id set. Not paged: an upload lives at most 30 days.
+	// Anyone who can read the upload sees them.
+	//
+	// It's empty on every upload until the harness fills it, so an empty list
+	// doesn't mean the upload has no hunts.
+	Hunts         []*HuntSummary `protobuf:"bytes,14,rep,name=hunts,proto3" json:"hunts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -319,6 +337,27 @@ func (x *Upload) GetCreateTime() *timestamppb.Timestamp {
 func (x *Upload) GetUpdateTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.UpdateTime
+	}
+	return nil
+}
+
+func (x *Upload) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
+func (x *Upload) GetExpireTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ExpireTime
+	}
+	return nil
+}
+
+func (x *Upload) GetHunts() []*HuntSummary {
+	if x != nil {
+		return x.Hunts
 	}
 	return nil
 }
@@ -472,8 +511,13 @@ type CreateUploadRequest struct {
 	// with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload
 	// whose report is delivered by hand.
 	ReportPublicKey []byte `protobuf:"bytes,5,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	// display_name is the upload's label, Upload.display_name. Outside that
+	// field's limits it fails with INVALID_ARGUMENT. Until the harness stores
+	// names, a non-empty display_name fails with UNIMPLEMENTED and creates
+	// nothing.
+	DisplayName   string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateUploadRequest) Reset() {
@@ -539,6 +583,13 @@ func (x *CreateUploadRequest) GetReportPublicKey() []byte {
 		return x.ReportPublicKey
 	}
 	return nil
+}
+
+func (x *CreateUploadRequest) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.
@@ -926,6 +977,135 @@ func (x *ListUploadsRequest) GetPageToken() string {
 	return ""
 }
 
+// UpdateUploadRequest renames one upload.
+type UpdateUploadRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// parent_id is the UIDP of the organization the upload belongs to. It is the
+	// IAM scope, and upload.id must fall within its subtree.
+	// (-- api-linter: core::0134::request-unknown-fields=disabled
+	//     api-linter: core::0134::request-required-fields=disabled
+	//     aip.dev/not-precedent: Every harness request names its organization.
+	//     --)
+	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	// upload is the upload to rename, by id, with its new display_name. An
+	// empty display_name clears it. Other fields are ignored.
+	Upload *Upload `protobuf:"bytes,2,opt,name=upload,proto3" json:"upload,omitempty"`
+	// update_mask lists the fields to change. Only display_name can change, and
+	// an unset mask means display_name. Paths to output only fields are
+	// ignored, so the Upload as read can be sent back. Any other path fails
+	// with INVALID_ARGUMENT.
+	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,3,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateUploadRequest) Reset() {
+	*x = UpdateUploadRequest{}
+	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateUploadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateUploadRequest) ProtoMessage() {}
+
+func (x *UpdateUploadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateUploadRequest.ProtoReflect.Descriptor instead.
+func (*UpdateUploadRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *UpdateUploadRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *UpdateUploadRequest) GetUpload() *Upload {
+	if x != nil {
+		return x.Upload
+	}
+	return nil
+}
+
+func (x *UpdateUploadRequest) GetUpdateMask() *fieldmaskpb.FieldMask {
+	if x != nil {
+		return x.UpdateMask
+	}
+	return nil
+}
+
+// DeleteUploadRequest names one upload to delete.
+type DeleteUploadRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// parent_id is the UIDP of the organization the upload belongs to. It is the
+	// IAM scope, and id must fall within its subtree.
+	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	// id is the upload's UIDP.
+	Id            string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteUploadRequest) Reset() {
+	*x = DeleteUploadRequest{}
+	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteUploadRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteUploadRequest) ProtoMessage() {}
+
+func (x *DeleteUploadRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteUploadRequest.ProtoReflect.Descriptor instead.
+func (*DeleteUploadRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *DeleteUploadRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *DeleteUploadRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 // ListUploadsResponse is one page of uploads.
 type ListUploadsResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -940,7 +1120,7 @@ type ListUploadsResponse struct {
 
 func (x *ListUploadsResponse) Reset() {
 	*x = ListUploadsResponse{}
-	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -952,7 +1132,7 @@ func (x *ListUploadsResponse) String() string {
 func (*ListUploadsResponse) ProtoMessage() {}
 
 func (x *ListUploadsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -965,7 +1145,7 @@ func (x *ListUploadsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListUploadsResponse.ProtoReflect.Descriptor instead.
 func (*ListUploadsResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListUploadsResponse) GetItems() []*Upload {
@@ -986,7 +1166,7 @@ var File_chainguard_platform_harness_v1alpha2_uploads_proto protoreflect.FileDes
 
 const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\n" +
-	"2chainguard/platform/harness/v1alpha2/uploads.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe7\x04\n" +
+	"2chainguard/platform/harness/v1alpha2/uploads.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a0chainguard/platform/harness/v1alpha2/hunts.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa2\x06\n" +
 	"\x06Upload\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12P\n" +
 	"\x06status\x18\x02 \x01(\x0e22.chainguard.platform.harness.v1alpha2.UploadStatusB\x04\xe2A\x01\x03R\x06status\x12l\n" +
@@ -1003,7 +1183,11 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"createTime\x12A\n" +
 	"\vupdate_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"updateTime\"A\n" +
+	"updateTime\x12'\n" +
+	"\fdisplay_name\x18\f \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12A\n" +
+	"\vexpire_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"expireTime\x12M\n" +
+	"\x05hunts\x18\x0e \x03(\v21.chainguard.platform.harness.v1alpha2.HuntSummaryB\x04\xe2A\x01\x03R\x05hunts\"A\n" +
 	"\x16GetOrgPublicKeyRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\"_\n" +
@@ -1011,7 +1195,7 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\x03pem\x18\x01 \x01(\tR\x03pem\x12\x1c\n" +
 	"\talgorithm\x18\x02 \x01(\tR\talgorithm\x12\x1f\n" +
 	"\vkey_version\x18\x03 \x01(\tR\n" +
-	"keyVersion\"\xed\x01\n" +
+	"keyVersion\"\x96\x02\n" +
 	"\x13CreateUploadRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12)\n" +
@@ -1019,7 +1203,8 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\vbundle_size\x18\x03 \x01(\x03B\x04\xe2A\x01\x02R\n" +
 	"bundleSize\x12)\n" +
 	"\rbundle_sha256\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fbundleSha256\x120\n" +
-	"\x11report_public_key\x18\x05 \x01(\fB\x04\xe2A\x01\x01R\x0freportPublicKey\"\x80\x01\n" +
+	"\x11report_public_key\x18\x05 \x01(\fB\x04\xe2A\x01\x01R\x0freportPublicKey\x12'\n" +
+	"\fdisplay_name\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\"\x80\x01\n" +
 	"\x14CreateUploadResponse\x12D\n" +
 	"\x06upload\x18\x01 \x01(\v2,.chainguard.platform.harness.v1alpha2.UploadR\x06upload\x12\"\n" +
 	"\rmax_part_size\x18\x02 \x01(\x03R\vmaxPartSize\"\x8b\x01\n" +
@@ -1046,7 +1231,17 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\x06status\x18\x02 \x01(\x0e22.chainguard.platform.harness.v1alpha2.UploadStatusB\x04\xe2A\x01\x01R\x06status\x12!\n" +
 	"\tpage_size\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
-	"page_token\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\x81\x01\n" +
+	"page_token\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xcd\x01\n" +
+	"\x13UpdateUploadRequest\x12'\n" +
+	"\tparent_id\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12J\n" +
+	"\x06upload\x18\x02 \x01(\v2,.chainguard.platform.harness.v1alpha2.UploadB\x04\xe2A\x01\x02R\x06upload\x12A\n" +
+	"\vupdate_mask\x18\x03 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
+	"updateMask\"T\n" +
+	"\x13DeleteUploadRequest\x12'\n" +
+	"\tparent_id\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12\x14\n" +
+	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\x81\x01\n" +
 	"\x13ListUploadsResponse\x12B\n" +
 	"\x05items\x18\x01 \x03(\v2,.chainguard.platform.harness.v1alpha2.UploadR\x05items\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken*}\n" +
@@ -1065,7 +1260,7 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	")UPLOAD_REJECTION_REASON_MANIFEST_MISMATCH\x10\x06\x12.\n" +
 	"*UPLOAD_REJECTION_REASON_FORMAT_UNSUPPORTED\x10\a\x12+\n" +
 	"'UPLOAD_REJECTION_REASON_UPLOAD_MISMATCH\x10\b\x12(\n" +
-	"$UPLOAD_REJECTION_REASON_BUNDLE_EMPTY\x10\t2\x86\x0e\n" +
+	"$UPLOAD_REJECTION_REASON_BUNDLE_EMPTY\x10\t2\xcd\x12\n" +
 	"\aUploads\x12\xc5\x02\n" +
 	"\x0fGetOrgPublicKey\x12<.chainguard.platform.harness.v1alpha2.GetOrgPublicKeyRequest\x1a2.chainguard.platform.harness.v1alpha2.OrgPublicKey\"\xbf\x01\x82\xd3\xe4\x93\x021\x12//harness/v1alpha2/orgs/{parent_id=**}/publicKey\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xcb\x1a\x9a\xaf\xa8\xd2\x05v\n" +
@@ -1084,7 +1279,14 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"NGet a harness upload's status, rejection reason and manifest counts by its id.\x18\x01 \x00(\x010\x00\x12\x93\x02\n" +
 	"\vListUploads\x128.chainguard.platform.harness.v1alpha2.ListUploadsRequest\x1a9.chainguard.platform.harness.v1alpha2.ListUploadsResponse\"\x8e\x01\x82\xd3\xe4\x93\x02\x1b\x12\x19/harness/v1alpha2/uploads\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xcc\x1a\x9a\xaf\xa8\xd2\x05[\n" +
-	"QList an organization's harness uploads, newest first, one bounded page at a time.\x18\x01 \x00(\x010\x00By\n" +
+	"QList an organization's harness uploads, newest first, one bounded page at a time.\x18\x01 \x00(\x010\x00\x12\x83\x02\n" +
+	"\fUpdateUpload\x129.chainguard.platform.harness.v1alpha2.UpdateUploadRequest\x1a,.chainguard.platform.harness.v1alpha2.Upload\"\x89\x01\x82\xd3\xe4\x93\x022:\x06upload2(/harness/v1alpha2/uploads/{upload.id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xcb\x1a\x9a\xaf\xa8\xd2\x05?\n" +
+	"7Rename a harness upload. Changes its display name only. \x00(\x010\x00\x12\xbe\x02\n" +
+	"\fDeleteUpload\x129.chainguard.platform.harness.v1alpha2.DeleteUploadRequest\x1a\x16.google.protobuf.Empty\"\xda\x01\x82\xd3\xe4\x93\x02#*!/harness/v1alpha2/uploads/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xcf\x1a\x9a\xaf\xa8\xd2\x05a\n" +
+	"YDelete a harness upload by its id. Fails while a live hunt holds it, and can't be undone. \x01(\x010\x00\xc2\xf0\x8e\xfc\v8\n" +
+	"-dev.chainguard.api.harness.uploads.deleted.v1\x12\x05group\x18\x01By\n" +
 	"(com.chainguard.platform.harness.v1alpha2B\fUploadsProtoP\x01Z=chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2b\x06proto3"
 
 var (
@@ -1100,7 +1302,7 @@ func file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDescGZIP() []byt
 }
 
 var file_chainguard_platform_harness_v1alpha2_uploads_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_chainguard_platform_harness_v1alpha2_uploads_proto_goTypes = []any{
 	(UploadStatus)(0),              // 0: chainguard.platform.harness.v1alpha2.UploadStatus
 	(UploadRejectionReason)(0),     // 1: chainguard.platform.harness.v1alpha2.UploadRejectionReason
@@ -1114,34 +1316,47 @@ var file_chainguard_platform_harness_v1alpha2_uploads_proto_goTypes = []any{
 	(*CompleteUploadRequest)(nil),  // 9: chainguard.platform.harness.v1alpha2.CompleteUploadRequest
 	(*GetUploadRequest)(nil),       // 10: chainguard.platform.harness.v1alpha2.GetUploadRequest
 	(*ListUploadsRequest)(nil),     // 11: chainguard.platform.harness.v1alpha2.ListUploadsRequest
-	(*ListUploadsResponse)(nil),    // 12: chainguard.platform.harness.v1alpha2.ListUploadsResponse
-	(*timestamppb.Timestamp)(nil),  // 13: google.protobuf.Timestamp
+	(*UpdateUploadRequest)(nil),    // 12: chainguard.platform.harness.v1alpha2.UpdateUploadRequest
+	(*DeleteUploadRequest)(nil),    // 13: chainguard.platform.harness.v1alpha2.DeleteUploadRequest
+	(*ListUploadsResponse)(nil),    // 14: chainguard.platform.harness.v1alpha2.ListUploadsResponse
+	(*timestamppb.Timestamp)(nil),  // 15: google.protobuf.Timestamp
+	(*HuntSummary)(nil),            // 16: chainguard.platform.harness.v1alpha2.HuntSummary
+	(*fieldmaskpb.FieldMask)(nil),  // 17: google.protobuf.FieldMask
+	(*emptypb.Empty)(nil),          // 18: google.protobuf.Empty
 }
 var file_chainguard_platform_harness_v1alpha2_uploads_proto_depIdxs = []int32{
 	0,  // 0: chainguard.platform.harness.v1alpha2.Upload.status:type_name -> chainguard.platform.harness.v1alpha2.UploadStatus
 	1,  // 1: chainguard.platform.harness.v1alpha2.Upload.rejection_reason:type_name -> chainguard.platform.harness.v1alpha2.UploadRejectionReason
-	13, // 2: chainguard.platform.harness.v1alpha2.Upload.create_time:type_name -> google.protobuf.Timestamp
-	13, // 3: chainguard.platform.harness.v1alpha2.Upload.update_time:type_name -> google.protobuf.Timestamp
-	2,  // 4: chainguard.platform.harness.v1alpha2.CreateUploadResponse.upload:type_name -> chainguard.platform.harness.v1alpha2.Upload
-	0,  // 5: chainguard.platform.harness.v1alpha2.ListUploadsRequest.status:type_name -> chainguard.platform.harness.v1alpha2.UploadStatus
-	2,  // 6: chainguard.platform.harness.v1alpha2.ListUploadsResponse.items:type_name -> chainguard.platform.harness.v1alpha2.Upload
-	3,  // 7: chainguard.platform.harness.v1alpha2.Uploads.GetOrgPublicKey:input_type -> chainguard.platform.harness.v1alpha2.GetOrgPublicKeyRequest
-	5,  // 8: chainguard.platform.harness.v1alpha2.Uploads.CreateUpload:input_type -> chainguard.platform.harness.v1alpha2.CreateUploadRequest
-	7,  // 9: chainguard.platform.harness.v1alpha2.Uploads.WriteUpload:input_type -> chainguard.platform.harness.v1alpha2.WriteUploadRequest
-	9,  // 10: chainguard.platform.harness.v1alpha2.Uploads.CompleteUpload:input_type -> chainguard.platform.harness.v1alpha2.CompleteUploadRequest
-	10, // 11: chainguard.platform.harness.v1alpha2.Uploads.GetUpload:input_type -> chainguard.platform.harness.v1alpha2.GetUploadRequest
-	11, // 12: chainguard.platform.harness.v1alpha2.Uploads.ListUploads:input_type -> chainguard.platform.harness.v1alpha2.ListUploadsRequest
-	4,  // 13: chainguard.platform.harness.v1alpha2.Uploads.GetOrgPublicKey:output_type -> chainguard.platform.harness.v1alpha2.OrgPublicKey
-	6,  // 14: chainguard.platform.harness.v1alpha2.Uploads.CreateUpload:output_type -> chainguard.platform.harness.v1alpha2.CreateUploadResponse
-	8,  // 15: chainguard.platform.harness.v1alpha2.Uploads.WriteUpload:output_type -> chainguard.platform.harness.v1alpha2.WriteUploadResponse
-	2,  // 16: chainguard.platform.harness.v1alpha2.Uploads.CompleteUpload:output_type -> chainguard.platform.harness.v1alpha2.Upload
-	2,  // 17: chainguard.platform.harness.v1alpha2.Uploads.GetUpload:output_type -> chainguard.platform.harness.v1alpha2.Upload
-	12, // 18: chainguard.platform.harness.v1alpha2.Uploads.ListUploads:output_type -> chainguard.platform.harness.v1alpha2.ListUploadsResponse
-	13, // [13:19] is the sub-list for method output_type
-	7,  // [7:13] is the sub-list for method input_type
-	7,  // [7:7] is the sub-list for extension type_name
-	7,  // [7:7] is the sub-list for extension extendee
-	0,  // [0:7] is the sub-list for field type_name
+	15, // 2: chainguard.platform.harness.v1alpha2.Upload.create_time:type_name -> google.protobuf.Timestamp
+	15, // 3: chainguard.platform.harness.v1alpha2.Upload.update_time:type_name -> google.protobuf.Timestamp
+	15, // 4: chainguard.platform.harness.v1alpha2.Upload.expire_time:type_name -> google.protobuf.Timestamp
+	16, // 5: chainguard.platform.harness.v1alpha2.Upload.hunts:type_name -> chainguard.platform.harness.v1alpha2.HuntSummary
+	2,  // 6: chainguard.platform.harness.v1alpha2.CreateUploadResponse.upload:type_name -> chainguard.platform.harness.v1alpha2.Upload
+	0,  // 7: chainguard.platform.harness.v1alpha2.ListUploadsRequest.status:type_name -> chainguard.platform.harness.v1alpha2.UploadStatus
+	2,  // 8: chainguard.platform.harness.v1alpha2.UpdateUploadRequest.upload:type_name -> chainguard.platform.harness.v1alpha2.Upload
+	17, // 9: chainguard.platform.harness.v1alpha2.UpdateUploadRequest.update_mask:type_name -> google.protobuf.FieldMask
+	2,  // 10: chainguard.platform.harness.v1alpha2.ListUploadsResponse.items:type_name -> chainguard.platform.harness.v1alpha2.Upload
+	3,  // 11: chainguard.platform.harness.v1alpha2.Uploads.GetOrgPublicKey:input_type -> chainguard.platform.harness.v1alpha2.GetOrgPublicKeyRequest
+	5,  // 12: chainguard.platform.harness.v1alpha2.Uploads.CreateUpload:input_type -> chainguard.platform.harness.v1alpha2.CreateUploadRequest
+	7,  // 13: chainguard.platform.harness.v1alpha2.Uploads.WriteUpload:input_type -> chainguard.platform.harness.v1alpha2.WriteUploadRequest
+	9,  // 14: chainguard.platform.harness.v1alpha2.Uploads.CompleteUpload:input_type -> chainguard.platform.harness.v1alpha2.CompleteUploadRequest
+	10, // 15: chainguard.platform.harness.v1alpha2.Uploads.GetUpload:input_type -> chainguard.platform.harness.v1alpha2.GetUploadRequest
+	11, // 16: chainguard.platform.harness.v1alpha2.Uploads.ListUploads:input_type -> chainguard.platform.harness.v1alpha2.ListUploadsRequest
+	12, // 17: chainguard.platform.harness.v1alpha2.Uploads.UpdateUpload:input_type -> chainguard.platform.harness.v1alpha2.UpdateUploadRequest
+	13, // 18: chainguard.platform.harness.v1alpha2.Uploads.DeleteUpload:input_type -> chainguard.platform.harness.v1alpha2.DeleteUploadRequest
+	4,  // 19: chainguard.platform.harness.v1alpha2.Uploads.GetOrgPublicKey:output_type -> chainguard.platform.harness.v1alpha2.OrgPublicKey
+	6,  // 20: chainguard.platform.harness.v1alpha2.Uploads.CreateUpload:output_type -> chainguard.platform.harness.v1alpha2.CreateUploadResponse
+	8,  // 21: chainguard.platform.harness.v1alpha2.Uploads.WriteUpload:output_type -> chainguard.platform.harness.v1alpha2.WriteUploadResponse
+	2,  // 22: chainguard.platform.harness.v1alpha2.Uploads.CompleteUpload:output_type -> chainguard.platform.harness.v1alpha2.Upload
+	2,  // 23: chainguard.platform.harness.v1alpha2.Uploads.GetUpload:output_type -> chainguard.platform.harness.v1alpha2.Upload
+	14, // 24: chainguard.platform.harness.v1alpha2.Uploads.ListUploads:output_type -> chainguard.platform.harness.v1alpha2.ListUploadsResponse
+	2,  // 25: chainguard.platform.harness.v1alpha2.Uploads.UpdateUpload:output_type -> chainguard.platform.harness.v1alpha2.Upload
+	18, // 26: chainguard.platform.harness.v1alpha2.Uploads.DeleteUpload:output_type -> google.protobuf.Empty
+	19, // [19:27] is the sub-list for method output_type
+	11, // [11:19] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_harness_v1alpha2_uploads_proto_init() }
@@ -1149,13 +1364,14 @@ func file_chainguard_platform_harness_v1alpha2_uploads_proto_init() {
 	if File_chainguard_platform_harness_v1alpha2_uploads_proto != nil {
 		return
 	}
+	file_chainguard_platform_harness_v1alpha2_hunts_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc), len(file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

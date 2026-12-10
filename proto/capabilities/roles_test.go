@@ -218,11 +218,13 @@ func TestHarnessHuntCaps(t *testing.T) {
 }
 
 // Owners hold the upload caps, and the upload bundle carries no hunt caps:
-// uploading must not let a holder start or read hunts.
+// uploading must not let a holder start hunts or read their operations. An
+// upload does list its hunts' ids, names and phases (Upload.hunts).
 func TestHarnessUploadCaps(t *testing.T) {
 	want := SortCaps([]Capability{
 		Capability_CAP_HARNESS_UPLOADS_CREATE,
 		Capability_CAP_HARNESS_UPLOADS_LIST,
+		Capability_CAP_HARNESS_UPLOADS_DELETE,
 	})
 	if diff := cmp.Diff(want, HarnessUploadCaps); diff != "" {
 		t.Errorf("HarnessUploadCaps (-want, +got): %s", diff)

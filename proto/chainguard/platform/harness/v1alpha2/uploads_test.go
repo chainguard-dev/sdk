@@ -35,6 +35,7 @@ func methodOptions(t *testing.T, method protoreflect.Name) *descriptorpb.MethodO
 
 func TestUploadsMethods(t *testing.T) {
 	create, list := capabilities.Capability_CAP_HARNESS_UPLOADS_CREATE, capabilities.Capability_CAP_HARNESS_UPLOADS_LIST
+	del := capabilities.Capability_CAP_HARNESS_UPLOADS_DELETE
 	tests := []struct {
 		method    protoreflect.Name
 		wantCap   capabilities.Capability
@@ -46,6 +47,8 @@ func TestUploadsMethods(t *testing.T) {
 		{method: "CompleteUpload", wantCap: create, wantRoute: "/harness/v1alpha2/uploads/{id=**}:completeUpload"},
 		{method: "GetUpload", wantCap: list, wantRoute: "/harness/v1alpha2/uploads/{id=**}"},
 		{method: "ListUploads", wantCap: list, wantRoute: "/harness/v1alpha2/uploads"},
+		{method: "UpdateUpload", wantCap: create, wantRoute: "/harness/v1alpha2/uploads/{upload.id=**}"},
+		{method: "DeleteUpload", wantCap: del, wantRoute: "/harness/v1alpha2/uploads/{id=**}"},
 	}
 	if got, want := File_chainguard_platform_harness_v1alpha2_uploads_proto.Services().ByName("Uploads").Methods().Len(), len(tests); got != want {
 		t.Errorf("Uploads methods: got = %d, want = %d", got, want)
@@ -66,7 +69,7 @@ func TestUploadsMethods(t *testing.T) {
 			if !ok || rule == nil {
 				t.Fatal("no google.api.http annotation")
 			}
-			route := stdcmp.Or(rule.GetGet(), rule.GetPost())
+			route := stdcmp.Or(rule.GetGet(), rule.GetPost(), rule.GetPatch(), rule.GetDelete())
 			if route != tc.wantRoute {
 				t.Errorf("route: got = %q, want = %q", route, tc.wantRoute)
 			}
@@ -124,6 +127,25 @@ func TestCreateUploadIsNotContentAddressed(t *testing.T) {
 		if fd.Messages().ByName(f.msg).Fields().ByName(f.field) != nil {
 			t.Errorf("%s.%s exists, want no content-derived field", f.msg, f.field)
 		}
+	}
+}
+
+// A display_name is typed by the customer, so a rename emits no event to
+// carry it.
+func TestUpdateUploadEmitsNoEvent(t *testing.T) {
+	if proto.HasExtension(methodOptions(t, "UpdateUpload"), cgannotations.E_Events) {
+		t.Error("Uploads.UpdateUpload has an events annotation, want none")
+	}
+}
+
+// A deleted upload can't be read back, so an agent must ask before it deletes.
+func TestDeleteUploadIsDestructive(t *testing.T) {
+	mcp, ok := proto.GetExtension(methodOptions(t, "DeleteUpload"), cgannotations.E_Mcp).(*cgannotations.MCP)
+	if !ok || mcp == nil {
+		t.Fatal("Uploads.DeleteUpload has no mcp annotation")
+	}
+	if !mcp.GetDestructive() || mcp.GetReadOnly() {
+		t.Errorf("Uploads.DeleteUpload mcp annotation: destructive = %t, read_only = %t, want true, false", mcp.GetDestructive(), mcp.GetReadOnly())
 	}
 }
 

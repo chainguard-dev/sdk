@@ -14,6 +14,9 @@ var (
 	_ events.Eventable  = (*CreateUploadResponse)(nil)
 	_ events.Extendable = (*CreateUploadResponse)(nil)
 	_ events.Redactable = (*CreateUploadResponse)(nil)
+
+	_ events.Eventable  = (*DeleteUploadRequest)(nil)
+	_ events.Extendable = (*DeleteUploadRequest)(nil)
 )
 
 // CloudEventsExtension implements chainguard.dev/sdk/events/Extendable.CloudEventsExtension
@@ -38,4 +41,19 @@ func (x *CreateUploadResponse) CloudEventsRedact() any {
 	return &CreateUploadResponse{
 		Upload: &Upload{Id: x.GetUpload().GetId()},
 	}
+}
+
+// CloudEventsExtension implements chainguard.dev/sdk/events/Extendable.CloudEventsExtension
+func (x *DeleteUploadRequest) CloudEventsExtension(key string) (string, bool) {
+	switch key {
+	case "group":
+		return uidp.Parent(x.GetId()), true
+	default:
+		return "", false
+	}
+}
+
+// CloudEventsSubject implements chainguard.dev/sdk/events/Eventable.CloudEventsSubject.
+func (x *DeleteUploadRequest) CloudEventsSubject() string {
+	return x.GetId()
 }

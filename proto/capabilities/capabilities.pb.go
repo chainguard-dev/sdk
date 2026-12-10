@@ -556,16 +556,18 @@ const (
 	Capability_CAP_HARNESS_HUNTS_LIST   Capability = 3402
 	Capability_CAP_HARNESS_HUNTS_CANCEL Capability = 3406
 	// Baddie Hunter harness uploads (the Uploads intake API,
-	// chainguard.platform.harness.v1alpha1): submitting one repository's sealed
-	// source bundle and reading the org's uploads. Customer-facing and held by
-	// Owners. uploads.create also authorizes Uploads.GetOrgPublicKey, the
-	// harness-keyring key a submitter seals the bundle under. Uploading starts
-	// no hunt.
+	// chainguard.platform.harness.v1alpha1 and v1alpha2): submitting one
+	// repository's sealed source bundle, reading the org's uploads and deleting
+	// one. Customer-facing and held by Owners. uploads.create also authorizes
+	// Uploads.GetOrgPublicKey (the key a submitter seals the bundle under) and
+	// v1alpha2's Uploads.UpdateUpload (renaming an upload). Uploading starts no
+	// hunt.
 	//
-	// Neither reaches the submitted source: the bundle is sealed to a key this
-	// API cannot use, and these grant upload metadata only.
+	// None of them reaches the submitted source: the bundle is sealed to a key
+	// this API cannot use, and these grant upload metadata only.
 	Capability_CAP_HARNESS_UPLOADS_CREATE Capability = 3403
 	Capability_CAP_HARNESS_UPLOADS_LIST   Capability = 3404
+	Capability_CAP_HARNESS_UPLOADS_DELETE Capability = 3407
 	// Baddie Hunter harness reports (the Reports API,
 	// chainguard.platform.harness.v1alpha2): fetching a hunt's released report
 	// set. Customer-facing and held by Owners. It is separate from the hunt caps
@@ -850,6 +852,7 @@ var (
 		3406:  "CAP_HARNESS_HUNTS_CANCEL",
 		3403:  "CAP_HARNESS_UPLOADS_CREATE",
 		3404:  "CAP_HARNESS_UPLOADS_LIST",
+		3407:  "CAP_HARNESS_UPLOADS_DELETE",
 		3405:  "CAP_HARNESS_REPORTS_READ",
 		3203:  "CAP_ENTITLEMENTS_GET",
 	}
@@ -1122,6 +1125,7 @@ var (
 		"CAP_HARNESS_HUNTS_CANCEL":                           3406,
 		"CAP_HARNESS_UPLOADS_CREATE":                         3403,
 		"CAP_HARNESS_UPLOADS_LIST":                           3404,
+		"CAP_HARNESS_UPLOADS_DELETE":                         3407,
 		"CAP_HARNESS_REPORTS_READ":                           3405,
 		"CAP_ENTITLEMENTS_GET":                               3203,
 	}
@@ -1207,7 +1211,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\x92\x93\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*ד\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1497,7 +1501,8 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x16CAP_HARNESS_HUNTS_LIST\x10\xca\x1a\x1a\x1e\xa8ˑM\xf9\x01\x9a\xaf\xa8\xd2\x05\x12harness.hunts.list\x12?\n" +
 	"\x18CAP_HARNESS_HUNTS_CANCEL\x10\xce\x1a\x1a \xa8ˑM\x99\x02\x9a\xaf\xa8\xd2\x05\x14harness.hunts.cancel\x12C\n" +
 	"\x1aCAP_HARNESS_UPLOADS_CREATE\x10\xcb\x1a\x1a\"\xa8ˑM\xff\x01\x9a\xaf\xa8\xd2\x05\x16harness.uploads.create\x12?\n" +
-	"\x18CAP_HARNESS_UPLOADS_LIST\x10\xcc\x1a\x1a \xa8ˑM\x80\x02\x9a\xaf\xa8\xd2\x05\x14harness.uploads.list\x12?\n" +
+	"\x18CAP_HARNESS_UPLOADS_LIST\x10\xcc\x1a\x1a \xa8ˑM\x80\x02\x9a\xaf\xa8\xd2\x05\x14harness.uploads.list\x12C\n" +
+	"\x1aCAP_HARNESS_UPLOADS_DELETE\x10\xcf\x1a\x1a\"\xa8ˑM\x9a\x02\x9a\xaf\xa8\xd2\x05\x16harness.uploads.delete\x12?\n" +
 	"\x18CAP_HARNESS_REPORTS_READ\x10\xcd\x1a\x1a \xa8ˑM\x97\x02\x9a\xaf\xa8\xd2\x05\x14harness.reports.read\x127\n" +
 	"\x14CAP_ENTITLEMENTS_GET\x10\x83\x19\x1a\x1c\xa8ˑM\xfc\x01\x9a\xaf\xa8\xd2\x05\x10entitlements.get\"\x06\b\xad\x1b\x10\xad\x1b\"\x06\b\xb0\x1b\x10\xb0\x1b\"\x06\b\xc1\f\x10\xc1\f\"\x06\b\xc2\f\x10\xc2\f\"\x06\b\xd1\x0e\x10\xd1\x0e\"\x06\b\xd2\x0e\x10\xd2\x0e\"\x06\b\xd4\x0e\x10\xd4\x0e\"\x06\b\xd5\x0e\x10\xd5\x0e\"\x06\b\xd6\x0e\x10\xd6\x0e\"\x06\b\xd7\x0e\x10\xd7\x0e\"\x06\b\xd8\x0e\x10\xd8\x0e\"\x06\b\xd9\x0e\x10\xd9\x0e\"\x04\b\x01\x10\x01:8\n" +
 	"\x04name\x12!.google.protobuf.EnumValueOptions\x18\xf3\x85\xa5Z \x01(\tR\x04name:6\n" +

@@ -66,6 +66,7 @@ func TestCreateUploadResponseEvent(t *testing.T) {
 	org := uidp.NewUIDP("")
 	uploadID := org.NewChild().String()
 	digest := "sha256:" + uidp.NewUID().String()
+	displayName := "payments-api " + uidp.NewUID().String()
 	resp := &CreateUploadResponse{
 		Upload: &Upload{
 			Id:           uploadID,
@@ -75,6 +76,8 @@ func TestCreateUploadResponseEvent(t *testing.T) {
 			BundleSha256: digest,
 			CreateTime:   timestamppb.New(time.Now()),
 			UpdateTime:   timestamppb.New(time.Now()),
+			DisplayName:  displayName,
+			ExpireTime:   timestamppb.New(time.Now().Add(30 * 24 * time.Hour)),
 		},
 		MaxPartSize: 8 << 20,
 	}
@@ -110,9 +113,54 @@ func TestCreateUploadResponseEvent(t *testing.T) {
 	if strings.Contains(string(encoded), digest) {
 		t.Errorf("encoded body %s contains the bundle digest", encoded)
 	}
+	if strings.Contains(string(encoded), displayName) {
+		t.Errorf("encoded body %s contains the display name", encoded)
+	}
 
 	// Redaction must copy, not strip the caller's response in place.
 	if diff := cmp.Diff(before, resp, protocmp.Transform()); diff != "" {
 		t.Errorf("CloudEventsRedact mutated the response (-before, +after):\n%s", diff)
+	}
+}
+
+// A delete is the customer's audit record that an upload is gone, so it emits
+// an event; Empty carries nothing, so the request is the event's body.
+func TestDeleteUploadEventAnnotation(t *testing.T) {
+	got, ok := proto.GetExtension(methodOptions(t, "DeleteUpload"), cgannotations.E_Events).(*cgannotations.EventAttributes)
+	if !ok || got == nil {
+		t.Fatal("Uploads.DeleteUpload is missing chainguard.annotations.events")
+	}
+	want := &cgannotations.EventAttributes{
+		Type:       "dev.chainguard.api.harness.uploads.deleted.v1",
+		Extensions: []string{"group"},
+		Audience:   cgannotations.EventAttributes_CUSTOMER,
+	}
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("events annotation (-want, +got):\n%s", diff)
+	}
+}
+
+// The group is the upload's org, read from its id, whichever ancestor the
+// caller named as parent_id.
+func TestDeleteUploadRequestEvent(t *testing.T) {
+	org := uidp.NewUIDP("")
+	uploadID := org.NewChild().String()
+	var body any = &DeleteUploadRequest{ParentId: uidp.Parent(org.String()), Id: uploadID}
+	eventable, ok := body.(events.Eventable)
+	if !ok {
+		t.Fatal("DeleteUploadRequest does not implement events.Eventable")
+	}
+	if got := eventable.CloudEventsSubject(); got != uploadID {
+		t.Errorf("subject: got = %q, want = %q", got, uploadID)
+	}
+	extendable, ok := body.(events.Extendable)
+	if !ok {
+		t.Fatal("DeleteUploadRequest does not implement events.Extendable")
+	}
+	if got, ok := extendable.CloudEventsExtension("group"); !ok || got != org.String() {
+		t.Errorf("group extension: got = (%q, %v), want = (%q, true)", got, ok, org)
+	}
+	if _, ok := extendable.CloudEventsExtension("unknown"); ok {
+		t.Error("CloudEventsExtension(unknown): got = true, want = false")
 	}
 }

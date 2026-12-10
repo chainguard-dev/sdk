@@ -14,6 +14,7 @@ import (
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+	emptypb "google.golang.org/protobuf/types/known/emptypb"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -28,6 +29,8 @@ const (
 	Uploads_CompleteUpload_FullMethodName  = "/chainguard.platform.harness.v1alpha2.Uploads/CompleteUpload"
 	Uploads_GetUpload_FullMethodName       = "/chainguard.platform.harness.v1alpha2.Uploads/GetUpload"
 	Uploads_ListUploads_FullMethodName     = "/chainguard.platform.harness.v1alpha2.Uploads/ListUploads"
+	Uploads_UpdateUpload_FullMethodName    = "/chainguard.platform.harness.v1alpha2.Uploads/UpdateUpload"
+	Uploads_DeleteUpload_FullMethodName    = "/chainguard.platform.harness.v1alpha2.Uploads/DeleteUpload"
 )
 
 // UploadsClient is the client API for Uploads service.
@@ -35,9 +38,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // Uploads is the customer-facing intake for `chainctl harness upload`: a
-// customer submits one repository's source as a sealed bundle, and an operator
-// later starts a hunt over one or more of those uploads. Uploading starts
-// nothing, and each hunt expects fresh uploads.
+// customer submits one repository's source as a sealed bundle, then requests
+// hunts over those uploads with Hunts.CreateHunt, which Chainguard operators
+// start. Uploading alone starts nothing.
 //
 // The client seals the bundle under the organization's harness key
 // (GetOrgPublicKey) before any of it is sent, so only ciphertext travels on
@@ -115,6 +118,19 @@ type UploadsClient interface {
 	// ListUploads lists an organization's uploads, newest first, one bounded page
 	// at a time.
 	ListUploads(ctx context.Context, in *ListUploadsRequest, opts ...grpc.CallOption) (*ListUploadsResponse, error)
+	// UpdateUpload changes an upload's display_name, in any status, and returns
+	// the upload.
+	//
+	// It emits no event, so the customer-typed display_name appears only in
+	// this API's responses.
+	UpdateUpload(ctx context.Context, in *UpdateUploadRequest, opts ...grpc.CallOption) (*Upload, error)
+	// DeleteUpload deletes an upload for good. It fails with FAILED_PRECONDITION
+	// while a hunt over the upload is HUNT_PHASE_QUEUED, HUNT_PHASE_PREPARING or
+	// HUNT_PHASE_RUNNING.
+	//
+	// Afterward the upload reads as NOT_FOUND, its bundle is deleted within 6
+	// hours, and hunts that used it still list its id.
+	DeleteUpload(ctx context.Context, in *DeleteUploadRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type uploadsClient struct {
@@ -185,14 +201,34 @@ func (c *uploadsClient) ListUploads(ctx context.Context, in *ListUploadsRequest,
 	return out, nil
 }
 
+func (c *uploadsClient) UpdateUpload(ctx context.Context, in *UpdateUploadRequest, opts ...grpc.CallOption) (*Upload, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Upload)
+	err := c.cc.Invoke(ctx, Uploads_UpdateUpload_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *uploadsClient) DeleteUpload(ctx context.Context, in *DeleteUploadRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Uploads_DeleteUpload_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // UploadsServer is the server API for Uploads service.
 // All implementations must embed UnimplementedUploadsServer
 // for forward compatibility.
 //
 // Uploads is the customer-facing intake for `chainctl harness upload`: a
-// customer submits one repository's source as a sealed bundle, and an operator
-// later starts a hunt over one or more of those uploads. Uploading starts
-// nothing, and each hunt expects fresh uploads.
+// customer submits one repository's source as a sealed bundle, then requests
+// hunts over those uploads with Hunts.CreateHunt, which Chainguard operators
+// start. Uploading alone starts nothing.
 //
 // The client seals the bundle under the organization's harness key
 // (GetOrgPublicKey) before any of it is sent, so only ciphertext travels on
@@ -270,6 +306,19 @@ type UploadsServer interface {
 	// ListUploads lists an organization's uploads, newest first, one bounded page
 	// at a time.
 	ListUploads(context.Context, *ListUploadsRequest) (*ListUploadsResponse, error)
+	// UpdateUpload changes an upload's display_name, in any status, and returns
+	// the upload.
+	//
+	// It emits no event, so the customer-typed display_name appears only in
+	// this API's responses.
+	UpdateUpload(context.Context, *UpdateUploadRequest) (*Upload, error)
+	// DeleteUpload deletes an upload for good. It fails with FAILED_PRECONDITION
+	// while a hunt over the upload is HUNT_PHASE_QUEUED, HUNT_PHASE_PREPARING or
+	// HUNT_PHASE_RUNNING.
+	//
+	// Afterward the upload reads as NOT_FOUND, its bundle is deleted within 6
+	// hours, and hunts that used it still list its id.
+	DeleteUpload(context.Context, *DeleteUploadRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedUploadsServer()
 }
 
@@ -297,6 +346,12 @@ func (UnimplementedUploadsServer) GetUpload(context.Context, *GetUploadRequest) 
 }
 func (UnimplementedUploadsServer) ListUploads(context.Context, *ListUploadsRequest) (*ListUploadsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUploads not implemented")
+}
+func (UnimplementedUploadsServer) UpdateUpload(context.Context, *UpdateUploadRequest) (*Upload, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateUpload not implemented")
+}
+func (UnimplementedUploadsServer) DeleteUpload(context.Context, *DeleteUploadRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteUpload not implemented")
 }
 func (UnimplementedUploadsServer) mustEmbedUnimplementedUploadsServer() {}
 func (UnimplementedUploadsServer) testEmbeddedByValue()                 {}
@@ -427,6 +482,42 @@ func _Uploads_ListUploads_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Uploads_UpdateUpload_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateUploadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UploadsServer).UpdateUpload(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Uploads_UpdateUpload_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UploadsServer).UpdateUpload(ctx, req.(*UpdateUploadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Uploads_DeleteUpload_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteUploadRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(UploadsServer).DeleteUpload(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Uploads_DeleteUpload_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(UploadsServer).DeleteUpload(ctx, req.(*DeleteUploadRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Uploads_ServiceDesc is the grpc.ServiceDesc for Uploads service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -457,6 +548,14 @@ var Uploads_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListUploads",
 			Handler:    _Uploads_ListUploads_Handler,
+		},
+		{
+			MethodName: "UpdateUpload",
+			Handler:    _Uploads_UpdateUpload_Handler,
+		},
+		{
+			MethodName: "DeleteUpload",
+			Handler:    _Uploads_DeleteUpload_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

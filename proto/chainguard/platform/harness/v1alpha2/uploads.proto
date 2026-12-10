@@ -8,8 +8,11 @@ package chainguard.platform.harness.v1alpha2;
 import "annotations/auth.proto";
 import "annotations/events.proto";
 import "annotations/mcp.proto";
+import "chainguard/platform/harness/v1alpha2/hunts.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package =
@@ -19,9 +22,9 @@ option java_outer_classname = "UploadsProto";
 option java_package = "com.chainguard.platform.harness.v1alpha2";
 
 // Uploads is the customer-facing intake for `chainctl harness upload`: a
-// customer submits one repository's source as a sealed bundle, and an operator
-// later starts a hunt over one or more of those uploads. Uploading starts
-// nothing, and each hunt expects fresh uploads.
+// customer submits one repository's source as a sealed bundle, then requests
+// hunts over those uploads with Hunts.CreateHunt, which Chainguard operators
+// start. Uploading alone starts nothing.
 //
 // The client seals the bundle under the organization's harness key
 // (GetOrgPublicKey) before any of it is sent, so only ciphertext travels on
@@ -209,6 +212,59 @@ service Uploads {
       open_world: false
     };
   }
+
+  // UpdateUpload changes an upload's display_name, in any status, and returns
+  // the upload.
+  //
+  // It emits no event, so the customer-typed display_name appears only in
+  // this API's responses.
+  rpc UpdateUpload(UpdateUploadRequest) returns (Upload) {
+    option (google.api.http) = {
+      patch: "/harness/v1alpha2/uploads/{upload.id=**}"
+      body: "upload"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_UPLOADS_CREATE]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description: "Rename a harness upload. Changes its display name only."
+      read_only: false
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // DeleteUpload deletes an upload for good. It fails with FAILED_PRECONDITION
+  // while a hunt over the upload is HUNT_PHASE_QUEUED, HUNT_PHASE_PREPARING or
+  // HUNT_PHASE_RUNNING.
+  //
+  // Afterward the upload reads as NOT_FOUND, its bundle is deleted within 6
+  // hours, and hunts that used it still list its id.
+  rpc DeleteUpload(DeleteUploadRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {delete: "/harness/v1alpha2/uploads/{id=**}"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_UPLOADS_DELETE]
+      }
+    };
+    option (chainguard.annotations.events) = {
+      type: "dev.chainguard.api.harness.uploads.deleted.v1"
+      extensions: ["group"]
+      audience: CUSTOMER
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "Delete a harness upload by its id. Fails while a live hunt holds it, "
+        "and can't be undone."
+      read_only: false
+      destructive: true
+      idempotent: true
+      open_world: false
+    };
+  }
 }
 
 // Upload is one repository's sealed source bundle and whether it arrived
@@ -265,7 +321,30 @@ message Upload {
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
 
-  // next id: 12
+  // display_name labels the upload wherever it's listed. It's at most 64
+  // printable characters, need not be unique, and is empty when none was
+  // given. Set it with CreateUpload or UpdateUpload.
+  string display_name = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // expire_time is when the upload and its bundle are due for deletion: 30
+  // days after create_time, or 24 hours for an upload still
+  // UPLOAD_STATUS_PENDING. A hunt keeps its uploads from CreateHunt until it
+  // reaches HUNT_PHASE_IN_REVIEW or ends. Requesting a hunt doesn't extend it.
+  google.protobuf.Timestamp expire_time = 13 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // hunts are every hunt over the upload, newest first, as ListHuntOperations
+  // lists them with upload_id set. Not paged: an upload lives at most 30 days.
+  // Anyone who can read the upload sees them.
+  //
+  // It's empty on every upload until the harness fills it, so an empty list
+  // doesn't mean the upload has no hunts.
+  repeated HuntSummary hunts = 14 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // next id: 15
 }
 
 // GetOrgPublicKeyRequest names the organization whose harness key to return.
@@ -334,6 +413,12 @@ message CreateUploadRequest {
   // with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload
   // whose report is delivered by hand.
   bytes report_public_key = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // display_name is the upload's label, Upload.display_name. Outside that
+  // field's limits it fails with INVALID_ARGUMENT. Until the harness stores
+  // names, a non-empty display_name fails with UNIMPLEMENTED and creates
+  // nothing.
+  string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.
@@ -433,6 +518,45 @@ message ListUploadsRequest {
   string page_token = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
+// UpdateUploadRequest renames one upload.
+message UpdateUploadRequest {
+  // parent_id is the UIDP of the organization the upload belongs to. It is the
+  // IAM scope, and upload.id must fall within its subtree.
+  // (-- api-linter: core::0134::request-unknown-fields=disabled
+  //     api-linter: core::0134::request-required-fields=disabled
+  //     aip.dev/not-precedent: Every harness request names its organization.
+  //     --)
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // upload is the upload to rename, by id, with its new display_name. An
+  // empty display_name clears it. Other fields are ignored.
+  Upload upload = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask lists the fields to change. Only display_name can change, and
+  // an unset mask means display_name. Paths to output only fields are
+  // ignored, so the Upload as read can be sent back. Any other path fails
+  // with INVALID_ARGUMENT.
+  google.protobuf.FieldMask update_mask = 3 [
+    (google.api.field_behavior) = OPTIONAL
+  ];
+}
+
+// DeleteUploadRequest names one upload to delete.
+message DeleteUploadRequest {
+  // parent_id is the UIDP of the organization the upload belongs to. It is the
+  // IAM scope, and id must fall within its subtree.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // id is the upload's UIDP.
+  string id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
 // ListUploadsResponse is one page of uploads.
 message ListUploadsResponse {
   // items are the uploads on this page, newest first.
@@ -452,7 +576,7 @@ enum UploadStatus {
   // verified a stored bundle. An upload left here is reclaimed.
   UPLOAD_STATUS_PENDING = 1;
   // The sealed bundle is stored and its size and checksum matched. A hunt can
-  // be started over it.
+  // be requested over it.
   UPLOAD_STATUS_READY = 2;
   // The upload was refused; see rejection_reason.
   UPLOAD_STATUS_REJECTED = 3;

@@ -288,8 +288,9 @@ var (
 		// independently to a service principal or non-owner via role-bindings,
 		// which is how a CI identity submits hunts.
 		HarnessHuntCaps,
-		// Owners can upload their own source for the harness and read the
-		// org's uploads; grantable independently like HarnessHuntCaps.
+		// Owners can upload their own source for the harness, and read,
+		// rename and delete the org's uploads; grantable independently like
+		// HarnessHuntCaps.
 		HarnessUploadCaps,
 		// Owners can fetch a hunt's released report set. Only Owners hold it
 		// by default, since the set carries the hunt's findings.
@@ -783,8 +784,8 @@ var (
 	//
 	// It carries neither the submitted source nor the findings. The bundle is
 	// sealed client-side under the org's public key, which only the fetch
-	// service can unwrap, so a holder of these caps can start a hunt and watch
-	// its status and nothing more.
+	// service can unwrap, so a holder of these caps can start a hunt, watch its
+	// status and cancel it before an operator starts it, and nothing more.
 	HarnessHuntCaps = SortCaps([]Capability{
 		Capability_CAP_HARNESS_HUNTS_CREATE,
 		Capability_CAP_HARNESS_HUNTS_LIST,
@@ -792,14 +793,15 @@ var (
 	})
 
 	// HarnessUploadCaps is the capability set for `chainctl harness upload`:
-	// sealing and uploading a source bundle and reading the org's uploads. It
-	// is customer-facing and included in OwnerCaps.
+	// sealing and uploading a source bundle, and reading, renaming and
+	// deleting the org's uploads. It is customer-facing and included in OwnerCaps.
 	//
 	// Like HarnessHuntCaps it carries neither the submitted source nor any
 	// findings, and uploading starts no hunt.
 	HarnessUploadCaps = SortCaps([]Capability{
 		Capability_CAP_HARNESS_UPLOADS_CREATE,
 		Capability_CAP_HARNESS_UPLOADS_LIST,
+		Capability_CAP_HARNESS_UPLOADS_DELETE,
 	})
 
 	// HarnessReportCaps is the capability set for fetching a hunt's released
