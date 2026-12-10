@@ -17,7 +17,6 @@ import (
 // Clients provides access to v2beta1 Libraries service clients.
 type Clients interface {
 	ArtifactsService() ArtifactsServiceClient
-	LibrariesService() LibrariesServiceClient
 	LibrariesUsageService() LibrariesUsageServiceClient
 	StorageUsageService() StorageUsageServiceClient
 
@@ -34,7 +33,6 @@ type Clients interface {
 func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 	return &clients{
 		artifactsService:      NewArtifactsServiceClient(conn),
-		librariesService:      NewLibrariesServiceClient(conn),
 		librariesUsageService: NewLibrariesUsageServiceClient(conn),
 		storageUsageService:   NewStorageUsageServiceClient(conn),
 	}
@@ -42,7 +40,6 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 
 type clients struct {
 	artifactsService      ArtifactsServiceClient
-	librariesService      LibrariesServiceClient
 	librariesUsageService LibrariesUsageServiceClient
 	storageUsageService   StorageUsageServiceClient
 
@@ -51,10 +48,6 @@ type clients struct {
 
 func (c *clients) ArtifactsService() ArtifactsServiceClient {
 	return c.artifactsService
-}
-
-func (c *clients) LibrariesService() LibrariesServiceClient {
-	return c.librariesService
 }
 
 func (c *clients) LibrariesUsageService() LibrariesUsageServiceClient {

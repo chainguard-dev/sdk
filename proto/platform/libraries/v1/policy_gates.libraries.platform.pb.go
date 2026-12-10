@@ -1396,8 +1396,10 @@ type LibraryPolicyBlockEventSummaryFilter struct {
 	// An organization root UIDP. Repository-only callers cannot read org totals.
 	ParentId  string    `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	Ecosystem Ecosystem `protobuf:"varint,2,opt,name=ecosystem,proto3,enum=chainguard.platform.libraries.Ecosystem" json:"ecosystem,omitempty"`
-	// Inclusive UTC midnight within 30 days. Default and earliest coverage are
-	// RPC-specific; see GetBlockEventSummary and GetPackageIndexRefusalSummary.
+	// Inclusive UTC midnight, no earlier than the available request-site
+	// coverage.
+	// Defaults to the later of that coverage date and 30 days ago at UTC
+	// midnight.
 	Since         *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=since,proto3" json:"since,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1534,88 +1536,6 @@ func (x *LibraryPolicyBlockEventSummary) GetAsOf() *timestamppb.Timestamp {
 	return nil
 }
 
-// Deduplicated observations of rejected Python package-index GETs whose wire
-// reason was MALWARE_DETECTED. Not install failures or exact HTTP totals.
-type LibraryPackageIndexRefusalSummary struct {
-	state                protoimpl.MessageState `protogen:"open.v1"`
-	RecordedRefusalCount int64                  `protobuf:"varint,1,opt,name=recorded_refusal_count,json=recordedRefusalCount,proto3" json:"recorded_refusal_count,omitempty"`
-	// Observed event bounds within the query window, not coverage guarantees.
-	// Both are absent when the window has no matching observations.
-	FirstRecordedAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=first_recorded_at,json=firstRecordedAt,proto3" json:"first_recorded_at,omitempty"`
-	LastRecordedAt  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_recorded_at,json=lastRecordedAt,proto3" json:"last_recorded_at,omitempty"`
-	// Applied query window start; this does not assert recording coverage.
-	Since *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=since,proto3" json:"since,omitempty"`
-	// Time the read started; the current UTC day is partial.
-	AsOf          *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=as_of,json=asOf,proto3" json:"as_of,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LibraryPackageIndexRefusalSummary) Reset() {
-	*x = LibraryPackageIndexRefusalSummary{}
-	mi := &file_policy_gates_libraries_platform_proto_msgTypes[17]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LibraryPackageIndexRefusalSummary) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LibraryPackageIndexRefusalSummary) ProtoMessage() {}
-
-func (x *LibraryPackageIndexRefusalSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_policy_gates_libraries_platform_proto_msgTypes[17]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LibraryPackageIndexRefusalSummary.ProtoReflect.Descriptor instead.
-func (*LibraryPackageIndexRefusalSummary) Descriptor() ([]byte, []int) {
-	return file_policy_gates_libraries_platform_proto_rawDescGZIP(), []int{17}
-}
-
-func (x *LibraryPackageIndexRefusalSummary) GetRecordedRefusalCount() int64 {
-	if x != nil {
-		return x.RecordedRefusalCount
-	}
-	return 0
-}
-
-func (x *LibraryPackageIndexRefusalSummary) GetFirstRecordedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.FirstRecordedAt
-	}
-	return nil
-}
-
-func (x *LibraryPackageIndexRefusalSummary) GetLastRecordedAt() *timestamppb.Timestamp {
-	if x != nil {
-		return x.LastRecordedAt
-	}
-	return nil
-}
-
-func (x *LibraryPackageIndexRefusalSummary) GetSince() *timestamppb.Timestamp {
-	if x != nil {
-		return x.Since
-	}
-	return nil
-}
-
-func (x *LibraryPackageIndexRefusalSummary) GetAsOf() *timestamppb.Timestamp {
-	if x != nil {
-		return x.AsOf
-	}
-	return nil
-}
-
 var File_policy_gates_libraries_platform_proto protoreflect.FileDescriptor
 
 const file_policy_gates_libraries_platform_proto_rawDesc = "" +
@@ -1743,13 +1663,7 @@ const file_policy_gates_libraries_platform_proto_rawDesc = "" +
 	"\x16filtered_version_count\x18\x01 \x01(\x03R\x14filteredVersionCount\x124\n" +
 	"\x16recorded_refusal_count\x18\x02 \x01(\x03R\x14recordedRefusalCount\x120\n" +
 	"\x05since\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12/\n" +
-	"\x05as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x04asOf\"\xca\x02\n" +
-	"!LibraryPackageIndexRefusalSummary\x124\n" +
-	"\x16recorded_refusal_count\x18\x01 \x01(\x03R\x14recordedRefusalCount\x12F\n" +
-	"\x11first_recorded_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0ffirstRecordedAt\x12D\n" +
-	"\x10last_recorded_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x0elastRecordedAt\x120\n" +
-	"\x05since\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12/\n" +
-	"\x05as_of\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x04asOf*x\n" +
+	"\x05as_of\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x04asOf*x\n" +
 	"\x11LibraryPolicyType\x12#\n" +
 	"\x1fLIBRARY_POLICY_TYPE_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aLIBRARY_POLICY_TYPE_SYSTEM\x10\x01\x12\x1e\n" +
@@ -1775,10 +1689,8 @@ const file_policy_gates_libraries_platform_proto_rawDesc = "" +
 	"\fListBindings\x129.chainguard.platform.libraries.LibraryPolicyBindingFilter\x1a7.chainguard.platform.libraries.LibraryPolicyBindingList\"6\x82\xd3\xe4\x93\x02\x1f\x12\x1d/libraries/v1/policy-bindings\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xb3\x14\x10\x01\x88\x02\x01\x12\xa7\x01\n" +
 	"\rDeleteBinding\x12@.chainguard.platform.libraries.DeleteLibraryPolicyBindingRequest\x1a\x16.google.protobuf.Empty\"<\x82\xd3\xe4\x93\x02'*%/libraries/v1/policy-bindings/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xb4\x14\x88\x02\x01\x1a\x03\x88\x02\x012\xa6\x05\n" +
-	"\x18LibraryPolicyBlockEvents\x12\xea\x01\n" +
-	"\x1dGetPackageIndexRefusalSummary\x12C.chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter\x1a@.chainguard.platform.libraries.LibraryPackageIndexRefusalSummary\"B\x82\xd3\xe4\x93\x02.\x12,/libraries/v1/package-index-refusals/summary\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
-	"\x02\xb5\x14\x10\x01\x12\xc1\x01\n" +
+	"\x02\xb4\x14\x88\x02\x01\x1a\x03\x88\x02\x012\xb9\x03\n" +
+	"\x18LibraryPolicyBlockEvents\x12\xc1\x01\n" +
 	"\x0fListBlockEvents\x12<.chainguard.platform.libraries.LibraryPolicyBlockEventFilter\x1a:.chainguard.platform.libraries.LibraryPolicyBlockEventList\"4\x82\xd3\xe4\x93\x02 \x12\x1e/libraries/v1/blocked-packages\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xb5\x14\x10\x01\x12\xd8\x01\n" +
 	"\x14GetBlockEventSummary\x12C.chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter\x1a=.chainguard.platform.libraries.LibraryPolicyBlockEventSummary\"<\x82\xd3\xe4\x93\x02(\x12&/libraries/v1/blocked-packages/summary\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
@@ -1797,7 +1709,7 @@ func file_policy_gates_libraries_platform_proto_rawDescGZIP() []byte {
 }
 
 var file_policy_gates_libraries_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_policy_gates_libraries_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
+var file_policy_gates_libraries_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_policy_gates_libraries_platform_proto_goTypes = []any{
 	(LibraryPolicyType)(0),                       // 0: chainguard.platform.libraries.LibraryPolicyType
 	(LibraryPolicyBindingMode)(0),                // 1: chainguard.platform.libraries.LibraryPolicyBindingMode
@@ -1818,74 +1730,67 @@ var file_policy_gates_libraries_platform_proto_goTypes = []any{
 	(*LibraryPolicyBlockEventFilter)(nil),        // 16: chainguard.platform.libraries.LibraryPolicyBlockEventFilter
 	(*LibraryPolicyBlockEventSummaryFilter)(nil), // 17: chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter
 	(*LibraryPolicyBlockEventSummary)(nil),       // 18: chainguard.platform.libraries.LibraryPolicyBlockEventSummary
-	(*LibraryPackageIndexRefusalSummary)(nil),    // 19: chainguard.platform.libraries.LibraryPackageIndexRefusalSummary
-	(*timestamppb.Timestamp)(nil),                // 20: google.protobuf.Timestamp
-	(Ecosystem)(0),                               // 21: chainguard.platform.libraries.Ecosystem
-	(*emptypb.Empty)(nil),                        // 22: google.protobuf.Empty
+	(*timestamppb.Timestamp)(nil),                // 19: google.protobuf.Timestamp
+	(Ecosystem)(0),                               // 20: chainguard.platform.libraries.Ecosystem
+	(*emptypb.Empty)(nil),                        // 21: google.protobuf.Empty
 }
 var file_policy_gates_libraries_platform_proto_depIdxs = []int32{
 	0,  // 0: chainguard.platform.libraries.LibraryPolicy.policy_type:type_name -> chainguard.platform.libraries.LibraryPolicyType
 	2,  // 1: chainguard.platform.libraries.LibraryPolicy.block_list:type_name -> chainguard.platform.libraries.LibraryBlockListEntry
 	3,  // 2: chainguard.platform.libraries.LibraryPolicy.allow_list:type_name -> chainguard.platform.libraries.LibraryAllowListEntry
-	20, // 3: chainguard.platform.libraries.LibraryPolicy.created_at:type_name -> google.protobuf.Timestamp
-	20, // 4: chainguard.platform.libraries.LibraryPolicy.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 3: chainguard.platform.libraries.LibraryPolicy.created_at:type_name -> google.protobuf.Timestamp
+	19, // 4: chainguard.platform.libraries.LibraryPolicy.updated_at:type_name -> google.protobuf.Timestamp
 	4,  // 5: chainguard.platform.libraries.LibraryPolicyList.items:type_name -> chainguard.platform.libraries.LibraryPolicy
 	0,  // 6: chainguard.platform.libraries.LibraryPolicyFilter.policy_type:type_name -> chainguard.platform.libraries.LibraryPolicyType
 	4,  // 7: chainguard.platform.libraries.CreateLibraryPolicyRequest.policy:type_name -> chainguard.platform.libraries.LibraryPolicy
-	21, // 8: chainguard.platform.libraries.LibraryPolicyBinding.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
+	20, // 8: chainguard.platform.libraries.LibraryPolicyBinding.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
 	1,  // 9: chainguard.platform.libraries.LibraryPolicyBinding.mode:type_name -> chainguard.platform.libraries.LibraryPolicyBindingMode
-	20, // 10: chainguard.platform.libraries.LibraryPolicyBinding.created_at:type_name -> google.protobuf.Timestamp
-	20, // 11: chainguard.platform.libraries.LibraryPolicyBinding.updated_at:type_name -> google.protobuf.Timestamp
+	19, // 10: chainguard.platform.libraries.LibraryPolicyBinding.created_at:type_name -> google.protobuf.Timestamp
+	19, // 11: chainguard.platform.libraries.LibraryPolicyBinding.updated_at:type_name -> google.protobuf.Timestamp
 	9,  // 12: chainguard.platform.libraries.LibraryPolicyBindingList.items:type_name -> chainguard.platform.libraries.LibraryPolicyBinding
-	21, // 13: chainguard.platform.libraries.LibraryPolicyBindingFilter.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
+	20, // 13: chainguard.platform.libraries.LibraryPolicyBindingFilter.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
 	1,  // 14: chainguard.platform.libraries.LibraryPolicyBindingFilter.mode:type_name -> chainguard.platform.libraries.LibraryPolicyBindingMode
 	9,  // 15: chainguard.platform.libraries.CreateLibraryPolicyBindingRequest.binding:type_name -> chainguard.platform.libraries.LibraryPolicyBinding
 	1,  // 16: chainguard.platform.libraries.LibraryPolicyBlockEvent.mode:type_name -> chainguard.platform.libraries.LibraryPolicyBindingMode
-	20, // 17: chainguard.platform.libraries.LibraryPolicyBlockEvent.publish_date:type_name -> google.protobuf.Timestamp
-	20, // 18: chainguard.platform.libraries.LibraryPolicyBlockEvent.unblocks_at:type_name -> google.protobuf.Timestamp
-	20, // 19: chainguard.platform.libraries.LibraryPolicyBlockEvent.first_blocked_at:type_name -> google.protobuf.Timestamp
-	20, // 20: chainguard.platform.libraries.LibraryPolicyBlockEvent.last_blocked_at:type_name -> google.protobuf.Timestamp
-	20, // 21: chainguard.platform.libraries.LibraryPolicyBlockEvent.first_requested_at:type_name -> google.protobuf.Timestamp
-	20, // 22: chainguard.platform.libraries.LibraryPolicyBlockEvent.last_requested_at:type_name -> google.protobuf.Timestamp
+	19, // 17: chainguard.platform.libraries.LibraryPolicyBlockEvent.publish_date:type_name -> google.protobuf.Timestamp
+	19, // 18: chainguard.platform.libraries.LibraryPolicyBlockEvent.unblocks_at:type_name -> google.protobuf.Timestamp
+	19, // 19: chainguard.platform.libraries.LibraryPolicyBlockEvent.first_blocked_at:type_name -> google.protobuf.Timestamp
+	19, // 20: chainguard.platform.libraries.LibraryPolicyBlockEvent.last_blocked_at:type_name -> google.protobuf.Timestamp
+	19, // 21: chainguard.platform.libraries.LibraryPolicyBlockEvent.first_requested_at:type_name -> google.protobuf.Timestamp
+	19, // 22: chainguard.platform.libraries.LibraryPolicyBlockEvent.last_requested_at:type_name -> google.protobuf.Timestamp
 	14, // 23: chainguard.platform.libraries.LibraryPolicyBlockEventList.items:type_name -> chainguard.platform.libraries.LibraryPolicyBlockEvent
-	21, // 24: chainguard.platform.libraries.LibraryPolicyBlockEventFilter.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
+	20, // 24: chainguard.platform.libraries.LibraryPolicyBlockEventFilter.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
 	1,  // 25: chainguard.platform.libraries.LibraryPolicyBlockEventFilter.mode:type_name -> chainguard.platform.libraries.LibraryPolicyBindingMode
-	20, // 26: chainguard.platform.libraries.LibraryPolicyBlockEventFilter.since:type_name -> google.protobuf.Timestamp
-	21, // 27: chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
-	20, // 28: chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter.since:type_name -> google.protobuf.Timestamp
-	20, // 29: chainguard.platform.libraries.LibraryPolicyBlockEventSummary.since:type_name -> google.protobuf.Timestamp
-	20, // 30: chainguard.platform.libraries.LibraryPolicyBlockEventSummary.as_of:type_name -> google.protobuf.Timestamp
-	20, // 31: chainguard.platform.libraries.LibraryPackageIndexRefusalSummary.first_recorded_at:type_name -> google.protobuf.Timestamp
-	20, // 32: chainguard.platform.libraries.LibraryPackageIndexRefusalSummary.last_recorded_at:type_name -> google.protobuf.Timestamp
-	20, // 33: chainguard.platform.libraries.LibraryPackageIndexRefusalSummary.since:type_name -> google.protobuf.Timestamp
-	20, // 34: chainguard.platform.libraries.LibraryPackageIndexRefusalSummary.as_of:type_name -> google.protobuf.Timestamp
-	7,  // 35: chainguard.platform.libraries.LibraryPolicies.CreatePolicy:input_type -> chainguard.platform.libraries.CreateLibraryPolicyRequest
-	4,  // 36: chainguard.platform.libraries.LibraryPolicies.UpdatePolicy:input_type -> chainguard.platform.libraries.LibraryPolicy
-	6,  // 37: chainguard.platform.libraries.LibraryPolicies.ListPolicies:input_type -> chainguard.platform.libraries.LibraryPolicyFilter
-	8,  // 38: chainguard.platform.libraries.LibraryPolicies.DeletePolicy:input_type -> chainguard.platform.libraries.DeleteLibraryPolicyRequest
-	12, // 39: chainguard.platform.libraries.LibraryPolicyBindings.CreateBinding:input_type -> chainguard.platform.libraries.CreateLibraryPolicyBindingRequest
-	9,  // 40: chainguard.platform.libraries.LibraryPolicyBindings.UpdateBinding:input_type -> chainguard.platform.libraries.LibraryPolicyBinding
-	11, // 41: chainguard.platform.libraries.LibraryPolicyBindings.ListBindings:input_type -> chainguard.platform.libraries.LibraryPolicyBindingFilter
-	13, // 42: chainguard.platform.libraries.LibraryPolicyBindings.DeleteBinding:input_type -> chainguard.platform.libraries.DeleteLibraryPolicyBindingRequest
-	17, // 43: chainguard.platform.libraries.LibraryPolicyBlockEvents.GetPackageIndexRefusalSummary:input_type -> chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter
-	16, // 44: chainguard.platform.libraries.LibraryPolicyBlockEvents.ListBlockEvents:input_type -> chainguard.platform.libraries.LibraryPolicyBlockEventFilter
-	17, // 45: chainguard.platform.libraries.LibraryPolicyBlockEvents.GetBlockEventSummary:input_type -> chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter
-	4,  // 46: chainguard.platform.libraries.LibraryPolicies.CreatePolicy:output_type -> chainguard.platform.libraries.LibraryPolicy
-	4,  // 47: chainguard.platform.libraries.LibraryPolicies.UpdatePolicy:output_type -> chainguard.platform.libraries.LibraryPolicy
-	5,  // 48: chainguard.platform.libraries.LibraryPolicies.ListPolicies:output_type -> chainguard.platform.libraries.LibraryPolicyList
-	22, // 49: chainguard.platform.libraries.LibraryPolicies.DeletePolicy:output_type -> google.protobuf.Empty
-	9,  // 50: chainguard.platform.libraries.LibraryPolicyBindings.CreateBinding:output_type -> chainguard.platform.libraries.LibraryPolicyBinding
-	9,  // 51: chainguard.platform.libraries.LibraryPolicyBindings.UpdateBinding:output_type -> chainguard.platform.libraries.LibraryPolicyBinding
-	10, // 52: chainguard.platform.libraries.LibraryPolicyBindings.ListBindings:output_type -> chainguard.platform.libraries.LibraryPolicyBindingList
-	22, // 53: chainguard.platform.libraries.LibraryPolicyBindings.DeleteBinding:output_type -> google.protobuf.Empty
-	19, // 54: chainguard.platform.libraries.LibraryPolicyBlockEvents.GetPackageIndexRefusalSummary:output_type -> chainguard.platform.libraries.LibraryPackageIndexRefusalSummary
-	15, // 55: chainguard.platform.libraries.LibraryPolicyBlockEvents.ListBlockEvents:output_type -> chainguard.platform.libraries.LibraryPolicyBlockEventList
-	18, // 56: chainguard.platform.libraries.LibraryPolicyBlockEvents.GetBlockEventSummary:output_type -> chainguard.platform.libraries.LibraryPolicyBlockEventSummary
-	46, // [46:57] is the sub-list for method output_type
-	35, // [35:46] is the sub-list for method input_type
-	35, // [35:35] is the sub-list for extension type_name
-	35, // [35:35] is the sub-list for extension extendee
-	0,  // [0:35] is the sub-list for field type_name
+	19, // 26: chainguard.platform.libraries.LibraryPolicyBlockEventFilter.since:type_name -> google.protobuf.Timestamp
+	20, // 27: chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter.ecosystem:type_name -> chainguard.platform.libraries.Ecosystem
+	19, // 28: chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter.since:type_name -> google.protobuf.Timestamp
+	19, // 29: chainguard.platform.libraries.LibraryPolicyBlockEventSummary.since:type_name -> google.protobuf.Timestamp
+	19, // 30: chainguard.platform.libraries.LibraryPolicyBlockEventSummary.as_of:type_name -> google.protobuf.Timestamp
+	7,  // 31: chainguard.platform.libraries.LibraryPolicies.CreatePolicy:input_type -> chainguard.platform.libraries.CreateLibraryPolicyRequest
+	4,  // 32: chainguard.platform.libraries.LibraryPolicies.UpdatePolicy:input_type -> chainguard.platform.libraries.LibraryPolicy
+	6,  // 33: chainguard.platform.libraries.LibraryPolicies.ListPolicies:input_type -> chainguard.platform.libraries.LibraryPolicyFilter
+	8,  // 34: chainguard.platform.libraries.LibraryPolicies.DeletePolicy:input_type -> chainguard.platform.libraries.DeleteLibraryPolicyRequest
+	12, // 35: chainguard.platform.libraries.LibraryPolicyBindings.CreateBinding:input_type -> chainguard.platform.libraries.CreateLibraryPolicyBindingRequest
+	9,  // 36: chainguard.platform.libraries.LibraryPolicyBindings.UpdateBinding:input_type -> chainguard.platform.libraries.LibraryPolicyBinding
+	11, // 37: chainguard.platform.libraries.LibraryPolicyBindings.ListBindings:input_type -> chainguard.platform.libraries.LibraryPolicyBindingFilter
+	13, // 38: chainguard.platform.libraries.LibraryPolicyBindings.DeleteBinding:input_type -> chainguard.platform.libraries.DeleteLibraryPolicyBindingRequest
+	16, // 39: chainguard.platform.libraries.LibraryPolicyBlockEvents.ListBlockEvents:input_type -> chainguard.platform.libraries.LibraryPolicyBlockEventFilter
+	17, // 40: chainguard.platform.libraries.LibraryPolicyBlockEvents.GetBlockEventSummary:input_type -> chainguard.platform.libraries.LibraryPolicyBlockEventSummaryFilter
+	4,  // 41: chainguard.platform.libraries.LibraryPolicies.CreatePolicy:output_type -> chainguard.platform.libraries.LibraryPolicy
+	4,  // 42: chainguard.platform.libraries.LibraryPolicies.UpdatePolicy:output_type -> chainguard.platform.libraries.LibraryPolicy
+	5,  // 43: chainguard.platform.libraries.LibraryPolicies.ListPolicies:output_type -> chainguard.platform.libraries.LibraryPolicyList
+	21, // 44: chainguard.platform.libraries.LibraryPolicies.DeletePolicy:output_type -> google.protobuf.Empty
+	9,  // 45: chainguard.platform.libraries.LibraryPolicyBindings.CreateBinding:output_type -> chainguard.platform.libraries.LibraryPolicyBinding
+	9,  // 46: chainguard.platform.libraries.LibraryPolicyBindings.UpdateBinding:output_type -> chainguard.platform.libraries.LibraryPolicyBinding
+	10, // 47: chainguard.platform.libraries.LibraryPolicyBindings.ListBindings:output_type -> chainguard.platform.libraries.LibraryPolicyBindingList
+	21, // 48: chainguard.platform.libraries.LibraryPolicyBindings.DeleteBinding:output_type -> google.protobuf.Empty
+	15, // 49: chainguard.platform.libraries.LibraryPolicyBlockEvents.ListBlockEvents:output_type -> chainguard.platform.libraries.LibraryPolicyBlockEventList
+	18, // 50: chainguard.platform.libraries.LibraryPolicyBlockEvents.GetBlockEventSummary:output_type -> chainguard.platform.libraries.LibraryPolicyBlockEventSummary
+	41, // [41:51] is the sub-list for method output_type
+	31, // [31:41] is the sub-list for method input_type
+	31, // [31:31] is the sub-list for extension type_name
+	31, // [31:31] is the sub-list for extension extendee
+	0,  // [0:31] is the sub-list for field type_name
 }
 
 func init() { file_policy_gates_libraries_platform_proto_init() }
@@ -1901,7 +1806,7 @@ func file_policy_gates_libraries_platform_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_policy_gates_libraries_platform_proto_rawDesc), len(file_policy_gates_libraries_platform_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   18,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   3,
 		},

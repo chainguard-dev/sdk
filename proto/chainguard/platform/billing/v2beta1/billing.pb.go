@@ -128,9 +128,8 @@ type CheckoutSession struct {
 	// When the page stops accepting payment details.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// What the page asks the buyer to agree to, as plain text for the client to
-	// show before it sends the buyer there: for compute, the terms of the
-	// purchase (its tax, the purchase limit, that it is final, and when the
-	// balance expires); for the Team plan, a summary of the plan and its
+	// show before it sends the buyer there: for compute, what the card will be
+	// charged now and later; for the Team plan, a summary of the plan and its
 	// monthly price, then the agreement the buyer accepts, with the URL of each
 	// document it names. Empty when the page states neither. An
 	// organization Chainguard approved for monthly billing is told its usage is

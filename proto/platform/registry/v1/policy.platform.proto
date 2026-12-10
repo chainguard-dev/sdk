@@ -9,10 +9,7 @@ import "google/protobuf/struct.proto";
 import "annotations/auth.proto";
 
 service Policies {
-  // Use chainguard.platform.policies.v1.Policies/Check, which checks images
-  // and library artifacts.
   rpc CheckPolicies(CheckPoliciesRequest) returns (CheckPoliciesResponse) {
-    option deprecated = true;
     option (google.api.http) = {
       post: "/registry/v1/repos/{repo_id=**}:checkPolicies"
       body: "*"

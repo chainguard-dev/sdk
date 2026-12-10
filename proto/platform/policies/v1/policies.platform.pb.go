@@ -496,11 +496,8 @@ type Policy struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	// Human-readable name of the policy.
-	// Name may be up to 255 characters long and may use lowercase letters,
-	// digits, spaces, '.', '_' and '-' ([a-z0-9 ._-]).
-	// Names reserved for Chainguard policies are refused on create and rename:
-	// blocklist, cooldown, licenses, malware, no-eol, support-window, and any
-	// name starting with "cg-".
+	// Name may be up to 128 characters in length, can consist
+	// of characters [a-zA-Z0-9._-], but may not start with '.' or '-'
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	// Human-readable description of the policy.
 	Description string `protobuf:"bytes,3,opt,name=description,proto3" json:"description,omitempty"`

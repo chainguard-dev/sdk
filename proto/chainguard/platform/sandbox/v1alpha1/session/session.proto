@@ -55,10 +55,6 @@ option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alph
 // HTTP/JSON, so it has no `google.api.http` binding and is absent from the
 // REST surface.
 service Sessions {
-  // Every HTTP binding is also served at its /v1 path, where it lived before
-  // the move to /sandbox/v1alpha1. Chainbox Console still calls the /v1
-  // paths; drop those bindings once it calls /sandbox/v1alpha1.
-
   // Creates a session in `parent`'s instance from the request's `session`
   // config: the repo (and optionally the commit) to open and the ci.yaml job
   // whose environment to compile. The server resolves the commit, compiles
@@ -67,12 +63,8 @@ service Sessions {
   // session in phase CREATING. The reconciler drives it from there.
   rpc CreateSession(CreateSessionRequest) returns (Session) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/sessions"
+      post: "/v1/{parent=instances/*}/sessions"
       body: "session"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/sessions"
-        body: "session"
-      }
     };
     option (google.api.method_signature) = "parent,session";
   }
@@ -80,10 +72,7 @@ service Sessions {
   // Gets a session: its config and its current lifecycle status.
   rpc GetSession(GetSessionRequest) returns (Session) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/sessions/*}"
-      additional_bindings {
-        get: "/v1/{name=instances/*/sessions/*}"
-      }
+      get: "/v1/{name=instances/*/sessions/*}"
     };
     option (google.api.method_signature) = "name";
   }
@@ -93,10 +82,7 @@ service Sessions {
   // the R9 ladder, including reaped tombstones until they are deleted.
   rpc ListSessions(ListSessionsRequest) returns (ListSessionsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/sessions"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/sessions"
-      }
+      get: "/v1/{parent=instances/*}/sessions"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -107,12 +93,8 @@ service Sessions {
   // status is reconciler-owned, so any other path is INVALID_ARGUMENT.
   rpc UpdateSession(UpdateSessionRequest) returns (Session) {
     option (google.api.http) = {
-      patch: "/sandbox/v1alpha1/{session.name=instances/*/sessions/*}"
+      patch: "/v1/{session.name=instances/*/sessions/*}"
       body: "session"
-      additional_bindings {
-        patch: "/v1/{session.name=instances/*/sessions/*}"
-        body: "session"
-      }
     };
     option (google.api.method_signature) = "session,update_mask";
   }
@@ -128,10 +110,7 @@ service Sessions {
   // and is removed immediately.
   rpc DeleteSession(DeleteSessionRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      delete: "/sandbox/v1alpha1/{name=instances/*/sessions/*}"
-      additional_bindings {
-        delete: "/v1/{name=instances/*/sessions/*}"
-      }
+      delete: "/v1/{name=instances/*/sessions/*}"
     };
     option (google.api.method_signature) = "name";
   }
@@ -144,12 +123,8 @@ service Sessions {
   // whose deletion has been requested.
   rpc HeartbeatSession(HeartbeatSessionRequest) returns (Session) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/sessions/*}:heartbeat"
+      post: "/v1/{name=instances/*/sessions/*}:heartbeat"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/sessions/*}:heartbeat"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -228,12 +203,8 @@ service Sessions {
   // way, a shell attach or keeper holding it clears or pushes within a beat.
   rpc SetEndpointConsent(SetEndpointConsentRequest) returns (Session) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/sessions/*}:setEndpointConsent"
+      post: "/v1/{name=instances/*/sessions/*}:setEndpointConsent"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/sessions/*}:setEndpointConsent"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name,hostname,source";
   }
@@ -255,10 +226,7 @@ service Sessions {
   // scope spellings only; no credential is ever on the trail.
   rpc ListConsentChanges(ListConsentChangesRequest) returns (ListConsentChangesResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/sessions/*}:consentChanges"
-      additional_bindings {
-        get: "/v1/{name=instances/*/sessions/*}:consentChanges"
-      }
+      get: "/v1/{name=instances/*/sessions/*}:consentChanges"
     };
     option (google.api.method_signature) = "name";
   }
@@ -351,12 +319,8 @@ service Sessions {
   // refused FAILED_PRECONDITION until it is running.
   rpc RunCI(RunCIRequest) returns (stream RunCIResponse) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/sessions/*}:runCI"
+      post: "/v1/{name=instances/*/sessions/*}:runCI"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/sessions/*}:runCI"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -382,12 +346,8 @@ service Sessions {
   // Owner-only.
   rpc Exec(ExecRequest) returns (stream ExecResponse) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/sessions/*}:exec"
+      post: "/v1/{name=instances/*/sessions/*}:exec"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/sessions/*}:exec"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name,argv";
   }
@@ -418,12 +378,8 @@ service Sessions {
   // is opened on it.
   rpc ValidateEnvironment(ValidateEnvironmentRequest) returns (ValidateEnvironmentResponse) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/environment:validate"
+      post: "/v1/{parent=instances/*}/environment:validate"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/environment:validate"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent,document";
   }
@@ -450,12 +406,8 @@ service Sessions {
   // URL form (server-side guardener checkout) is a follow-up.
   rpc GenerateEnvironment(GenerateEnvironmentRequest) returns (stream GenerateEnvironmentResponse) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/environment:generate"
+      post: "/v1/{parent=instances/*}/environment:generate"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/environment:generate"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent";
   }
@@ -464,10 +416,7 @@ service Sessions {
   // written reads as the defaults, at revision 0: `org_github` is BOUND.
   rpc GetInstancePolicy(GetInstancePolicyRequest) returns (InstancePolicy) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/policy}"
-      additional_bindings {
-        get: "/v1/{name=instances/*/policy}"
-      }
+      get: "/v1/{name=instances/*/policy}"
     };
     option (google.api.method_signature) = "name";
   }
@@ -489,12 +438,8 @@ service Sessions {
   rpc UpdateInstancePolicy(UpdateInstancePolicyRequest)
       returns (InstancePolicy) {
     option (google.api.http) = {
-      patch: "/sandbox/v1alpha1/{policy.name=instances/*/policy}"
+      patch: "/v1/{policy.name=instances/*/policy}"
       body: "policy"
-      additional_bindings {
-        patch: "/v1/{policy.name=instances/*/policy}"
-        body: "policy"
-      }
     };
     option (google.api.method_signature) = "policy,update_mask";
   }
@@ -518,12 +463,8 @@ service Sessions {
   rpc CompleteGitHubUserAuth(CompleteGitHubUserAuthRequest)
       returns (GitHubUserAuth) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/githubUserAuth:complete"
+      post: "/v1/{parent=instances/*}/githubUserAuth:complete"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/githubUserAuth:complete"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent";
   }
@@ -533,10 +474,7 @@ service Sessions {
   // enrolled, not NOT_FOUND. Nothing is sent to GitHub.
   rpc GetGitHubUserAuth(GetGitHubUserAuthRequest) returns (GitHubUserAuth) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/githubUserAuth"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/githubUserAuth"
-      }
+      get: "/v1/{parent=instances/*}/githubUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -550,10 +488,7 @@ service Sessions {
   rpc DeleteGitHubUserAuth(DeleteGitHubUserAuthRequest)
       returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      delete: "/sandbox/v1alpha1/{parent=instances/*}/githubUserAuth"
-      additional_bindings {
-        delete: "/v1/{parent=instances/*}/githubUserAuth"
-      }
+      delete: "/v1/{parent=instances/*}/githubUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -567,12 +502,8 @@ service Sessions {
   rpc CompleteCodexUserAuth(CompleteCodexUserAuthRequest)
       returns (CodexUserAuth) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/codexUserAuth:complete"
+      post: "/v1/{parent=instances/*}/codexUserAuth:complete"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/codexUserAuth:complete"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent";
   }
@@ -582,10 +513,7 @@ service Sessions {
   // A deployment with no Codex vault returns UNIMPLEMENTED.
   rpc GetCodexUserAuth(GetCodexUserAuthRequest) returns (CodexUserAuth) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/codexUserAuth"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/codexUserAuth"
-      }
+      get: "/v1/{parent=instances/*}/codexUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -597,10 +525,7 @@ service Sessions {
   rpc DeleteCodexUserAuth(DeleteCodexUserAuthRequest)
       returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      delete: "/sandbox/v1alpha1/{parent=instances/*}/codexUserAuth"
-      additional_bindings {
-        delete: "/v1/{parent=instances/*}/codexUserAuth"
-      }
+      delete: "/v1/{parent=instances/*}/codexUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -623,12 +548,8 @@ service Sessions {
   rpc CompleteClaudeUserAuth(CompleteClaudeUserAuthRequest)
       returns (ClaudeUserAuth) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/claudeUserAuth:complete"
+      post: "/v1/{parent=instances/*}/claudeUserAuth:complete"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/claudeUserAuth:complete"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent";
   }
@@ -637,10 +558,7 @@ service Sessions {
   // as not enrolled, not NOT_FOUND. Nothing is sent to Anthropic.
   rpc GetClaudeUserAuth(GetClaudeUserAuthRequest) returns (ClaudeUserAuth) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/claudeUserAuth"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/claudeUserAuth"
-      }
+      get: "/v1/{parent=instances/*}/claudeUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -654,10 +572,7 @@ service Sessions {
   rpc DeleteClaudeUserAuth(DeleteClaudeUserAuthRequest)
       returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      delete: "/sandbox/v1alpha1/{parent=instances/*}/claudeUserAuth"
-      additional_bindings {
-        delete: "/v1/{parent=instances/*}/claudeUserAuth"
-      }
+      delete: "/v1/{parent=instances/*}/claudeUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -687,12 +602,8 @@ service Sessions {
   rpc CompleteGoogleUserAuth(CompleteGoogleUserAuthRequest)
       returns (GoogleUserAuth) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/googleUserAuth:complete"
+      post: "/v1/{parent=instances/*}/googleUserAuth:complete"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/googleUserAuth:complete"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent";
   }
@@ -703,10 +614,7 @@ service Sessions {
   // as not enrolled, not NOT_FOUND. Nothing is sent to Google.
   rpc GetGoogleUserAuth(GetGoogleUserAuthRequest) returns (GoogleUserAuth) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/googleUserAuth"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/googleUserAuth"
-      }
+      get: "/v1/{parent=instances/*}/googleUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -721,10 +629,7 @@ service Sessions {
   rpc DeleteGoogleUserAuth(DeleteGoogleUserAuthRequest)
       returns (google.protobuf.Empty) {
     option (google.api.http) = {
-      delete: "/sandbox/v1alpha1/{parent=instances/*}/googleUserAuth"
-      additional_bindings {
-        delete: "/v1/{parent=instances/*}/googleUserAuth"
-      }
+      delete: "/v1/{parent=instances/*}/googleUserAuth"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -739,12 +644,8 @@ service Sessions {
       chainguard.platform.sandbox.v1alpha1.question.CreateQuestionRequest)
       returns (chainguard.platform.sandbox.v1alpha1.question.Question) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*/sessions/*}/questions"
+      post: "/v1/{parent=instances/*/sessions/*}/questions"
       body: "question"
-      additional_bindings {
-        post: "/v1/{parent=instances/*/sessions/*}/questions"
-        body: "question"
-      }
     };
     option (google.api.method_signature) = "parent,question";
   }
@@ -754,10 +655,7 @@ service Sessions {
       chainguard.platform.sandbox.v1alpha1.question.GetQuestionRequest)
       returns (chainguard.platform.sandbox.v1alpha1.question.Question) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/sessions/*/questions/*}"
-      additional_bindings {
-        get: "/v1/{name=instances/*/sessions/*/questions/*}"
-      }
+      get: "/v1/{name=instances/*/sessions/*/questions/*}"
     };
     option (google.api.method_signature) = "name";
   }
@@ -768,13 +666,7 @@ service Sessions {
       chainguard.platform.sandbox.v1alpha1.question.ListQuestionsRequest)
       returns (chainguard.platform.sandbox.v1alpha1.question.ListQuestionsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*/sessions/*}/questions"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{parent=instances/*}/questions"
-      }
-      additional_bindings {
-        get: "/v1/{parent=instances/*/sessions/*}/questions"
-      }
+      get: "/v1/{parent=instances/*/sessions/*}/questions"
       additional_bindings {
         get: "/v1/{parent=instances/*}/questions"
       }
@@ -791,12 +683,8 @@ service Sessions {
       chainguard.platform.sandbox.v1alpha1.question.AnswerQuestionRequest)
       returns (chainguard.platform.sandbox.v1alpha1.question.Question) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/sessions/*/questions/*}:answer"
+      post: "/v1/{name=instances/*/sessions/*/questions/*}:answer"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/sessions/*/questions/*}:answer"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name,answer";
   }
@@ -808,12 +696,8 @@ service Sessions {
       chainguard.platform.sandbox.v1alpha1.question.DismissQuestionRequest)
       returns (chainguard.platform.sandbox.v1alpha1.question.Question) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/sessions/*/questions/*}:dismiss"
+      post: "/v1/{name=instances/*/sessions/*/questions/*}:dismiss"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/sessions/*/questions/*}:dismiss"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -828,10 +712,7 @@ service Sessions {
       chainguard.platform.sandbox.v1alpha1.question.WatchQuestionRequest)
       returns (stream chainguard.platform.sandbox.v1alpha1.question.Question) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/sessions/*/questions/*}:watch"
-      additional_bindings {
-        get: "/v1/{name=instances/*/sessions/*/questions/*}:watch"
-      }
+      get: "/v1/{name=instances/*/sessions/*/questions/*}:watch"
     };
     option (google.api.method_signature) = "name";
   }

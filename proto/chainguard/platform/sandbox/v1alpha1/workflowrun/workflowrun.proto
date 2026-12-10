@@ -45,10 +45,6 @@ option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alph
 // [WorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun]'s
 // `workflow_digest` references, resolved within that run's own instance.
 service Workflows {
-  // Every HTTP binding is also served at its /v1 path, where it lived before
-  // the move to /sandbox/v1alpha1. Chainbox Console still calls the /v1
-  // paths; drop those bindings once it calls /sandbox/v1alpha1.
-
   // Stores a workflow document under `parent`'s instance and returns its
   // content digest — the value a WorkflowRun's `workflow_digest` references.
   // The id is content-derived (AIP-133 user-specified ids do not apply): the
@@ -59,12 +55,8 @@ service Workflows {
   // duplicated across instances; that duplication is the boundary working).
   rpc CreateWorkflow(CreateWorkflowRequest) returns (CreateWorkflowResponse) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/workflows"
+      post: "/v1/{parent=instances/*}/workflows"
       body: "workflow"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/workflows"
-        body: "workflow"
-      }
     };
     option (google.api.method_signature) = "parent,workflow";
   }
@@ -80,10 +72,7 @@ service Workflows {
   rpc GetWorkflow(GetWorkflowRequest)
       returns (chainguard.platform.sandbox.v1alpha1.workflow.Workflow) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/workflows/{digest.hash}"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/workflows/{digest.hash}"
-      }
+      get: "/v1/{parent=instances/*}/workflows/{digest.hash}"
     };
     option (google.api.method_signature) = "parent,digest";
   }
@@ -117,10 +106,6 @@ service Workflows {
 // service for polling and waiting on the operations `CreateWorkflowRun`
 // returns.
 service WorkflowRuns {
-  // Every HTTP binding is also served at its /v1 path, where it lived before
-  // the move to /sandbox/v1alpha1. Chainbox Console still calls the /v1
-  // paths; drop those bindings once it calls /sandbox/v1alpha1.
-
   // Executes a run of the workflow named by the request's `workflow_digest`,
   // against the input tree named by its `input_digest`.
   //
@@ -161,12 +146,8 @@ service WorkflowRuns {
   rpc CreateWorkflowRun(CreateWorkflowRunRequest)
       returns (google.longrunning.Operation) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/workflowRuns"
+      post: "/v1/{parent=instances/*}/workflowRuns"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/workflowRuns"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent,workflow_digest,input_digest";
     option (google.longrunning.operation_info) = {
@@ -181,16 +162,7 @@ service WorkflowRuns {
   // addressable.
   rpc GetWorkflowRun(GetWorkflowRunRequest) returns (WorkflowRun) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}"
-      }
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflows/*/attempts/*}"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/workflowRuns/*}"
-      }
+      get: "/v1/{name=instances/*/workflowRuns/*}"
       additional_bindings {
         get: "/v1/{name=instances/*/runs/*/workflowRuns/*}"
       }
@@ -208,16 +180,7 @@ service WorkflowRuns {
   rpc ListWorkflowRuns(ListWorkflowRunsRequest)
       returns (ListWorkflowRunsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/workflowRuns"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{parent=instances/*/runs/*}/workflowRuns"
-      }
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{parent=instances/*/runs/*/workflows/*}/attempts"
-      }
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/workflowRuns"
-      }
+      get: "/v1/{parent=instances/*}/workflowRuns"
       additional_bindings {
         get: "/v1/{parent=instances/*/runs/*}/workflowRuns"
       }
@@ -234,10 +197,7 @@ service WorkflowRuns {
   rpc GetWorkflowRunStats(GetWorkflowRunStatsRequest)
       returns (WorkflowRunStats) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/workflowRuns:stats"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/workflowRuns:stats"
-      }
+      get: "/v1/{parent=instances/*}/workflowRuns:stats"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -260,12 +220,8 @@ service WorkflowRuns {
   // creating, changing, or re-enqueuing anything.
   rpc CreateRun(CreateRunRequest) returns (Run) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/runs"
+      post: "/v1/{parent=instances/*}/runs"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/runs"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent,input_digest,workflow_runs";
   }
@@ -274,10 +230,7 @@ service WorkflowRuns {
   // children themselves are paged with ListWorkflowRuns under the Run.
   rpc GetRun(GetRunRequest) returns (Run) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/runs/*}"
-      additional_bindings {
-        get: "/v1/{name=instances/*/runs/*}"
-      }
+      get: "/v1/{name=instances/*/runs/*}"
     };
     option (google.api.method_signature) = "name";
   }
@@ -286,10 +239,7 @@ service WorkflowRuns {
   // repository, revision, ref, or trigger class. Filters combine with AND.
   rpc ListRuns(ListRunsRequest) returns (ListRunsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/runs"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/runs"
-      }
+      get: "/v1/{parent=instances/*}/runs"
     };
     option (google.api.method_signature) = "parent";
   }
@@ -307,12 +257,8 @@ service WorkflowRuns {
   // included).
   rpc CancelRun(CancelRunRequest) returns (Run) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/runs/*}:cancel"
+      post: "/v1/{name=instances/*/runs/*}:cancel"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/runs/*}:cancel"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -340,12 +286,8 @@ service WorkflowRuns {
   // when the instance has too many outstanding runs or plans in flight.
   rpc PlanRun(PlanRunRequest) returns (Run) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{parent=instances/*}/runs:plan"
+      post: "/v1/{parent=instances/*}/runs:plan"
       body: "*"
-      additional_bindings {
-        post: "/v1/{parent=instances/*}/runs:plan"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "parent,repository,revision";
   }
@@ -383,12 +325,8 @@ service WorkflowRuns {
   // CreateRun's authorization.
   rpc RerunRun(RerunRunRequest) returns (Run) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/runs/*}:rerun"
+      post: "/v1/{name=instances/*/runs/*}:rerun"
       body: "*"
-      additional_bindings {
-        post: "/v1/{name=instances/*/runs/*}:rerun"
-        body: "*"
-      }
     };
     option (google.api.method_signature) = "name";
   }
@@ -412,16 +350,8 @@ service WorkflowRuns {
   // takes CreateRun's authorization.
   rpc RerunWorkflowRun(RerunWorkflowRunRequest) returns (WorkflowRun) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:rerun"
+      post: "/v1/{name=instances/*/runs/*/workflowRuns/*}:rerun"
       body: "*"
-      additional_bindings {
-        post: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflows/*/attempts/*}:rerun"
-        body: "*"
-      }
-      additional_bindings {
-        post: "/v1/{name=instances/*/runs/*/workflowRuns/*}:rerun"
-        body: "*"
-      }
       additional_bindings {
         post: "/v1/{name=instances/*/runs/*/workflows/*/attempts/*}:rerun"
         body: "*"
@@ -452,10 +382,7 @@ service WorkflowRuns {
   rpc DiagnoseRepository(DiagnoseRepositoryRequest)
       returns (DiagnoseRepositoryResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{parent=instances/*}/runs:diagnoseRepository"
-      additional_bindings {
-        get: "/v1/{parent=instances/*}/runs:diagnoseRepository"
-      }
+      get: "/v1/{parent=instances/*}/runs:diagnoseRepository"
     };
     option (google.api.method_signature) = "parent,owner,repo";
   }
@@ -486,16 +413,8 @@ service WorkflowRuns {
   // to cancel.
   rpc CancelWorkflowRun(CancelWorkflowRunRequest) returns (WorkflowRun) {
     option (google.api.http) = {
-      post: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:cancel"
+      post: "/v1/{name=instances/*/workflowRuns/*}:cancel"
       body: "*"
-      additional_bindings {
-        post: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:cancel"
-        body: "*"
-      }
-      additional_bindings {
-        post: "/v1/{name=instances/*/workflowRuns/*}:cancel"
-        body: "*"
-      }
       additional_bindings {
         post: "/v1/{name=instances/*/runs/*/workflowRuns/*}:cancel"
         body: "*"
@@ -532,13 +451,7 @@ service WorkflowRuns {
   // sub-resource: a job log has no identity of its own.
   rpc GetJobLog(GetJobLogRequest) returns (GetJobLogResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:jobLog"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:jobLog"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/workflowRuns/*}:jobLog"
-      }
+      get: "/v1/{name=instances/*/workflowRuns/*}:jobLog"
       additional_bindings {
         get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:jobLog"
       }
@@ -551,13 +464,7 @@ service WorkflowRuns {
   rpc GetJobLogAnnotations(GetJobLogAnnotationsRequest)
       returns (GetJobLogAnnotationsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:jobLogAnnotations"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:jobLogAnnotations"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/workflowRuns/*}:jobLogAnnotations"
-      }
+      get: "/v1/{name=instances/*/workflowRuns/*}:jobLogAnnotations"
       additional_bindings {
         get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:jobLogAnnotations"
       }
@@ -571,13 +478,7 @@ service WorkflowRuns {
   // Starts are returned while their activities are still running.
   rpc ReadJobEvents(ReadJobEventsRequest) returns (ReadJobEventsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:readJobEvents"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:readJobEvents"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/workflowRuns/*}:readJobEvents"
-      }
+      get: "/v1/{name=instances/*/workflowRuns/*}:readJobEvents"
       additional_bindings {
         get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:readJobEvents"
       }
@@ -589,16 +490,7 @@ service WorkflowRuns {
   // ownership comes from stored resource records, not event payloads.
   rpc ReadRunEvents(ReadRunEventsRequest) returns (ReadRunEventsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/runs/*}:readRunEvents"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:readRunEvents"
-      }
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:readRunEvents"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/runs/*}:readRunEvents"
-      }
+      get: "/v1/{name=instances/*/runs/*}:readRunEvents"
       additional_bindings {
         get: "/v1/{name=instances/*/workflowRuns/*}:readRunEvents"
       }
@@ -626,13 +518,7 @@ service WorkflowRuns {
   rpc ListJobAttempts(ListJobAttemptsRequest)
       returns (ListJobAttemptsResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:jobAttempts"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:jobAttempts"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/workflowRuns/*}:jobAttempts"
-      }
+      get: "/v1/{name=instances/*/workflowRuns/*}:jobAttempts"
       additional_bindings {
         get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:jobAttempts"
       }
@@ -658,13 +544,7 @@ service WorkflowRuns {
   // that cannot be reached is UNAVAILABLE, never NOT_FOUND.
   rpc GetExecTree(GetExecTreeRequest) returns (GetExecTreeResponse) {
     option (google.api.http) = {
-      get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:execTree"
-      additional_bindings {
-        get: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:execTree"
-      }
-      additional_bindings {
-        get: "/v1/{name=instances/*/workflowRuns/*}:execTree"
-      }
+      get: "/v1/{name=instances/*/workflowRuns/*}:execTree"
       additional_bindings {
         get: "/v1/{name=instances/*/runs/*/workflowRuns/*}:execTree"
       }
