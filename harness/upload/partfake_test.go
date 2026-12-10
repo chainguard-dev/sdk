@@ -52,8 +52,8 @@ type partRecord struct {
 	upload *harnessv1alpha2.Upload
 	// stored is the sealed bytes storage holds from the start.
 	stored []byte
-	// reportKey is the report_public_key CreateUpload received.
-	reportKey []byte
+	// created is the CreateUpload request that opened the upload.
+	created *harnessv1alpha2.CreateUploadRequest
 }
 
 // partsServer is the v1alpha2 Uploads service.
@@ -107,6 +107,10 @@ func (p *partsServer) CreateUpload(_ context.Context, req *harnessv1alpha2.Creat
 		return nil, status.Errorf(codes.InvalidArgument, "bundle_size must be between 1 and %d", maxBundleSize)
 	case !bundleDigest.MatchString(req.GetBundleSha256()):
 		return nil, status.Error(codes.InvalidArgument, `bundle_sha256 must be "sha256:" and 64 lowercase hex digits`)
+	case req.GetDisplayName() != "":
+		// The harness doesn't store names yet, and api-impl relays its
+		// refusal with this text.
+		return nil, status.Error(codes.Unimplemented, "upload names are not supported yet; create the upload without display_name")
 	}
 	rec := &partRecord{upload: &harnessv1alpha2.Upload{
 		Id:           string(uidp.UIDP(req.GetParentId()).NewChild()),
@@ -114,7 +118,7 @@ func (p *partsServer) CreateUpload(_ context.Context, req *harnessv1alpha2.Creat
 		EnvelopeSize: req.GetEnvelopeSize(),
 		BundleSize:   req.GetBundleSize(),
 		BundleSha256: req.GetBundleSha256(),
-	}, reportKey: req.GetReportPublicKey()}
+	}, created: req}
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.records == nil {

@@ -75,6 +75,10 @@ type PartClient struct {
 	// organization's report key, recorded with the upload. Nil leaves the
 	// upload keyless.
 	ReportPublicKey []byte
+	// DisplayName, when set, labels the upload wherever it is listed: at most
+	// 64 printable characters. Until the harness stores names, a non-empty
+	// DisplayName makes Upload fail with UNIMPLEMENTED and creates nothing.
+	DisplayName string
 }
 
 // PartRejectedError is returned by PartClient.Upload when CompleteUpload
@@ -134,6 +138,7 @@ func (c *PartClient) Upload(ctx context.Context, org string, b *Bundle) (*harnes
 		BundleSize:      b.Size,
 		BundleSha256:    b.SHA256,
 		ReportPublicKey: c.ReportPublicKey,
+		DisplayName:     c.DisplayName,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating the upload: %w", err)

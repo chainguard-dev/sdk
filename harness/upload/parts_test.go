@@ -556,11 +556,52 @@ func TestPartUploadSendsTheReportKey(t *testing.T) {
 				t.Fatalf("Upload: %v", err)
 			}
 			checkReady(t, h, got, data)
-			if sent := h.parts.only(t).reportKey; !bytes.Equal(sent, tc.key) {
+			if sent := h.parts.only(t).created.GetReportPublicKey(); !bytes.Equal(sent, tc.key) {
 				t.Errorf("report_public_key: got = %x, want = %x", sent, tc.key)
 			}
 		})
 	}
+}
+
+// TestPartUploadSendsTheDisplayName pins that Upload sends DisplayName on
+// CreateUpload. The harness refuses a name until it stores names, so a named
+// upload fails UNIMPLEMENTED and creates nothing.
+func TestPartUploadSendsTheDisplayName(t *testing.T) {
+	t.Run("unset", func(t *testing.T) {
+		h := newPartHarness(t)
+		data := []byte("a\n")
+		b, _ := memBundle(data, data)
+		parent := org()
+
+		got, err := (&upload.PartClient{Uploads: h.client}).Upload(t.Context(), parent, b)
+		if err != nil {
+			t.Fatalf("Upload: %v", err)
+		}
+		checkReady(t, h, got, data)
+		rec := h.parts.only(t)
+		want := &harnessv1alpha2.CreateUploadRequest{
+			ParentId:     parent,
+			EnvelopeSize: int64(len(rec.stored)),
+			BundleSize:   b.Size,
+			BundleSha256: b.SHA256,
+		}
+		if diff := cmp.Diff(want, rec.created, protocmp.Transform()); diff != "" {
+			t.Errorf("CreateUpload request (-want +got):\n%s", diff)
+		}
+	})
+	t.Run("set", func(t *testing.T) {
+		h := newPartHarness(t)
+		data := []byte("a\n")
+		b, _ := memBundle(data, data)
+
+		_, err := (&upload.PartClient{Uploads: h.client, DisplayName: "parser"}).Upload(t.Context(), org(), b)
+		if status.Code(err) != codes.Unimplemented {
+			t.Fatalf("Upload: got = %v, want Unimplemented", err)
+		}
+		if n := len(h.parts.records); n != 0 {
+			t.Errorf("uploads created: got = %d, want = 0", n)
+		}
+	})
 }
 
 // TestPartUploadStopsWhenCancelled covers ctx ending at the first progress
