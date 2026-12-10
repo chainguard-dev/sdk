@@ -26,6 +26,9 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type PoliciesClient interface {
+	// Deprecated: Do not use.
+	// Use chainguard.platform.policies.v1.Policies/Check, which checks images
+	// and library artifacts.
 	CheckPolicies(ctx context.Context, in *CheckPoliciesRequest, opts ...grpc.CallOption) (*CheckPoliciesResponse, error)
 }
 
@@ -37,6 +40,7 @@ func NewPoliciesClient(cc grpc.ClientConnInterface) PoliciesClient {
 	return &policiesClient{cc}
 }
 
+// Deprecated: Do not use.
 func (c *policiesClient) CheckPolicies(ctx context.Context, in *CheckPoliciesRequest, opts ...grpc.CallOption) (*CheckPoliciesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CheckPoliciesResponse)
@@ -51,6 +55,9 @@ func (c *policiesClient) CheckPolicies(ctx context.Context, in *CheckPoliciesReq
 // All implementations must embed UnimplementedPoliciesServer
 // for forward compatibility.
 type PoliciesServer interface {
+	// Deprecated: Do not use.
+	// Use chainguard.platform.policies.v1.Policies/Check, which checks images
+	// and library artifacts.
 	CheckPolicies(context.Context, *CheckPoliciesRequest) (*CheckPoliciesResponse, error)
 	mustEmbedUnimplementedPoliciesServer()
 }

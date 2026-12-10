@@ -359,10 +359,10 @@ const file_policy_platform_proto_rawDesc = "" +
 	"\aALLOWED\x10\x01\x12\n" +
 	"\n" +
 	"\x06DENIED\x10\x02\x12\t\n" +
-	"\x05ERROR\x10\x032\xcb\x01\n" +
-	"\bPolicies\x12\xbe\x01\n" +
-	"\rCheckPolicies\x122.chainguard.platform.registry.CheckPoliciesRequest\x1a3.chainguard.platform.registry.CheckPoliciesResponse\"D\x82\xd3\xe4\x93\x022:\x01*\"-/registry/v1/repos/{repo_id=**}:checkPolicies\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xe4\x0fB/Z-chainguard.dev/sdk/proto/platform/registry/v1b\x06proto3"
+	"\x05ERROR\x10\x032\xce\x01\n" +
+	"\bPolicies\x12\xc1\x01\n" +
+	"\rCheckPolicies\x122.chainguard.platform.registry.CheckPoliciesRequest\x1a3.chainguard.platform.registry.CheckPoliciesResponse\"G\x82\xd3\xe4\x93\x022:\x01*\"-/registry/v1/repos/{repo_id=**}:checkPolicies\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe4\x0f\x88\x02\x01B/Z-chainguard.dev/sdk/proto/platform/registry/v1b\x06proto3"
 
 var (
 	file_policy_platform_proto_rawDescOnce sync.Once
