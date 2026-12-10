@@ -23,7 +23,8 @@ option java_package = "com.chainguard.platform.libraries.v2beta1";
 // LibrariesUsageService reports, per ecosystem, the libraries an organization
 // pulled through the Chainguard Repository in the last 90 days: the versions
 // in use, the Chainguard subversions of each, when each was last pulled, and
-// their High and Critical CVEs.
+// their High and Critical CVEs. It also reports the Patch Lines of every
+// library that has one, whether the organization uses the library or not.
 //
 // The window is fixed on the server at 90 days before the request; no request
 // sets it. A version is in use when the organization pulled it in the window,
@@ -34,6 +35,12 @@ option java_package = "com.chainguard.platform.libraries.v2beta1";
 // organization pulled, so two organizations using one version read the same
 // status. Pulls appear only as times, and on subversion rows.
 //
+// A Patch Line is a version Chainguard maintains on a fork line: it keeps
+// publishing subversions of it with new fixes. Only Active Patch Lines are
+// reported. A Patch Line's facts are the same for every organization, so
+// ListPatchLines and ListPatchLineLibraries answer for a library no
+// organization uses.
+//
 // A subversion is a remediated build Chainguard cut from a version, rendered
 // as served ("1.4.197-0.cgr.3", "2.31.0+cgr.1", "1.2.3-cgr.1"). Every kind of
 // subversion is reported the same way, as a subversion of its base version,
@@ -43,8 +50,11 @@ option java_package = "com.chainguard.platform.libraries.v2beta1";
 //
 // An unknown library, version or subversion handle fails with NOT_FOUND, the
 // same error whether it names nothing or something another organization uses.
+// ListUsedLibraryVersionCves also answers for an Active Patch Line version the
+// organization does not use. ListPatchLines and ListPatchLineLibraries have no
+// NOT_FOUND: a library with no Active Patch Line is left out.
 //
-// The three RPCs reuse capability libraries.request_groups.list; the name is
+// Every RPC reuses capability libraries.request_groups.list; the name is
 // historical. No RPC writes.
 service LibrariesUsageService {
   // ListUsedLibraries returns one row per library of one ecosystem that the
@@ -73,10 +83,10 @@ service LibrariesUsageService {
 
   // ListUsedLibraryVersions returns the versions of one library that the
   // organization pulled in the last 90 days. Each version carries its status,
-  // its High and Critical CVE counts, whether Chainguard maintains it, and
-  // its subversions: every published public one, and every other one the
-  // organization pulled. The response also lists every version of the
-  // library Chainguard maintains, for the banner.
+  // its High and Critical CVE counts, whether it is on an Active Patch Line,
+  // and its subversions: every published public one, and every other one the
+  // organization pulled. The library's Patch Lines are read with
+  // ListPatchLines.
   //
   // A used library is an aggregate identified by package name and ecosystem,
   // not a stored resource with a uid, so this is a custom method on the
@@ -106,6 +116,11 @@ service LibrariesUsageService {
   // ListUsedLibraryVersionCves returns the CVEs of one version in use, or of
   // one subversion of it named by its handle, and whether each is fixed in
   // what was asked about.
+  //
+  // It also answers for an Active Patch Line version the organization does
+  // not use, about the version itself: such a request names no subversion,
+  // because a handle resolves only against the list of a version in use. Any
+  // other version the organization does not use fails with NOT_FOUND.
   // protolint:disable:next MAX_LINE_LENGTH
   rpc ListUsedLibraryVersionCves(ListUsedLibraryVersionCvesRequest) returns (ListUsedLibraryVersionCvesResponse) {
     option (google.api.http) = {
@@ -120,8 +135,53 @@ service LibrariesUsageService {
       description:
         "List the CVEs of one library version an organization pulled in the "
         "last 90 days, or of one Chainguard subversion of it named by its "
-        "handle: severity, whether each is fixed and in which subversion, "
-        "detection time, advisory ids, summary and reference URLs."
+        "handle, or of one Active Patch Line version: severity, whether each "
+        "is fixed and in which subversion, detection time, advisory ids, "
+        "summary and reference URLs."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // ListPatchLines returns the Active Patch Lines of up to 100 named libraries
+  // of one ecosystem, whether the organization uses them or not, and each
+  // library's Patch Line status. A library with no Active Patch Line is left
+  // out; there is no NOT_FOUND.
+  rpc ListPatchLines(ListPatchLinesRequest) returns (ListPatchLinesResponse) {
+    option (google.api.http) = {get: "/libraries/v2beta1/patchLines"};
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the Active Patch Lines (versions Chainguard maintains on a fork "
+        "line) of up to 100 named libraries of one ecosystem, with each Patch "
+        "Line's slot, activation time, High/Critical CVE remediation status "
+        "and counts, and each library's Patch Line status."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // ListPatchLineLibraries pages through every library that has an Active
+  // Patch Line, by lowercased name, with the same facts per library as
+  // ListPatchLines. The list is the same for every organization.
+  // protolint:disable:next MAX_LINE_LENGTH
+  rpc ListPatchLineLibraries(ListPatchLineLibrariesRequest) returns (ListPatchLineLibrariesResponse) {
+    option (google.api.http) = {get: "/libraries/v2beta1/patchLineLibraries"};
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List every library that has an Active Patch Line (a version "
+        "Chainguard maintains on a fork line), by name, with its Patch Lines "
+        "and its Patch Line status; optionally for one ecosystem, and "
+        "filtered by Patch Line status."
       read_only: true
       destructive: false
       idempotent: true
@@ -200,8 +260,10 @@ message UsedLibraryVersion {
   // "1.2.3-cgr.1") is listed under that string.
   string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // Whether Chainguard maintains this version: it keeps publishing
-  // subversions of it with new fixes.
+  // Whether this version is on an Active Patch Line: Chainguard maintains it
+  // and keeps publishing subversions of it with new fixes. A version bound
+  // only to a seam that is not Active reads false. ListPatchLines returns the
+  // Patch Line's own facts.
   bool maintained = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Whether Chainguard built this version.
@@ -355,8 +417,11 @@ message UsedLibraryVersionCve {
   google.protobuf.Timestamp fix_time = 5
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // When Chainguard first recorded this CVE against this version. Not the
-  // advisory's publication date.
+  // When Chainguard first recorded this CVE against this version, but never
+  // earlier than the organization's own first use or request of the version.
+  // Not the advisory's publication date. Unset when the organization does not
+  // use the version, as in the read of an Active Patch Line version it does
+  // not use.
   google.protobuf.Timestamp detect_time = 6
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -397,7 +462,8 @@ message ListUsedLibrariesRequest {
 
   // Exact match on UsedLibrary.package_name, to read one library's summary.
   // At most 255 characters. A package the organization does not use returns
-  // no rows.
+  // no rows. Set together with package_names, it fails with
+  // INVALID_ARGUMENT.
   string package_name = 4 [(google.api.field_behavior) = OPTIONAL];
 
   // Filter by how Chainguard builds the library. UNSPECIFIED returns all.
@@ -405,8 +471,32 @@ message ListUsedLibrariesRequest {
       [(google.api.field_behavior) = OPTIONAL];
 
   // Return only libraries with one of these statuses. Empty returns all.
+  // A library in use always has a status, so UNSPECIFIED, NOT_ASSESSED and
+  // NO_PATCH_LINE fail with INVALID_ARGUMENT.
   repeated RemediationStatus remediation_statuses = 6
       [(google.api.field_behavior) = OPTIONAL];
+
+  // Exact match on UsedLibrary.package_name for each of 1 to 100 names, to
+  // read the usage of one page of libraries listed elsewhere. Python names
+  // match after PEP 503 normalization. Empty applies no name filter; more
+  // than 100 names fail with INVALID_ARGUMENT. A name the organization does
+  // not use returns no row, and total_count is then the number of names
+  // matched. Set together with package_name, it fails with INVALID_ARGUMENT.
+  // Over REST the names go in the query string; a caller whose URL would
+  // exceed the gateway's limit splits the list.
+  repeated string package_names = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Return only libraries with a pull after this time. It narrows the 90-day
+  // window and never widens it: a time before the window's start reads the
+  // whole window. Unset reads the whole window.
+  // (-- api-linter: core::0142::time-field-names=disabled
+  //     aip.dev/not-precedent: the design names this filter. --)
+  google.protobuf.Timestamp last_pull_after = 8
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Return only libraries that have an Active Patch Line. Applied before
+  // paging and total_count.
+  bool patch_lines_only = 9 [(google.api.field_behavior) = OPTIONAL];
 
   // Maximum libraries to return. Default 50, maximum 1000.
   int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
@@ -416,10 +506,11 @@ message ListUsedLibrariesRequest {
   // INVALID_ARGUMENT.
   string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
 
-  // "last_pull_time desc" (the default) or "package_name". The default order
-  // moves as new pulls are recorded, so a library whose latest pull moves
-  // between two page reads can be skipped or repeated; sort by package_name
-  // for a stable list.
+  // "last_pull_time desc" (the default) or "package_name". "package_name"
+  // sorts on the lowercased name, so "alpha" comes before "Zeta", with ties
+  // broken by the name as stored. The default order moves as new pulls are
+  // recorded, so a library whose latest pull moves between two page reads
+  // can be skipped or repeated; sort by package_name for a stable list.
   string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
 
   // Number of results to skip before returning, for random-access
@@ -436,7 +527,8 @@ message ListUsedLibrariesResponse {
   // Token for the next page; empty when there are no more.
   string next_page_token = 2;
 
-  // Total libraries matching the request.
+  // Total libraries matching the request. With package_names set, the number
+  // of those names the organization uses that match the other filters.
   optional int64 total_count = 3;
 
   // Number of results skipped, accumulated across paginated requests.
@@ -472,6 +564,15 @@ message ListUsedLibraryVersionsRequest {
   // Filter by the version's High and Critical CVEs. UNSPECIFIED returns all.
   CveSeverityFilter cve_filter = 6 [(google.api.field_behavior) = OPTIONAL];
 
+  // Exact match on UsedLibraryVersion.version for each of 1 to 100 version
+  // strings, to read the usage of one page of versions listed elsewhere.
+  // Each is a version as the catalog lists it, never a subversion string.
+  // Empty applies no version filter; more than 100 fail with
+  // INVALID_ARGUMENT. A listed version the organization does not use returns
+  // no row. Over REST the versions go in the query string; a caller whose
+  // URL would exceed the gateway's limit splits the list.
+  repeated string versions = 7 [(google.api.field_behavior) = OPTIONAL];
+
   // Maximum versions to return. Default 50, maximum 1000.
   int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
 
@@ -492,6 +593,11 @@ message ListUsedLibraryVersionsRequest {
 
 // ListUsedLibraryVersionsResponse returns a page of versions in use.
 message ListUsedLibraryVersionsResponse {
+  // maintained_versions, the banner list of maintained versions, was removed
+  // before any client read it; ListPatchLines replaces it.
+  reserved 5;
+  reserved "maintained_versions";
+
   // The versions on this page.
   repeated UsedLibraryVersion used_library_versions = 1;
 
@@ -503,11 +609,6 @@ message ListUsedLibraryVersionsResponse {
 
   // Number of results skipped, accumulated across paginated requests.
   int32 skipped = 4;
-
-  // Every version of this library Chainguard maintains, in use or not:
-  // "Chainguard maintains X, Y and Z". The same on every page. Empty when it
-  // maintains none.
-  repeated string maintained_versions = 5;
 }
 
 // ListUsedLibraryVersionCvesRequest names one version in use, or one
@@ -526,14 +627,16 @@ message ListUsedLibraryVersionCvesRequest {
   // The library's ecosystem.
   Ecosystem ecosystem = 3 [(google.api.field_behavior) = REQUIRED];
 
-  // The version in use, as UsedLibraryVersion.version returns it. A version
-  // the organization does not use fails with NOT_FOUND.
+  // The version in use, as UsedLibraryVersion.version returns it, or an
+  // Active Patch Line version, as PatchLine.version returns it. Any other
+  // version the organization does not use fails with NOT_FOUND.
   string version = 4 [(google.api.field_behavior) = REQUIRED];
 
   // A subversion of version, as Subversion.handle returns it. Empty reads the
   // version itself. A handle that names no subversion in the list
   // ListUsedLibraryVersions returns for this version and organization fails
-  // with NOT_FOUND.
+  // with NOT_FOUND, and so does any handle for an Active Patch Line version
+  // the organization does not use.
   string subversion_handle = 5 [(google.api.field_behavior) = OPTIONAL];
 
   // Severities to return. Empty returns SEVERITY_HIGH and SEVERITY_CRITICAL.
@@ -580,9 +683,148 @@ message ListUsedLibraryVersionCvesResponse {
   FixDataState fix_data_state = 6;
 }
 
+// PatchLine is one Active Patch Line of a library: a version Chainguard
+// maintains on a fork line. Its facts are the same for every organization,
+// whether it uses the version or not.
+//
+// Only Active Patch Lines are returned. A version bound only to a seam that is
+// not Active is not a Patch Line and is never listed.
+message PatchLine {
+  // The version Chainguard maintains, as the ecosystem spells it. Where the
+  // fork line binds no version of the library yet, the line's own label;
+  // such a Patch Line names no version, so its status is NOT_ASSESSED and its
+  // counts are unset.
+  string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The line the version is maintained on, such as "latest" or "5.x".
+  string slot = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the Patch Line became Active. Unset when the time is not recorded.
+  google.protobuf.Timestamp activate_time = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Remediation status of the version, from its CVEs and published public
+  // fixes only: a fix that is not public never changes it.
+  RemediationStatus remediation_status = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // High and Critical CVEs that affect the version, fixed or not. Unset when
+  // there is no answer yet: never read an unset count as zero.
+  CveCounts cves = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The High and Critical CVEs of the version that a published public
+  // subversion of it, with known fix data, fixes. Every CVE counted here is
+  // also counted in cves, in the same band. Unset when cves is unset.
+  CveCounts fixed_cves = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// PatchLineLibrary is one library that has at least one Active Patch Line.
+message PatchLineLibrary {
+  // Canonical package name: "groupId:artifactId" for Java, the PEP 503 name
+  // for Python, the npm name with its "@scope/" for JavaScript.
+  string package_name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The ecosystem the library belongs to.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Every Active Patch Line of the library. Never empty.
+  repeated PatchLine patch_lines = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The library's Patch Line status: RemediationStatus's library rule over
+  // the versions of patch_lines, from published public fixes only. The same
+  // for every organization, and separate from the status of the versions an
+  // organization uses (UsedLibrary.remediation_status).
+  RemediationStatus patch_line_status = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListPatchLinesRequest names up to 100 libraries of one ecosystem.
+// (-- api-linter: core::0158::request-page-size-field=disabled
+//     aip.dev/not-precedent: at most 100 names, not paged. --)
+// (-- api-linter: core::0158::request-page-token-field=disabled
+//     aip.dev/not-precedent: at most 100 names, not paged. --)
+message ListPatchLinesRequest {
+  // The organization the caller reads for. The response does not depend on
+  // it: a Patch Line's facts are the same for every organization.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The libraries' ecosystem. UNSPECIFIED fails with INVALID_ARGUMENT.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // 1 to 100 canonical package names. Python names match after PEP 503
+  // normalization. None, or more than 100, fails with INVALID_ARGUMENT.
+  // Over REST the names go in the query string; a caller whose URL would
+  // exceed the gateway's limit splits the list.
+  repeated string package_names = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListPatchLinesResponse returns the named libraries that have an Active Patch
+// Line.
+// (-- api-linter: core::0158::response-next-page-token-field=disabled
+//     aip.dev/not-precedent: at most 100 names, not paged. --)
+message ListPatchLinesResponse {
+  // One row per named library with at least one Active Patch Line. A named
+  // library with none is left out.
+  repeated PatchLineLibrary patch_line_libraries = 1;
+}
+
+// ListPatchLineLibrariesRequest pages through the libraries that have an
+// Active Patch Line.
+message ListPatchLineLibrariesRequest {
+  // The organization the caller reads for. The response does not depend on
+  // it: the list is the same for every organization.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The ecosystem to list. UNSPECIFIED lists every ecosystem.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Case-insensitive substring match on package_name. It only filters; the
+  // order stays by name.
+  string query = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Return only libraries whose patch_line_status is one of these. Empty
+  // returns all. Every listed library has an Active Patch Line, so
+  // UNSPECIFIED and NO_PATCH_LINE fail with INVALID_ARGUMENT; NOT_ASSESSED
+  // is allowed.
+  repeated RemediationStatus remediation_statuses = 4
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Maximum libraries to return. Default 50, maximum 1000.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Opaque page token from a previous response. It is bound to the filters
+  // it was issued for; reused with others it fails with INVALID_ARGUMENT.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListPatchLineLibrariesResponse returns a page of libraries with an Active
+// Patch Line, ordered by lowercased package_name, then ecosystem, then
+// package_name as stored, so names that are equal across ecosystems or differ
+// only in case are neither skipped nor repeated at a page boundary.
+message ListPatchLineLibrariesResponse {
+  // The libraries on this page.
+  repeated PatchLineLibrary patch_line_libraries = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+
+  // Total libraries matching the request.
+  optional int64 total_count = 3;
+}
+
 // RemediationStatus is the High and Critical CVE status of a version in use,
 // or of a library across its versions in use. It is computed from CVE and
 // published public fix data only, never from what the organization pulled.
+// The same rules give a Patch Line's status (PatchLine.remediation_status)
+// and a library's Patch Line status (PatchLineLibrary.patch_line_status), over
+// its Active Patch Line versions instead of the versions in use.
 //
 // A version takes the first of these that holds:
 // NOT_BUILT, PENDING (not checked yet), REMEDIATION_AVAILABLE, OPEN_CVES,
@@ -593,11 +835,18 @@ message ListUsedLibraryVersionCvesResponse {
 // NOT_BUILT version with High or Critical CVEs counts as OPEN_CVES there; a
 // NOT_BUILT version without takes no part. The library is NOT_BUILT only
 // when every version in use is NOT_BUILT with no High or Critical CVE.
+// For a library's Patch Line status, a Patch Line that names no version
+// (NOT_ASSESSED) takes no part; the library is NOT_ASSESSED only when none of
+// its Active Patch Lines names a version.
+//
+// A version in use always has a status, so UsedLibrary.remediation_status and
+// UsedLibraryVersion.remediation_status are never NOT_ASSESSED or
+// NO_PATCH_LINE.
 //
 // proto3 enums are open: treat a value this client does not know as
-// UNSPECIFIED, not computed.
+// UNSPECIFIED.
 enum RemediationStatus {
-  // Not computed.
+  // Unset. A conforming server never returns it.
   REMEDIATION_STATUS_UNSPECIFIED = 0;
 
   // No answer yet, so a clean answer cannot be claimed: the version has not
@@ -623,6 +872,18 @@ enum RemediationStatus {
   // published public subversion of it exists. Its counts and CVEs are still
   // reported. not_built_reason says why, where a reason is recorded.
   REMEDIATION_STATUS_NOT_BUILT = 5;
+
+  // No status can be shown, and its counts are unset: a Patch Line whose
+  // fork line binds no version of the library yet
+  // (PatchLine.remediation_status), or a library none of whose Active Patch
+  // Lines names a version (PatchLineLibrary.patch_line_status,
+  // Library.patch_line_status). Show it as "Not assessed", never as zero
+  // counts and never blank.
+  REMEDIATION_STATUS_NOT_ASSESSED = 6;
+
+  // The library has no Active Patch Line. Only Library.patch_line_status
+  // takes it; PatchLineLibrary rows always have one.
+  REMEDIATION_STATUS_NO_PATCH_LINE = 7;
 }
 
 // CveState says whether one CVE is fixed in the version or subversion asked

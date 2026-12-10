@@ -25,6 +25,8 @@ const (
 	LibrariesUsageService_ListUsedLibraries_FullMethodName          = "/chainguard.platform.libraries.v2beta1.LibrariesUsageService/ListUsedLibraries"
 	LibrariesUsageService_ListUsedLibraryVersions_FullMethodName    = "/chainguard.platform.libraries.v2beta1.LibrariesUsageService/ListUsedLibraryVersions"
 	LibrariesUsageService_ListUsedLibraryVersionCves_FullMethodName = "/chainguard.platform.libraries.v2beta1.LibrariesUsageService/ListUsedLibraryVersionCves"
+	LibrariesUsageService_ListPatchLines_FullMethodName             = "/chainguard.platform.libraries.v2beta1.LibrariesUsageService/ListPatchLines"
+	LibrariesUsageService_ListPatchLineLibraries_FullMethodName     = "/chainguard.platform.libraries.v2beta1.LibrariesUsageService/ListPatchLineLibraries"
 )
 
 // LibrariesUsageServiceClient is the client API for LibrariesUsageService service.
@@ -34,7 +36,8 @@ const (
 // LibrariesUsageService reports, per ecosystem, the libraries an organization
 // pulled through the Chainguard Repository in the last 90 days: the versions
 // in use, the Chainguard subversions of each, when each was last pulled, and
-// their High and Critical CVEs.
+// their High and Critical CVEs. It also reports the Patch Lines of every
+// library that has one, whether the organization uses the library or not.
 //
 // The window is fixed on the server at 90 days before the request; no request
 // sets it. A version is in use when the organization pulled it in the window,
@@ -45,6 +48,12 @@ const (
 // organization pulled, so two organizations using one version read the same
 // status. Pulls appear only as times, and on subversion rows.
 //
+// A Patch Line is a version Chainguard maintains on a fork line: it keeps
+// publishing subversions of it with new fixes. Only Active Patch Lines are
+// reported. A Patch Line's facts are the same for every organization, so
+// ListPatchLines and ListPatchLineLibraries answer for a library no
+// organization uses.
+//
 // A subversion is a remediated build Chainguard cut from a version, rendered
 // as served ("1.4.197-0.cgr.3", "2.31.0+cgr.1", "1.2.3-cgr.1"). Every kind of
 // subversion is reported the same way, as a subversion of its base version,
@@ -54,8 +63,11 @@ const (
 //
 // An unknown library, version or subversion handle fails with NOT_FOUND, the
 // same error whether it names nothing or something another organization uses.
+// ListUsedLibraryVersionCves also answers for an Active Patch Line version the
+// organization does not use. ListPatchLines and ListPatchLineLibraries have no
+// NOT_FOUND: a library with no Active Patch Line is left out.
 //
-// The three RPCs reuse capability libraries.request_groups.list; the name is
+// Every RPC reuses capability libraries.request_groups.list; the name is
 // historical. No RPC writes.
 type LibrariesUsageServiceClient interface {
 	// ListUsedLibraries returns one row per library of one ecosystem that the
@@ -66,10 +78,10 @@ type LibrariesUsageServiceClient interface {
 	ListUsedLibraries(ctx context.Context, in *ListUsedLibrariesRequest, opts ...grpc.CallOption) (*ListUsedLibrariesResponse, error)
 	// ListUsedLibraryVersions returns the versions of one library that the
 	// organization pulled in the last 90 days. Each version carries its status,
-	// its High and Critical CVE counts, whether Chainguard maintains it, and
-	// its subversions: every published public one, and every other one the
-	// organization pulled. The response also lists every version of the
-	// library Chainguard maintains, for the banner.
+	// its High and Critical CVE counts, whether it is on an Active Patch Line,
+	// and its subversions: every published public one, and every other one the
+	// organization pulled. The library's Patch Lines are read with
+	// ListPatchLines.
 	//
 	// A used library is an aggregate identified by package name and ecosystem,
 	// not a stored resource with a uid, so this is a custom method on the
@@ -78,8 +90,23 @@ type LibrariesUsageServiceClient interface {
 	// ListUsedLibraryVersionCves returns the CVEs of one version in use, or of
 	// one subversion of it named by its handle, and whether each is fixed in
 	// what was asked about.
+	//
+	// It also answers for an Active Patch Line version the organization does
+	// not use, about the version itself: such a request names no subversion,
+	// because a handle resolves only against the list of a version in use. Any
+	// other version the organization does not use fails with NOT_FOUND.
 	// protolint:disable:next MAX_LINE_LENGTH
 	ListUsedLibraryVersionCves(ctx context.Context, in *ListUsedLibraryVersionCvesRequest, opts ...grpc.CallOption) (*ListUsedLibraryVersionCvesResponse, error)
+	// ListPatchLines returns the Active Patch Lines of up to 100 named libraries
+	// of one ecosystem, whether the organization uses them or not, and each
+	// library's Patch Line status. A library with no Active Patch Line is left
+	// out; there is no NOT_FOUND.
+	ListPatchLines(ctx context.Context, in *ListPatchLinesRequest, opts ...grpc.CallOption) (*ListPatchLinesResponse, error)
+	// ListPatchLineLibraries pages through every library that has an Active
+	// Patch Line, by lowercased name, with the same facts per library as
+	// ListPatchLines. The list is the same for every organization.
+	// protolint:disable:next MAX_LINE_LENGTH
+	ListPatchLineLibraries(ctx context.Context, in *ListPatchLineLibrariesRequest, opts ...grpc.CallOption) (*ListPatchLineLibrariesResponse, error)
 }
 
 type librariesUsageServiceClient struct {
@@ -120,6 +147,26 @@ func (c *librariesUsageServiceClient) ListUsedLibraryVersionCves(ctx context.Con
 	return out, nil
 }
 
+func (c *librariesUsageServiceClient) ListPatchLines(ctx context.Context, in *ListPatchLinesRequest, opts ...grpc.CallOption) (*ListPatchLinesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPatchLinesResponse)
+	err := c.cc.Invoke(ctx, LibrariesUsageService_ListPatchLines_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *librariesUsageServiceClient) ListPatchLineLibraries(ctx context.Context, in *ListPatchLineLibrariesRequest, opts ...grpc.CallOption) (*ListPatchLineLibrariesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListPatchLineLibrariesResponse)
+	err := c.cc.Invoke(ctx, LibrariesUsageService_ListPatchLineLibraries_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // LibrariesUsageServiceServer is the server API for LibrariesUsageService service.
 // All implementations must embed UnimplementedLibrariesUsageServiceServer
 // for forward compatibility.
@@ -127,7 +174,8 @@ func (c *librariesUsageServiceClient) ListUsedLibraryVersionCves(ctx context.Con
 // LibrariesUsageService reports, per ecosystem, the libraries an organization
 // pulled through the Chainguard Repository in the last 90 days: the versions
 // in use, the Chainguard subversions of each, when each was last pulled, and
-// their High and Critical CVEs.
+// their High and Critical CVEs. It also reports the Patch Lines of every
+// library that has one, whether the organization uses the library or not.
 //
 // The window is fixed on the server at 90 days before the request; no request
 // sets it. A version is in use when the organization pulled it in the window,
@@ -138,6 +186,12 @@ func (c *librariesUsageServiceClient) ListUsedLibraryVersionCves(ctx context.Con
 // organization pulled, so two organizations using one version read the same
 // status. Pulls appear only as times, and on subversion rows.
 //
+// A Patch Line is a version Chainguard maintains on a fork line: it keeps
+// publishing subversions of it with new fixes. Only Active Patch Lines are
+// reported. A Patch Line's facts are the same for every organization, so
+// ListPatchLines and ListPatchLineLibraries answer for a library no
+// organization uses.
+//
 // A subversion is a remediated build Chainguard cut from a version, rendered
 // as served ("1.4.197-0.cgr.3", "2.31.0+cgr.1", "1.2.3-cgr.1"). Every kind of
 // subversion is reported the same way, as a subversion of its base version,
@@ -147,8 +201,11 @@ func (c *librariesUsageServiceClient) ListUsedLibraryVersionCves(ctx context.Con
 //
 // An unknown library, version or subversion handle fails with NOT_FOUND, the
 // same error whether it names nothing or something another organization uses.
+// ListUsedLibraryVersionCves also answers for an Active Patch Line version the
+// organization does not use. ListPatchLines and ListPatchLineLibraries have no
+// NOT_FOUND: a library with no Active Patch Line is left out.
 //
-// The three RPCs reuse capability libraries.request_groups.list; the name is
+// Every RPC reuses capability libraries.request_groups.list; the name is
 // historical. No RPC writes.
 type LibrariesUsageServiceServer interface {
 	// ListUsedLibraries returns one row per library of one ecosystem that the
@@ -159,10 +216,10 @@ type LibrariesUsageServiceServer interface {
 	ListUsedLibraries(context.Context, *ListUsedLibrariesRequest) (*ListUsedLibrariesResponse, error)
 	// ListUsedLibraryVersions returns the versions of one library that the
 	// organization pulled in the last 90 days. Each version carries its status,
-	// its High and Critical CVE counts, whether Chainguard maintains it, and
-	// its subversions: every published public one, and every other one the
-	// organization pulled. The response also lists every version of the
-	// library Chainguard maintains, for the banner.
+	// its High and Critical CVE counts, whether it is on an Active Patch Line,
+	// and its subversions: every published public one, and every other one the
+	// organization pulled. The library's Patch Lines are read with
+	// ListPatchLines.
 	//
 	// A used library is an aggregate identified by package name and ecosystem,
 	// not a stored resource with a uid, so this is a custom method on the
@@ -171,8 +228,23 @@ type LibrariesUsageServiceServer interface {
 	// ListUsedLibraryVersionCves returns the CVEs of one version in use, or of
 	// one subversion of it named by its handle, and whether each is fixed in
 	// what was asked about.
+	//
+	// It also answers for an Active Patch Line version the organization does
+	// not use, about the version itself: such a request names no subversion,
+	// because a handle resolves only against the list of a version in use. Any
+	// other version the organization does not use fails with NOT_FOUND.
 	// protolint:disable:next MAX_LINE_LENGTH
 	ListUsedLibraryVersionCves(context.Context, *ListUsedLibraryVersionCvesRequest) (*ListUsedLibraryVersionCvesResponse, error)
+	// ListPatchLines returns the Active Patch Lines of up to 100 named libraries
+	// of one ecosystem, whether the organization uses them or not, and each
+	// library's Patch Line status. A library with no Active Patch Line is left
+	// out; there is no NOT_FOUND.
+	ListPatchLines(context.Context, *ListPatchLinesRequest) (*ListPatchLinesResponse, error)
+	// ListPatchLineLibraries pages through every library that has an Active
+	// Patch Line, by lowercased name, with the same facts per library as
+	// ListPatchLines. The list is the same for every organization.
+	// protolint:disable:next MAX_LINE_LENGTH
+	ListPatchLineLibraries(context.Context, *ListPatchLineLibrariesRequest) (*ListPatchLineLibrariesResponse, error)
 	mustEmbedUnimplementedLibrariesUsageServiceServer()
 }
 
@@ -191,6 +263,12 @@ func (UnimplementedLibrariesUsageServiceServer) ListUsedLibraryVersions(context.
 }
 func (UnimplementedLibrariesUsageServiceServer) ListUsedLibraryVersionCves(context.Context, *ListUsedLibraryVersionCvesRequest) (*ListUsedLibraryVersionCvesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUsedLibraryVersionCves not implemented")
+}
+func (UnimplementedLibrariesUsageServiceServer) ListPatchLines(context.Context, *ListPatchLinesRequest) (*ListPatchLinesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPatchLines not implemented")
+}
+func (UnimplementedLibrariesUsageServiceServer) ListPatchLineLibraries(context.Context, *ListPatchLineLibrariesRequest) (*ListPatchLineLibrariesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListPatchLineLibraries not implemented")
 }
 func (UnimplementedLibrariesUsageServiceServer) mustEmbedUnimplementedLibrariesUsageServiceServer() {}
 func (UnimplementedLibrariesUsageServiceServer) testEmbeddedByValue()                               {}
@@ -267,6 +345,42 @@ func _LibrariesUsageService_ListUsedLibraryVersionCves_Handler(srv interface{}, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _LibrariesUsageService_ListPatchLines_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPatchLinesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LibrariesUsageServiceServer).ListPatchLines(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LibrariesUsageService_ListPatchLines_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LibrariesUsageServiceServer).ListPatchLines(ctx, req.(*ListPatchLinesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _LibrariesUsageService_ListPatchLineLibraries_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListPatchLineLibrariesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LibrariesUsageServiceServer).ListPatchLineLibraries(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LibrariesUsageService_ListPatchLineLibraries_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LibrariesUsageServiceServer).ListPatchLineLibraries(ctx, req.(*ListPatchLineLibrariesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // LibrariesUsageService_ServiceDesc is the grpc.ServiceDesc for LibrariesUsageService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -285,6 +399,14 @@ var LibrariesUsageService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListUsedLibraryVersionCves",
 			Handler:    _LibrariesUsageService_ListUsedLibraryVersionCves_Handler,
+		},
+		{
+			MethodName: "ListPatchLines",
+			Handler:    _LibrariesUsageService_ListPatchLines_Handler,
+		},
+		{
+			MethodName: "ListPatchLineLibraries",
+			Handler:    _LibrariesUsageService_ListPatchLineLibraries_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

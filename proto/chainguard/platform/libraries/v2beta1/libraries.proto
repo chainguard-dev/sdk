@@ -1,0 +1,287 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.libraries.v2beta1;
+
+import "annotations/auth.proto";
+// Ecosystem and SourceType are shared with the artifacts service rather than
+// redeclared, so a library and an artifact name the same values.
+import "chainguard/platform/libraries/v2beta1/artifacts.proto";
+// A row embeds the usage messages unchanged, so the usage facts and the
+// subversion handles have one definition.
+import "chainguard/platform/libraries/v2beta1/libraries_usage.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/libraries/v2beta1";
+option java_multiple_files = true;
+option java_outer_classname = "LibrariesProto";
+option java_package = "com.chainguard.platform.libraries.v2beta1";
+
+// LibrariesService lists the catalog of one ecosystem for an organization:
+// every library and version the catalog lists, with the organization's own
+// usage on the ones it pulled in the last 90 days, and the Active Patch Lines
+// of every library that has one.
+//
+// A row carries two statuses, never one: the organization's own status, in
+// its usage, set only on a library or version it uses; and the Patch Line
+// status, which is the same for every organization. A version the
+// organization did not pull that is not on an Active Patch Line carries no
+// status and no counts: its usage is unset and its patch_lines is empty.
+// Show it as "Not assessed", the label of REMEDIATION_STATUS_NOT_ASSESSED,
+// never as zero counts and never blank. A library with neither status reads
+// the same: its usage is unset and its patch_line_status is
+// REMEDIATION_STATUS_NO_PATCH_LINE.
+//
+// A library is identified by ecosystem and package_name, never by a catalog
+// id. Python names are matched after PEP 503 normalization.
+//
+// The usage window is the one LibrariesUsageService uses: fixed on the server
+// at 90 days before the request.
+//
+// Both RPCs require libraries.request_groups.list on parent, as
+// LibrariesUsageService does; the name is historical. No RPC writes.
+service LibrariesService {
+  // ListLibraries returns one row per library of one ecosystem.
+  //
+  // With used_only and patch_lines_only both false, the rows are the catalog's
+  // libraries. With used_only, they are the libraries the organization pulled
+  // in the last 90 days. With patch_lines_only, they are the libraries that
+  // have an Active Patch Line. With both, they are the libraries the
+  // organization pulled that have an Active Patch Line.
+  rpc ListLibraries(ListLibrariesRequest) returns (ListLibrariesResponse) {
+    option (google.api.http) = {get: "/libraries/v2beta1/libraries"};
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+  }
+
+  // ListLibraryVersions returns one row per version of one library: the
+  // catalog's versions, or with used_only the versions the organization
+  // pulled in the last 90 days. Versions are ordered on the server in the
+  // ecosystem's own version order (Maven ordering, PEP 440, semver for npm);
+  // a client shows the order it gets and does not re-sort.
+  //
+  // A library is identified by ecosystem and package_name, not by a stored
+  // resource with a uid, so this is a custom method on the collection.
+  rpc ListLibraryVersions(ListLibraryVersionsRequest)
+      returns (ListLibraryVersionsResponse) {
+    option (google.api.http) = {
+      get: "/libraries/v2beta1/libraries:listLibraryVersions"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+  }
+}
+
+// Library is one library of one ecosystem, from the catalog or from the
+// organization's usage.
+message Library {
+  // The library's package name: "groupId:artifactId" for Java, the Python
+  // name, the npm name with its "@scope/" for JavaScript. A Python name can
+  // be spelled differently in the catalog and in usage; the two name one
+  // library after PEP 503 normalization, and every request that takes a
+  // package_name matches it that way.
+  string package_name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The ecosystem the library belongs to.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The catalog's description of the library's most recent version. Empty
+  // when the catalog does not list the library.
+  string description = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The most recent version the catalog lists. Empty when the catalog does
+  // not list the library.
+  string latest_version = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The distinct origins of the library's catalog versions, in a stable
+  // order. Empty when the catalog does not list the library.
+  repeated SourceType source_types = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Every Active Patch Line of the library, the same for every organization.
+  // Empty when it has none.
+  repeated PatchLine patch_lines = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The library's Patch Line status, as PatchLineLibrary.patch_line_status
+  // defines it. NO_PATCH_LINE when the library has no Active Patch Line.
+  RemediationStatus patch_line_status = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The organization's own usage of the library, with its own status
+  // (UsedLibrary.remediation_status) over the versions it uses. Unset when
+  // the organization did not pull the library in the window.
+  UsedLibrary usage = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// LibraryVersion is one version of a library, from the catalog or from the
+// organization's usage.
+message LibraryVersion {
+  // The version, as the ecosystem spells it. A subversion is listed under the
+  // version it was cut from, in usage.subversions, never here.
+  string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The origins under which the catalog lists this version, in a stable
+  // order. Empty when the catalog does not list it.
+  repeated SourceType source_types = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The Active Patch Lines this version is on, each with the version's own
+  // status and counts, the same for every organization. Empty when it is on
+  // none.
+  repeated PatchLine patch_lines = 3
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The organization's own usage of the version, with its status, counts and
+  // subversions. Unset when the organization did not pull the version in the
+  // window.
+  //
+  // With usage unset and patch_lines empty, the version carries no status and
+  // no counts: show it as "Not assessed".
+  UsedLibraryVersion usage = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListLibrariesRequest lists the libraries of one ecosystem.
+message ListLibrariesRequest {
+  // The organization whose usage to read.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The ecosystem to list. UNSPECIFIED fails with INVALID_ARGUMENT.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // "Pulled by my organization": list only the libraries the organization
+  // pulled in the last 90 days.
+  bool used_only = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // "Patch Lines only": list only the libraries that have an Active Patch
+  // Line. With used_only, the libraries the organization pulled that have
+  // one.
+  bool patch_lines_only = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Case-insensitive search on package_name. With used_only and
+  // patch_lines_only both false, the catalog's search: exact matches first,
+  // then prefix matches, then substring matches, each by lowercased name.
+  // Otherwise a substring filter that keeps the requested order.
+  string query = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Return only libraries with one of these statuses: the organization's own
+  // status (Library.usage.remediation_status) with used_only, otherwise the
+  // Patch Line status (Library.patch_line_status) with patch_lines_only.
+  // Allowed only with used_only or patch_lines_only; otherwise a non-empty
+  // list fails with INVALID_ARGUMENT. Empty returns all. The values allowed
+  // follow the status filtered. With used_only they are the ones
+  // ListUsedLibraries' filter allows; with patch_lines_only alone, the ones
+  // ListPatchLineLibraries' filter allows. Any other value fails with
+  // INVALID_ARGUMENT.
+  repeated RemediationStatus remediation_statuses = 6
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Return only libraries the organization pulled after this time. It
+  // narrows the 90-day window and never widens it. Allowed only with
+  // used_only; otherwise it fails with INVALID_ARGUMENT.
+  // (-- api-linter: core::0142::time-field-names=disabled
+  //     aip.dev/not-precedent: the design names this filter. --)
+  google.protobuf.Timestamp last_pull_after = 7
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Maximum libraries to return. Default 50, maximum 100; a larger value is
+  // read as 100.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Opaque page token from a previous response. It is bound to used_only,
+  // patch_lines_only, the filters and the order it was issued for; reused
+  // with others, such as after used_only changes, it fails with
+  // INVALID_ARGUMENT.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // "package_name" sorts on the lowercased name; with a query and neither
+  // used_only nor patch_lines_only, the catalog's search order instead.
+  // "last_pull_time desc" is allowed only with used_only, and is its
+  // default; without used_only it fails with INVALID_ARGUMENT. Empty takes
+  // the default: "last_pull_time desc" with used_only, "package_name"
+  // otherwise.
+  string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListLibrariesResponse returns a page of libraries.
+message ListLibrariesResponse {
+  // The libraries on this page.
+  repeated Library libraries = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+
+  // Total libraries matching the request: the catalog's total with used_only
+  // and patch_lines_only both false, otherwise the exact number of used
+  // libraries, Patch Line libraries, or used libraries with an Active Patch
+  // Line that match.
+  optional int64 total_count = 3;
+}
+
+// ListLibraryVersionsRequest pages one library's versions.
+message ListLibraryVersionsRequest {
+  // The organization whose usage to read.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The library's package name, as Library.package_name returns it. Python
+  // names match after PEP 503 normalization.
+  string package_name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The library's ecosystem. UNSPECIFIED fails with INVALID_ARGUMENT.
+  Ecosystem ecosystem = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // "Pulled by my organization": list only the versions the organization
+  // pulled in the last 90 days.
+  bool used_only = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // Case-insensitive substring match on the version string.
+  string query = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // Filter by how Chainguard builds the version, as
+  // ListUsedLibraryVersionsRequest.build_filter does. Allowed only with
+  // used_only; otherwise any value but UNSPECIFIED fails with
+  // INVALID_ARGUMENT.
+  VersionBuildFilter build_filter = 6
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // Filter by the version's High and Critical CVEs, as
+  // ListUsedLibraryVersionsRequest.cve_filter does. Allowed only with
+  // used_only; otherwise any value but UNSPECIFIED fails with
+  // INVALID_ARGUMENT.
+  CveSeverityFilter cve_filter = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // Maximum versions to return. Default 50, maximum 100; a larger value is
+  // read as 100.
+  int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // Opaque page token from a previous response. It is bound to used_only,
+  // the filters and the order it was issued for; reused with others, such as
+  // after used_only changes, it fails with INVALID_ARGUMENT.
+  string page_token = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // "version desc" (the default, in the ecosystem's own version order) or,
+  // with used_only only, "last_pull_time desc".
+  string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListLibraryVersionsResponse returns a page of one library's versions.
+message ListLibraryVersionsResponse {
+  // The versions on this page.
+  repeated LibraryVersion library_versions = 1;
+
+  // Token for the next page; empty when there are no more.
+  string next_page_token = 2;
+}
