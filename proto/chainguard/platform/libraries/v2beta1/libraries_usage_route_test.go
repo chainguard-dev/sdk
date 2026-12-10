@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/google/go-cmp/cmp"
 	"github.com/grpc-ecosystem/grpc-gateway/v2/runtime"
@@ -19,6 +20,7 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/testing/protocmp"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	v2beta1 "chainguard.dev/sdk/proto/chainguard/platform/libraries/v2beta1"
 )
@@ -48,6 +50,21 @@ func (r *usageRecorder) ListUsedLibraryVersionCves(_ context.Context, req *v2bet
 	return &v2beta1.ListUsedLibraryVersionCvesResponse{}, nil
 }
 
+func (r *usageRecorder) ListPatchLines(_ context.Context, req *v2beta1.ListPatchLinesRequest) (*v2beta1.ListPatchLinesResponse, error) {
+	r.called, r.req = "ListPatchLines", req
+	return &v2beta1.ListPatchLinesResponse{}, nil
+}
+
+func (r *usageRecorder) ListPatchLineLibraries(_ context.Context, req *v2beta1.ListPatchLineLibrariesRequest) (*v2beta1.ListPatchLineLibrariesResponse, error) {
+	r.called, r.req = "ListPatchLineLibraries", req
+	return &v2beta1.ListPatchLineLibrariesResponse{}, nil
+}
+
+func (r *usageRecorder) ListPublishedSubversions(_ context.Context, req *v2beta1.ListPublishedSubversionsRequest) (*v2beta1.ListPublishedSubversionsResponse, error) {
+	r.called, r.req = "ListPublishedSubversions", req
+	return &v2beta1.ListPublishedSubversionsResponse{}, nil
+}
+
 // serveUsage sends one request through a gateway mux that has only
 // LibrariesUsageService registered, and returns what reached the server.
 func serveUsage(t *testing.T, method, target string) (*usageRecorder, *httptest.ResponseRecorder) {
@@ -64,11 +81,16 @@ func serveUsage(t *testing.T, method, target string) (*usageRecorder, *httptest.
 }
 
 // Test_LibrariesUsage_HTTPRoutesReachTheirRPC pins which RPC answers each HTTP
-// route. The three routes share one collection path that only the verb
+// route. The three usage routes share one collection path that only the verb
 // suffix tells apart, and runtime.ServeMux.Handle prepends, so a route
 // registered later is matched earlier.
 func Test_LibrariesUsage_HTTPRoutesReachTheirRPC(t *testing.T) {
-	const libs = "/libraries/v2beta1/usedLibraries"
+	const (
+		libs        = "/libraries/v2beta1/usedLibraries"
+		patchLines  = "/libraries/v2beta1/patchLines"
+		patchLibsRt = "/libraries/v2beta1/patchLineLibraries"
+		publishedRt = "/libraries/v2beta1/publishedSubversions"
+	)
 
 	for _, tt := range []struct {
 		name   string
@@ -87,6 +109,21 @@ func Test_LibrariesUsage_HTTPRoutesReachTheirRPC(t *testing.T) {
 		name:   "used-library version CVEs",
 		method: http.MethodGet, path: libs + ":listUsedLibraryVersionCves",
 		want: "ListUsedLibraryVersionCves",
+	}, {
+		name:   "Patch Lines of named libraries",
+		method: http.MethodGet, path: patchLines, want: "ListPatchLines",
+	}, {
+		name:   "libraries with a Patch Line",
+		method: http.MethodGet, path: patchLibsRt, want: "ListPatchLineLibraries",
+	}, {
+		name:   "published subversions of named versions",
+		method: http.MethodGet, path: publishedRt, want: "ListPublishedSubversions",
+	}, {
+		name:   "no published-subversions route takes a path segment",
+		method: http.MethodGet, path: publishedRt + "/1.4.197-0.cgr.3", want: "",
+	}, {
+		name:   "no Patch Line route takes a path segment",
+		method: http.MethodGet, path: patchLines + "/org.yaml:snakeyaml", want: "",
 	}, {
 		name:   "no route takes a path segment",
 		method: http.MethodGet, path: libs + "/org.yaml:snakeyaml", want: "",
@@ -137,6 +174,9 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 			"package_name":         {"org.yaml:snakeyaml"},
 			"build_filter":         {"LIBRARY_BUILD_FILTER_HAS_SUBVERSIONS"},
 			"remediation_statuses": {"REMEDIATION_STATUS_OPEN_CVES", "REMEDIATION_STATUS_NOT_BUILT"},
+			"package_names":        {"org.yaml:snakeyaml", "com.h2database:h2"},
+			"last_pull_after":      {"2026-11-01T00:00:00Z"},
+			"patch_lines_only":     {"true"},
 			"page_size":            {"25"},
 			"page_token":           {"token"},
 			"order_by":             {"package_name"},
@@ -152,10 +192,13 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 				v2beta1.RemediationStatus_REMEDIATION_STATUS_OPEN_CVES,
 				v2beta1.RemediationStatus_REMEDIATION_STATUS_NOT_BUILT,
 			},
-			PageSize:  25,
-			PageToken: "token",
-			OrderBy:   "package_name",
-			Skip:      5,
+			PackageNames:   []string{"org.yaml:snakeyaml", "com.h2database:h2"},
+			LastPullAfter:  timestamppb.New(time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)),
+			PatchLinesOnly: true,
+			PageSize:       25,
+			PageToken:      "token",
+			OrderBy:        "package_name",
+			Skip:           5,
 		},
 	}, {
 		name: "versions",
@@ -167,6 +210,7 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 			"query":        {"2."},
 			"build_filter": {"VERSION_BUILD_FILTER_CHAINGUARD_BUILT"},
 			"cve_filter":   {"CVE_SEVERITY_FILTER_CRITICAL"},
+			"versions":     {"2.2", "2.10"},
 			"page_size":    {"50"},
 			"page_token":   {"versions-token"},
 			"order_by":     {"last_pull_time desc"},
@@ -179,6 +223,7 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 			Query:       "2.",
 			BuildFilter: v2beta1.VersionBuildFilter_VERSION_BUILD_FILTER_CHAINGUARD_BUILT,
 			CveFilter:   v2beta1.CveSeverityFilter_CVE_SEVERITY_FILTER_CRITICAL,
+			Versions:    []string{"2.2", "2.10"},
 			PageSize:    50,
 			PageToken:   "versions-token",
 			OrderBy:     "last_pull_time desc",
@@ -212,6 +257,55 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 			PageToken: "cves-token",
 			Skip:      3,
 		},
+	}, {
+		name: "Patch Lines of named libraries",
+		path: "/libraries/v2beta1/patchLines",
+		query: url.Values{
+			"parent":        {org},
+			"ecosystem":     {"ECOSYSTEM_JAVA"},
+			"package_names": {"org.yaml:snakeyaml", "com.h2database:h2"},
+		},
+		want: &v2beta1.ListPatchLinesRequest{
+			Parent:       org,
+			Ecosystem:    v2beta1.Ecosystem_ECOSYSTEM_JAVA,
+			PackageNames: []string{"org.yaml:snakeyaml", "com.h2database:h2"},
+		},
+	}, {
+		name: "libraries with a Patch Line",
+		path: "/libraries/v2beta1/patchLineLibraries",
+		query: url.Values{
+			"parent":               {org},
+			"ecosystem":            {"ECOSYSTEM_PYTHON"},
+			"query":                {"requests"},
+			"remediation_statuses": {"REMEDIATION_STATUS_REMEDIATION_AVAILABLE"},
+			"page_size":            {"20"},
+			"page_token":           {"patch-token"},
+		},
+		want: &v2beta1.ListPatchLineLibrariesRequest{
+			Parent:    org,
+			Ecosystem: v2beta1.Ecosystem_ECOSYSTEM_PYTHON,
+			Query:     "requests",
+			RemediationStatuses: []v2beta1.RemediationStatus{
+				v2beta1.RemediationStatus_REMEDIATION_STATUS_REMEDIATION_AVAILABLE,
+			},
+			PageSize:  20,
+			PageToken: "patch-token",
+		},
+	}, {
+		name: "published subversions of named versions",
+		path: "/libraries/v2beta1/publishedSubversions",
+		query: url.Values{
+			"parent":       {org},
+			"ecosystem":    {"ECOSYSTEM_JAVA"},
+			"package_name": {"com.h2database:h2"},
+			"versions":     {"1.4.197", "2.2.224"},
+		},
+		want: &v2beta1.ListPublishedSubversionsRequest{
+			Parent:      org,
+			Ecosystem:   v2beta1.Ecosystem_ECOSYSTEM_JAVA,
+			PackageName: "com.h2database:h2",
+			Versions:    []string{"1.4.197", "2.2.224"},
+		},
 	}} {
 		t.Run(tt.name, func(t *testing.T) {
 			recorder, resp := serveUsage(t, http.MethodGet, tt.path+"?"+tt.query.Encode())
@@ -231,23 +325,36 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 // Test_LibrariesUsage_NoRequestTakesASubversionString until it is added here,
 // so whoever adds one has to say what it carries.
 var requestStringFields = map[protoreflect.FullName]string{
-	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.parent":       "organization UIDP",
-	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.query":        "library name substring",
-	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.package_name": "library package name",
-	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.page_token":   "keyset token over base coordinates",
-	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.order_by":     "sort order",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.parent":        "organization UIDP",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.query":         "library name substring",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.package_name":  "library package name",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.page_token":    "keyset token over base coordinates",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.order_by":      "sort order",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibrariesRequest.package_names": "library package names",
 
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsRequest.parent":       "organization UIDP",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsRequest.package_name": "library package name",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsRequest.query":        "version substring",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsRequest.page_token":   "keyset token over base coordinates",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsRequest.order_by":     "sort order",
+	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionsRequest.versions":     "catalog version strings, never a subversion",
 
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesRequest.parent":            "organization UIDP",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesRequest.package_name":      "library package name",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesRequest.version":           "base version in use",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesRequest.subversion_handle": "opaque subversion handle",
 	"chainguard.platform.libraries.v2beta1.ListUsedLibraryVersionCvesRequest.page_token":        "keyset token over severity and CVE id",
+
+	"chainguard.platform.libraries.v2beta1.ListPatchLinesRequest.parent":        "organization UIDP",
+	"chainguard.platform.libraries.v2beta1.ListPatchLinesRequest.package_names": "library package names",
+
+	"chainguard.platform.libraries.v2beta1.ListPatchLineLibrariesRequest.parent":     "organization UIDP",
+	"chainguard.platform.libraries.v2beta1.ListPatchLineLibrariesRequest.query":      "library name substring",
+	"chainguard.platform.libraries.v2beta1.ListPatchLineLibrariesRequest.page_token": "keyset token over lowercased name, ecosystem and name",
+
+	"chainguard.platform.libraries.v2beta1.ListPublishedSubversionsRequest.parent":       "organization UIDP",
+	"chainguard.platform.libraries.v2beta1.ListPublishedSubversionsRequest.package_name": "library package name",
+	"chainguard.platform.libraries.v2beta1.ListPublishedSubversionsRequest.versions":     "base version strings, never a subversion",
 }
 
 // Test_LibrariesUsage_NoRequestTakesASubversionString pins the contract half
@@ -260,8 +367,8 @@ func Test_LibrariesUsage_NoRequestTakesASubversionString(t *testing.T) {
 	if svc == nil {
 		t.Fatal("LibrariesUsageService is not in libraries_usage.proto")
 	}
-	if got := svc.Methods().Len(); got != 3 {
-		t.Errorf("LibrariesUsageService has %d methods, want 3", got)
+	if got := svc.Methods().Len(); got != 6 {
+		t.Errorf("LibrariesUsageService has %d methods, want 6", got)
 	}
 
 	seen := map[protoreflect.FullName]struct{}{}

@@ -58,6 +58,9 @@ type CreateCheckoutSessionRequest struct {
 	// it, so this changes nothing for one. Refused for an organization whose
 	// compute usage Chainguard bills monthly.
 	StopWhenSpent bool `protobuf:"varint,4,opt,name=stop_when_spent,json=stopWhenSpent,proto3" json:"stop_when_spent,omitempty"`
+	// For Team, a promotion code the buyer entered. Refused until promotion
+	// codes are available.
+	PromotionCode string `protobuf:"bytes,5,opt,name=promotion_code,json=promotionCode,proto3" json:"promotion_code,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -120,6 +123,13 @@ func (x *CreateCheckoutSessionRequest) GetStopWhenSpent() bool {
 	return false
 }
 
+func (x *CreateCheckoutSessionRequest) GetPromotionCode() string {
+	if x != nil {
+		return x.PromotionCode
+	}
+	return ""
+}
+
 // CheckoutSession is a hosted checkout page.
 type CheckoutSession struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -128,8 +138,9 @@ type CheckoutSession struct {
 	// When the page stops accepting payment details.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// What the page asks the buyer to agree to, as plain text for the client to
-	// show before it sends the buyer there: for compute, what the card will be
-	// charged now and later; for the Team plan, a summary of the plan and its
+	// show before it sends the buyer there: for compute, the terms of the
+	// purchase (its tax, the purchase limit, that it is final, and when the
+	// balance expires); for the Team plan, a summary of the plan and its
 	// monthly price, then the agreement the buyer accepts, with the URL of each
 	// document it names. Empty when the page states neither. An
 	// organization Chainguard approved for monthly billing is told its usage is
@@ -542,13 +553,14 @@ var File_chainguard_platform_billing_v2beta1_billing_proto protoreflect.FileDesc
 
 const file_chainguard_platform_billing_v2beta1_billing_proto_rawDesc = "" +
 	"\n" +
-	"1chainguard/platform/billing/v2beta1/billing.proto\x12#chainguard.platform.billing.v2beta1\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xc4\x01\n" +
+	"1chainguard/platform/billing/v2beta1/billing.proto\x12#chainguard.platform.billing.v2beta1\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf1\x01\n" +
 	"\x1cCreateCheckoutSessionRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12\x1d\n" +
 	"\aplan_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x06planId\x123\n" +
 	"\x13top_up_amount_cents\x18\x03 \x01(\x03B\x04\xe2A\x01\x01R\x10topUpAmountCents\x12,\n" +
-	"\x0fstop_when_spent\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\rstopWhenSpent\"\x88\x01\n" +
+	"\x0fstop_when_spent\x18\x04 \x01(\bB\x04\xe2A\x01\x01R\rstopWhenSpent\x12+\n" +
+	"\x0epromotion_code\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\rpromotionCode\"\x88\x01\n" +
 	"\x0fCheckoutSession\x12\x16\n" +
 	"\x03url\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03url\x12A\n" +
 	"\vexpire_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +

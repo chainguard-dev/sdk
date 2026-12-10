@@ -606,8 +606,9 @@ var LibraryPolicyBindings_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	LibraryPolicyBlockEvents_ListBlockEvents_FullMethodName      = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/ListBlockEvents"
-	LibraryPolicyBlockEvents_GetBlockEventSummary_FullMethodName = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/GetBlockEventSummary"
+	LibraryPolicyBlockEvents_GetPackageIndexRefusalSummary_FullMethodName = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/GetPackageIndexRefusalSummary"
+	LibraryPolicyBlockEvents_ListBlockEvents_FullMethodName               = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/ListBlockEvents"
+	LibraryPolicyBlockEvents_GetBlockEventSummary_FullMethodName          = "/chainguard.platform.libraries.LibraryPolicyBlockEvents/GetBlockEventSummary"
 )
 
 // LibraryPolicyBlockEventsClient is the client API for LibraryPolicyBlockEvents service.
@@ -618,11 +619,20 @@ const (
 // is withheld. Writes are performed internally by the serve layer and are not
 // exposed in the public API.
 type LibraryPolicyBlockEventsClient interface {
+	// Summarizes recorded Python Simple API GET refusals for MALWARE_DETECTED.
+	// A successful filtered listing and a named-version refusal are excluded.
+	// Recording begins only after the index-refusal recorder is deployed; since
+	// selects the query window and does not assert historical coverage.
+	// Since defaults to 30 days ago at UTC midnight. An explicit value must be
+	// UTC midnight within the last 30 days and not in the future.
+	GetPackageIndexRefusalSummary(ctx context.Context, in *LibraryPolicyBlockEventSummaryFilter, opts ...grpc.CallOption) (*LibraryPackageIndexRefusalSummary, error)
 	ListBlockEvents(ctx context.Context, in *LibraryPolicyBlockEventFilter, opts ...grpc.CallOption) (*LibraryPolicyBlockEventList, error)
 	// GetBlockEventSummary aggregates one org's enforced malware-policy rows.
 	// Counts exclude scan_pending rows. Counts are ledger observations, not exact
 	// HTTP request totals or a count of independently confirmed malware
-	// verdicts.
+	// verdicts. Since defaults to the later of 2026-12-05 (coverage start) and
+	// 30 days ago at UTC midnight. An explicit value must be UTC midnight, on
+	// or after both boundaries, and not in the future.
 	GetBlockEventSummary(ctx context.Context, in *LibraryPolicyBlockEventSummaryFilter, opts ...grpc.CallOption) (*LibraryPolicyBlockEventSummary, error)
 }
 
@@ -632,6 +642,16 @@ type libraryPolicyBlockEventsClient struct {
 
 func NewLibraryPolicyBlockEventsClient(cc grpc.ClientConnInterface) LibraryPolicyBlockEventsClient {
 	return &libraryPolicyBlockEventsClient{cc}
+}
+
+func (c *libraryPolicyBlockEventsClient) GetPackageIndexRefusalSummary(ctx context.Context, in *LibraryPolicyBlockEventSummaryFilter, opts ...grpc.CallOption) (*LibraryPackageIndexRefusalSummary, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(LibraryPackageIndexRefusalSummary)
+	err := c.cc.Invoke(ctx, LibraryPolicyBlockEvents_GetPackageIndexRefusalSummary_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *libraryPolicyBlockEventsClient) ListBlockEvents(ctx context.Context, in *LibraryPolicyBlockEventFilter, opts ...grpc.CallOption) (*LibraryPolicyBlockEventList, error) {
@@ -662,11 +682,20 @@ func (c *libraryPolicyBlockEventsClient) GetBlockEventSummary(ctx context.Contex
 // is withheld. Writes are performed internally by the serve layer and are not
 // exposed in the public API.
 type LibraryPolicyBlockEventsServer interface {
+	// Summarizes recorded Python Simple API GET refusals for MALWARE_DETECTED.
+	// A successful filtered listing and a named-version refusal are excluded.
+	// Recording begins only after the index-refusal recorder is deployed; since
+	// selects the query window and does not assert historical coverage.
+	// Since defaults to 30 days ago at UTC midnight. An explicit value must be
+	// UTC midnight within the last 30 days and not in the future.
+	GetPackageIndexRefusalSummary(context.Context, *LibraryPolicyBlockEventSummaryFilter) (*LibraryPackageIndexRefusalSummary, error)
 	ListBlockEvents(context.Context, *LibraryPolicyBlockEventFilter) (*LibraryPolicyBlockEventList, error)
 	// GetBlockEventSummary aggregates one org's enforced malware-policy rows.
 	// Counts exclude scan_pending rows. Counts are ledger observations, not exact
 	// HTTP request totals or a count of independently confirmed malware
-	// verdicts.
+	// verdicts. Since defaults to the later of 2026-12-05 (coverage start) and
+	// 30 days ago at UTC midnight. An explicit value must be UTC midnight, on
+	// or after both boundaries, and not in the future.
 	GetBlockEventSummary(context.Context, *LibraryPolicyBlockEventSummaryFilter) (*LibraryPolicyBlockEventSummary, error)
 	mustEmbedUnimplementedLibraryPolicyBlockEventsServer()
 }
@@ -678,6 +707,9 @@ type LibraryPolicyBlockEventsServer interface {
 // pointer dereference when methods are called.
 type UnimplementedLibraryPolicyBlockEventsServer struct{}
 
+func (UnimplementedLibraryPolicyBlockEventsServer) GetPackageIndexRefusalSummary(context.Context, *LibraryPolicyBlockEventSummaryFilter) (*LibraryPackageIndexRefusalSummary, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPackageIndexRefusalSummary not implemented")
+}
 func (UnimplementedLibraryPolicyBlockEventsServer) ListBlockEvents(context.Context, *LibraryPolicyBlockEventFilter) (*LibraryPolicyBlockEventList, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListBlockEvents not implemented")
 }
@@ -704,6 +736,24 @@ func RegisterLibraryPolicyBlockEventsServer(s grpc.ServiceRegistrar, srv Library
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&LibraryPolicyBlockEvents_ServiceDesc, srv)
+}
+
+func _LibraryPolicyBlockEvents_GetPackageIndexRefusalSummary_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LibraryPolicyBlockEventSummaryFilter)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(LibraryPolicyBlockEventsServer).GetPackageIndexRefusalSummary(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: LibraryPolicyBlockEvents_GetPackageIndexRefusalSummary_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(LibraryPolicyBlockEventsServer).GetPackageIndexRefusalSummary(ctx, req.(*LibraryPolicyBlockEventSummaryFilter))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _LibraryPolicyBlockEvents_ListBlockEvents_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -749,6 +799,10 @@ var LibraryPolicyBlockEvents_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "chainguard.platform.libraries.LibraryPolicyBlockEvents",
 	HandlerType: (*LibraryPolicyBlockEventsServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "GetPackageIndexRefusalSummary",
+			Handler:    _LibraryPolicyBlockEvents_GetPackageIndexRefusalSummary_Handler,
+		},
 		{
 			MethodName: "ListBlockEvents",
 			Handler:    _LibraryPolicyBlockEvents_ListBlockEvents_Handler,

@@ -84,6 +84,66 @@ func (Ecosystem) EnumDescriptor() ([]byte, []int) {
 	return file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDescGZIP(), []int{0}
 }
 
+// SourceType is the origin of a catalog version. It mirrors v1's
+// chainguard.platform.libraries.SourceType value for value, and is declared
+// here, beside Ecosystem, so that every v2beta1 service shares one definition.
+// No ArtifactsService message uses it.
+type SourceType int32
+
+const (
+	// Unspecified or unknown origin.
+	SourceType_SOURCE_TYPE_UNSPECIFIED SourceType = 0
+	// A Chainguard-built version.
+	SourceType_SOURCE_TYPE_INTERNAL SourceType = 1
+	// A remediated rebuild of a version.
+	SourceType_SOURCE_TYPE_INTERNAL_REMEDIATED SourceType = 2
+	// A version mirrored from its upstream registry.
+	SourceType_SOURCE_TYPE_UPSTREAM_REGISTRY SourceType = 3
+)
+
+// Enum value maps for SourceType.
+var (
+	SourceType_name = map[int32]string{
+		0: "SOURCE_TYPE_UNSPECIFIED",
+		1: "SOURCE_TYPE_INTERNAL",
+		2: "SOURCE_TYPE_INTERNAL_REMEDIATED",
+		3: "SOURCE_TYPE_UPSTREAM_REGISTRY",
+	}
+	SourceType_value = map[string]int32{
+		"SOURCE_TYPE_UNSPECIFIED":         0,
+		"SOURCE_TYPE_INTERNAL":            1,
+		"SOURCE_TYPE_INTERNAL_REMEDIATED": 2,
+		"SOURCE_TYPE_UPSTREAM_REGISTRY":   3,
+	}
+)
+
+func (x SourceType) Enum() *SourceType {
+	p := new(SourceType)
+	*p = x
+	return p
+}
+
+func (x SourceType) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SourceType) Descriptor() protoreflect.EnumDescriptor {
+	return file_chainguard_platform_libraries_v2beta1_artifacts_proto_enumTypes[1].Descriptor()
+}
+
+func (SourceType) Type() protoreflect.EnumType {
+	return &file_chainguard_platform_libraries_v2beta1_artifacts_proto_enumTypes[1]
+}
+
+func (x SourceType) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SourceType.Descriptor instead.
+func (SourceType) EnumDescriptor() ([]byte, []int) {
+	return file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDescGZIP(), []int{1}
+}
+
 // Artifact contains metadata about a software artifact in a language ecosystem.
 type Artifact struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -878,7 +938,13 @@ const file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDesc = "" +
 	"\x15ECOSYSTEM_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eECOSYSTEM_JAVA\x10\x01\x12\x14\n" +
 	"\x10ECOSYSTEM_PYTHON\x10\x02\x12\x18\n" +
-	"\x14ECOSYSTEM_JAVASCRIPT\x10\x032\xc8\a\n" +
+	"\x14ECOSYSTEM_JAVASCRIPT\x10\x03*\x8b\x01\n" +
+	"\n" +
+	"SourceType\x12\x1b\n" +
+	"\x17SOURCE_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14SOURCE_TYPE_INTERNAL\x10\x01\x12#\n" +
+	"\x1fSOURCE_TYPE_INTERNAL_REMEDIATED\x10\x02\x12!\n" +
+	"\x1dSOURCE_TYPE_UPSTREAM_REGISTRY\x10\x032\xc8\a\n" +
 	"\x10ArtifactsService\x12\xbc\x02\n" +
 	"\rListArtifacts\x12;.chainguard.platform.libraries.v2beta1.ListArtifactsRequest\x1a<.chainguard.platform.libraries.v2beta1.ListArtifactsResponse\"\xaf\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/libraries/v2beta1/artifacts\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\x8b\x0e\x10\x01\x9a\xaf\xa8\xd2\x05w\n" +
@@ -903,39 +969,40 @@ func file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDescGZIP() []
 	return file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDescData
 }
 
-var file_chainguard_platform_libraries_v2beta1_artifacts_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_chainguard_platform_libraries_v2beta1_artifacts_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_chainguard_platform_libraries_v2beta1_artifacts_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_chainguard_platform_libraries_v2beta1_artifacts_proto_goTypes = []any{
 	(Ecosystem)(0),                                  // 0: chainguard.platform.libraries.v2beta1.Ecosystem
-	(*Artifact)(nil),                                // 1: chainguard.platform.libraries.v2beta1.Artifact
-	(*ArtifactVersion)(nil),                         // 2: chainguard.platform.libraries.v2beta1.ArtifactVersion
-	(*ListArtifactsRequest)(nil),                    // 3: chainguard.platform.libraries.v2beta1.ListArtifactsRequest
-	(*ListArtifactsResponse)(nil),                   // 4: chainguard.platform.libraries.v2beta1.ListArtifactsResponse
-	(*ListArtifactVersionsRequest)(nil),             // 5: chainguard.platform.libraries.v2beta1.ListArtifactVersionsRequest
-	(*ListArtifactVersionsResponse)(nil),            // 6: chainguard.platform.libraries.v2beta1.ListArtifactVersionsResponse
-	(*GetArtifactCountRequest)(nil),                 // 7: chainguard.platform.libraries.v2beta1.GetArtifactCountRequest
-	(*GetArtifactCountResponse)(nil),                // 8: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse
-	(*GetArtifactCountResponse_EcosystemCount)(nil), // 9: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.EcosystemCount
-	(*timestamppb.Timestamp)(nil),                   // 10: google.protobuf.Timestamp
+	(SourceType)(0),                                 // 1: chainguard.platform.libraries.v2beta1.SourceType
+	(*Artifact)(nil),                                // 2: chainguard.platform.libraries.v2beta1.Artifact
+	(*ArtifactVersion)(nil),                         // 3: chainguard.platform.libraries.v2beta1.ArtifactVersion
+	(*ListArtifactsRequest)(nil),                    // 4: chainguard.platform.libraries.v2beta1.ListArtifactsRequest
+	(*ListArtifactsResponse)(nil),                   // 5: chainguard.platform.libraries.v2beta1.ListArtifactsResponse
+	(*ListArtifactVersionsRequest)(nil),             // 6: chainguard.platform.libraries.v2beta1.ListArtifactVersionsRequest
+	(*ListArtifactVersionsResponse)(nil),            // 7: chainguard.platform.libraries.v2beta1.ListArtifactVersionsResponse
+	(*GetArtifactCountRequest)(nil),                 // 8: chainguard.platform.libraries.v2beta1.GetArtifactCountRequest
+	(*GetArtifactCountResponse)(nil),                // 9: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse
+	(*GetArtifactCountResponse_EcosystemCount)(nil), // 10: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.EcosystemCount
+	(*timestamppb.Timestamp)(nil),                   // 11: google.protobuf.Timestamp
 }
 var file_chainguard_platform_libraries_v2beta1_artifacts_proto_depIdxs = []int32{
 	0,  // 0: chainguard.platform.libraries.v2beta1.Artifact.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	10, // 1: chainguard.platform.libraries.v2beta1.Artifact.create_time:type_name -> google.protobuf.Timestamp
-	10, // 2: chainguard.platform.libraries.v2beta1.Artifact.update_time:type_name -> google.protobuf.Timestamp
-	10, // 3: chainguard.platform.libraries.v2beta1.ArtifactVersion.create_time:type_name -> google.protobuf.Timestamp
-	10, // 4: chainguard.platform.libraries.v2beta1.ArtifactVersion.update_time:type_name -> google.protobuf.Timestamp
+	11, // 1: chainguard.platform.libraries.v2beta1.Artifact.create_time:type_name -> google.protobuf.Timestamp
+	11, // 2: chainguard.platform.libraries.v2beta1.Artifact.update_time:type_name -> google.protobuf.Timestamp
+	11, // 3: chainguard.platform.libraries.v2beta1.ArtifactVersion.create_time:type_name -> google.protobuf.Timestamp
+	11, // 4: chainguard.platform.libraries.v2beta1.ArtifactVersion.update_time:type_name -> google.protobuf.Timestamp
 	0,  // 5: chainguard.platform.libraries.v2beta1.ListArtifactsRequest.ecosystems:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	1,  // 6: chainguard.platform.libraries.v2beta1.ListArtifactsResponse.artifacts:type_name -> chainguard.platform.libraries.v2beta1.Artifact
-	2,  // 7: chainguard.platform.libraries.v2beta1.ListArtifactVersionsResponse.artifact_versions:type_name -> chainguard.platform.libraries.v2beta1.ArtifactVersion
+	2,  // 6: chainguard.platform.libraries.v2beta1.ListArtifactsResponse.artifacts:type_name -> chainguard.platform.libraries.v2beta1.Artifact
+	3,  // 7: chainguard.platform.libraries.v2beta1.ListArtifactVersionsResponse.artifact_versions:type_name -> chainguard.platform.libraries.v2beta1.ArtifactVersion
 	0,  // 8: chainguard.platform.libraries.v2beta1.GetArtifactCountRequest.ecosystems:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	9,  // 9: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.counts:type_name -> chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.EcosystemCount
+	10, // 9: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.counts:type_name -> chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.EcosystemCount
 	0,  // 10: chainguard.platform.libraries.v2beta1.GetArtifactCountResponse.EcosystemCount.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	3,  // 11: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifacts:input_type -> chainguard.platform.libraries.v2beta1.ListArtifactsRequest
-	5,  // 12: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifactVersions:input_type -> chainguard.platform.libraries.v2beta1.ListArtifactVersionsRequest
-	7,  // 13: chainguard.platform.libraries.v2beta1.ArtifactsService.GetArtifactCount:input_type -> chainguard.platform.libraries.v2beta1.GetArtifactCountRequest
-	4,  // 14: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifacts:output_type -> chainguard.platform.libraries.v2beta1.ListArtifactsResponse
-	6,  // 15: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifactVersions:output_type -> chainguard.platform.libraries.v2beta1.ListArtifactVersionsResponse
-	8,  // 16: chainguard.platform.libraries.v2beta1.ArtifactsService.GetArtifactCount:output_type -> chainguard.platform.libraries.v2beta1.GetArtifactCountResponse
+	4,  // 11: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifacts:input_type -> chainguard.platform.libraries.v2beta1.ListArtifactsRequest
+	6,  // 12: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifactVersions:input_type -> chainguard.platform.libraries.v2beta1.ListArtifactVersionsRequest
+	8,  // 13: chainguard.platform.libraries.v2beta1.ArtifactsService.GetArtifactCount:input_type -> chainguard.platform.libraries.v2beta1.GetArtifactCountRequest
+	5,  // 14: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifacts:output_type -> chainguard.platform.libraries.v2beta1.ListArtifactsResponse
+	7,  // 15: chainguard.platform.libraries.v2beta1.ArtifactsService.ListArtifactVersions:output_type -> chainguard.platform.libraries.v2beta1.ListArtifactVersionsResponse
+	9,  // 16: chainguard.platform.libraries.v2beta1.ArtifactsService.GetArtifactCount:output_type -> chainguard.platform.libraries.v2beta1.GetArtifactCountResponse
 	14, // [14:17] is the sub-list for method output_type
 	11, // [11:14] is the sub-list for method input_type
 	11, // [11:11] is the sub-list for extension type_name
@@ -954,7 +1021,7 @@ func file_chainguard_platform_libraries_v2beta1_artifacts_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDesc), len(file_chainguard_platform_libraries_v2beta1_artifacts_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,

@@ -162,8 +162,9 @@ var _ libraries.LibraryPolicyBlockEventsClient = (*MockLibraryPolicyBlockEventsC
 type MockLibraryPolicyBlockEventsClient struct {
 	libraries.LibraryPolicyBlockEventsClient
 
-	OnList    []LibraryPolicyBlockEventsOnList
-	OnSummary []LibraryPolicyBlockEventsOnSummary
+	OnList         []LibraryPolicyBlockEventsOnList
+	OnSummary      []LibraryPolicyBlockEventsOnSummary
+	OnIndexSummary []LibraryPolicyBlockEventsOnIndexSummary
 }
 
 type LibraryPolicyBlockEventsOnList struct {
@@ -189,6 +190,21 @@ type LibraryPolicyBlockEventsOnSummary struct {
 
 func (m MockLibraryPolicyBlockEventsClient) GetBlockEventSummary(_ context.Context, given *libraries.LibraryPolicyBlockEventSummaryFilter, _ ...grpc.CallOption) (*libraries.LibraryPolicyBlockEventSummary, error) {
 	for _, o := range m.OnSummary {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Summary, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+type LibraryPolicyBlockEventsOnIndexSummary struct {
+	Given   *libraries.LibraryPolicyBlockEventSummaryFilter
+	Summary *libraries.LibraryPackageIndexRefusalSummary
+	Error   error
+}
+
+func (m MockLibraryPolicyBlockEventsClient) GetPackageIndexRefusalSummary(_ context.Context, given *libraries.LibraryPolicyBlockEventSummaryFilter, _ ...grpc.CallOption) (*libraries.LibraryPackageIndexRefusalSummary, error) {
+	for _, o := range m.OnIndexSummary {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.Summary, o.Error
 		}

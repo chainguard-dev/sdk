@@ -267,3 +267,21 @@ enum Ecosystem {
   // JavaScript ecosystem (npm).
   ECOSYSTEM_JAVASCRIPT = 3;
 }
+
+// SourceType is the origin of a catalog version. It mirrors v1's
+// chainguard.platform.libraries.SourceType value for value, and is declared
+// here, beside Ecosystem, so that every v2beta1 service shares one definition.
+// No ArtifactsService message uses it.
+enum SourceType {
+  // Unspecified or unknown origin.
+  SOURCE_TYPE_UNSPECIFIED = 0;
+
+  // A Chainguard-built version.
+  SOURCE_TYPE_INTERNAL = 1;
+
+  // A remediated rebuild of a version.
+  SOURCE_TYPE_INTERNAL_REMEDIATED = 2;
+
+  // A version mirrored from its upstream registry.
+  SOURCE_TYPE_UPSTREAM_REGISTRY = 3;
+}
