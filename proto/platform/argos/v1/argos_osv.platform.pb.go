@@ -2200,8 +2200,8 @@ func (*DumpOSVRequest) Descriptor() ([]byte, []int) {
 // provenance. Subsequent messages carry raw tar.gz chunks via DumpOSVResponse.
 type DumpOSVMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// generated_at is when the archive was built: nightly for a coalition
-	// member, during the request for a mitigation partner.
+	// generated_at is when the archive was built: during the request for a
+	// mitigation partner or from a streaming server, otherwise nightly.
 	GeneratedAt *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=generated_at,proto3" json:"generated_at,omitempty"`
 	// Deprecated: use DumpOSVTrailer.size_bytes. size_bytes is the archive's
 	// length in bytes, or 0 from a streaming server, which does not know it

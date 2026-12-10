@@ -63,7 +63,7 @@ and, if it declared any, its package interests. The service exposes four RPCs:
 | `Query` | `POST /argos/v1/osv/query` | Query vulnerabilities affecting a package at a version |
 | `QueryBatch` | `POST /argos/v1/osv/querybatch` | Batch form of Query |
 | `GetVuln` | `GET /argos/v1/osv/vulns/{id}` | Fetch a single OSV record by ID |
-| `Dump` | `GET /argos/v1/osv/dump` | Stream a tar.gz archive of the records the caller reads: built nightly for coalition members, on request for mitigation partners |
+| `Dump` | `GET /argos/v1/osv/dump` | Stream a tar.gz archive of the records the caller reads: built on request for mitigation partners, and for coalition members by a streaming server, otherwise nightly |
 
 Records are returned in [OSV schema](https://ossf.github.io/osv-schema/) format.
 

@@ -49,12 +49,14 @@ type ArgosOSVClient interface {
 	// total_skipped_records counts the records left out because they could not
 	// be read. The first message is DumpOSVMetadata; the messages after it are
 	// the archive's chunks, and a streaming server ends with DumpOSVTrailer.
-	// A coalition member receives the archive built nightly. A mitigation
-	// partner receives one built for the request, without withdrawn
-	// duplicates. Building it fails with RESOURCE_EXHAUSTED, before
-	// the first message, when the partner started a Dump too recently or when
-	// its archive would be too large or take too long to build; the error
-	// message names the bound.
+	// A coalition member receives the archive built nightly, or from a
+	// streaming server one built for the request. A mitigation partner
+	// receives one built for the request, without withdrawn duplicates.
+	// Building it fails with RESOURCE_EXHAUSTED when the caller started a Dump
+	// too recently or when its archive would be too large or take too long to
+	// build; the error message names the bound. Only a streaming server
+	// refuses a coalition member this way, and it may refuse after chunks were
+	// sent, ending the stream without DumpOSVTrailer.
 	//
 	// The server requires one of the identity types described on ArgosOSV and
 	// CAP_ARGOS_OSV_DUMP in the caller's token. A coalition member may hold
@@ -143,12 +145,14 @@ type ArgosOSVServer interface {
 	// total_skipped_records counts the records left out because they could not
 	// be read. The first message is DumpOSVMetadata; the messages after it are
 	// the archive's chunks, and a streaming server ends with DumpOSVTrailer.
-	// A coalition member receives the archive built nightly. A mitigation
-	// partner receives one built for the request, without withdrawn
-	// duplicates. Building it fails with RESOURCE_EXHAUSTED, before
-	// the first message, when the partner started a Dump too recently or when
-	// its archive would be too large or take too long to build; the error
-	// message names the bound.
+	// A coalition member receives the archive built nightly, or from a
+	// streaming server one built for the request. A mitigation partner
+	// receives one built for the request, without withdrawn duplicates.
+	// Building it fails with RESOURCE_EXHAUSTED when the caller started a Dump
+	// too recently or when its archive would be too large or take too long to
+	// build; the error message names the bound. Only a streaming server
+	// refuses a coalition member this way, and it may refuse after chunks were
+	// sent, ending the stream without DumpOSVTrailer.
 	//
 	// The server requires one of the identity types described on ArgosOSV and
 	// CAP_ARGOS_OSV_DUMP in the caller's token. A coalition member may hold

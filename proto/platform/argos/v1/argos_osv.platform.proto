@@ -62,12 +62,14 @@ service ArgosOSV {
   // total_skipped_records counts the records left out because they could not
   // be read. The first message is DumpOSVMetadata; the messages after it are
   // the archive's chunks, and a streaming server ends with DumpOSVTrailer.
-  // A coalition member receives the archive built nightly. A mitigation
-  // partner receives one built for the request, without withdrawn
-  // duplicates. Building it fails with RESOURCE_EXHAUSTED, before
-  // the first message, when the partner started a Dump too recently or when
-  // its archive would be too large or take too long to build; the error
-  // message names the bound.
+  // A coalition member receives the archive built nightly, or from a
+  // streaming server one built for the request. A mitigation partner
+  // receives one built for the request, without withdrawn duplicates.
+  // Building it fails with RESOURCE_EXHAUSTED when the caller started a Dump
+  // too recently or when its archive would be too large or take too long to
+  // build; the error message names the bound. Only a streaming server
+  // refuses a coalition member this way, and it may refuse after chunks were
+  // sent, ending the stream without DumpOSVTrailer.
   //
   // The server requires one of the identity types described on ArgosOSV and
   // CAP_ARGOS_OSV_DUMP in the caller's token. A coalition member may hold
@@ -556,8 +558,8 @@ message DumpOSVRequest {}
 // DumpOSVMetadata is the first message in a Dump stream, carrying archive
 // provenance. Subsequent messages carry raw tar.gz chunks via DumpOSVResponse.
 message DumpOSVMetadata {
-  // generated_at is when the archive was built: nightly for a coalition
-  // member, during the request for a mitigation partner.
+  // generated_at is when the archive was built: during the request for a
+  // mitigation partner or from a streaming server, otherwise nightly.
   google.protobuf.Timestamp generated_at = 1 [json_name = "generated_at"];
   // Deprecated: use DumpOSVTrailer.size_bytes. size_bytes is the archive's
   // length in bytes, or 0 from a streaming server, which does not know it
