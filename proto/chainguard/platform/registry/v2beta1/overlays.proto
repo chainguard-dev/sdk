@@ -284,6 +284,8 @@ message OverlayRevision {
   string name = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The overlay's config as of this revision, rendered in full.
+  // Empty when the stored config could not be read; RollbackOverlay
+  // refuses such a revision.
   CustomOverlay config = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The identity that made the change. Empty for revisions recorded
@@ -355,6 +357,10 @@ message RollbackOverlayRequest {
 
   // When set, the rollback applies only if the overlay's current
   // revision equals it, and fails with Aborted otherwise.
+  // When unset, a rollback that changes the config is pinned to the
+  // revision current when it starts, so it cannot revert a concurrent
+  // rename: a change that commits in between fails it with Aborted, and
+  // the caller can retry.
   int64 expected_revision = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -410,6 +416,8 @@ message UpdateOverlayRequest {
   // equals it, and fails with Aborted otherwise, including when the
   // update would change nothing. Renames advance the revision too, so a
   // stale writer cannot revert one. Unset keeps last-write-wins.
+  // The precondition needs a revision-aware server: one that predates
+  // this field ignores it and applies the update unconditionally.
   // (-- api-linter: core::0134::request-unknown-fields=disabled
   //     aip.dev/not-precedent: The revision number is the concurrency
   //     token, so the value read from Overlay.revision, listed in the

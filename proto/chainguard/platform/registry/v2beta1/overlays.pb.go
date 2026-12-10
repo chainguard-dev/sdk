@@ -135,6 +135,8 @@ type OverlayRevision struct {
 	// The overlay's name as of this revision.
 	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	// The overlay's config as of this revision, rendered in full.
+	// Empty when the stored config could not be read; RollbackOverlay
+	// refuses such a revision.
 	Config *CustomOverlay `protobuf:"bytes,4,opt,name=config,proto3" json:"config,omitempty"`
 	// The identity that made the change. Empty for revisions recorded
 	// from before revision history existed.
@@ -420,6 +422,10 @@ type RollbackOverlayRequest struct {
 	Revision int64 `protobuf:"varint,2,opt,name=revision,proto3" json:"revision,omitempty"`
 	// When set, the rollback applies only if the overlay's current
 	// revision equals it, and fails with Aborted otherwise.
+	// When unset, a rollback that changes the config is pinned to the
+	// revision current when it starts, so it cannot revert a concurrent
+	// rename: a change that commits in between fails it with Aborted, and
+	// the caller can retry.
 	ExpectedRevision int64 `protobuf:"varint,3,opt,name=expected_revision,json=expectedRevision,proto3" json:"expected_revision,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -604,6 +610,8 @@ type UpdateOverlayRequest struct {
 	// equals it, and fails with Aborted otherwise, including when the
 	// update would change nothing. Renames advance the revision too, so a
 	// stale writer cannot revert one. Unset keeps last-write-wins.
+	// The precondition needs a revision-aware server: one that predates
+	// this field ignores it and applies the update unconditionally.
 	// (-- api-linter: core::0134::request-unknown-fields=disabled
 	//     aip.dev/not-precedent: The revision number is the concurrency
 	//     token, so the value read from Overlay.revision, listed in the
