@@ -60,6 +60,11 @@ func (r *usageRecorder) ListPatchLineLibraries(_ context.Context, req *v2beta1.L
 	return &v2beta1.ListPatchLineLibrariesResponse{}, nil
 }
 
+func (r *usageRecorder) ListPublishedSubversions(_ context.Context, req *v2beta1.ListPublishedSubversionsRequest) (*v2beta1.ListPublishedSubversionsResponse, error) {
+	r.called, r.req = "ListPublishedSubversions", req
+	return &v2beta1.ListPublishedSubversionsResponse{}, nil
+}
+
 // serveUsage sends one request through a gateway mux that has only
 // LibrariesUsageService registered, and returns what reached the server.
 func serveUsage(t *testing.T, method, target string) (*usageRecorder, *httptest.ResponseRecorder) {
@@ -84,6 +89,7 @@ func Test_LibrariesUsage_HTTPRoutesReachTheirRPC(t *testing.T) {
 		libs        = "/libraries/v2beta1/usedLibraries"
 		patchLines  = "/libraries/v2beta1/patchLines"
 		patchLibsRt = "/libraries/v2beta1/patchLineLibraries"
+		publishedRt = "/libraries/v2beta1/publishedSubversions"
 	)
 
 	for _, tt := range []struct {
@@ -109,6 +115,12 @@ func Test_LibrariesUsage_HTTPRoutesReachTheirRPC(t *testing.T) {
 	}, {
 		name:   "libraries with a Patch Line",
 		method: http.MethodGet, path: patchLibsRt, want: "ListPatchLineLibraries",
+	}, {
+		name:   "published subversions of named versions",
+		method: http.MethodGet, path: publishedRt, want: "ListPublishedSubversions",
+	}, {
+		name:   "no published-subversions route takes a path segment",
+		method: http.MethodGet, path: publishedRt + "/1.4.197-0.cgr.3", want: "",
 	}, {
 		name:   "no Patch Line route takes a path segment",
 		method: http.MethodGet, path: patchLines + "/org.yaml:snakeyaml", want: "",
@@ -279,6 +291,21 @@ func Test_LibrariesUsage_QueryBinding(t *testing.T) {
 			PageSize:  20,
 			PageToken: "patch-token",
 		},
+	}, {
+		name: "published subversions of named versions",
+		path: "/libraries/v2beta1/publishedSubversions",
+		query: url.Values{
+			"parent":       {org},
+			"ecosystem":    {"ECOSYSTEM_JAVA"},
+			"package_name": {"com.h2database:h2"},
+			"versions":     {"1.4.197", "2.2.224"},
+		},
+		want: &v2beta1.ListPublishedSubversionsRequest{
+			Parent:      org,
+			Ecosystem:   v2beta1.Ecosystem_ECOSYSTEM_JAVA,
+			PackageName: "com.h2database:h2",
+			Versions:    []string{"1.4.197", "2.2.224"},
+		},
 	}} {
 		t.Run(tt.name, func(t *testing.T) {
 			recorder, resp := serveUsage(t, http.MethodGet, tt.path+"?"+tt.query.Encode())
@@ -324,6 +351,10 @@ var requestStringFields = map[protoreflect.FullName]string{
 	"chainguard.platform.libraries.v2beta1.ListPatchLineLibrariesRequest.parent":     "organization UIDP",
 	"chainguard.platform.libraries.v2beta1.ListPatchLineLibrariesRequest.query":      "library name substring",
 	"chainguard.platform.libraries.v2beta1.ListPatchLineLibrariesRequest.page_token": "keyset token over lowercased name, ecosystem and name",
+
+	"chainguard.platform.libraries.v2beta1.ListPublishedSubversionsRequest.parent":       "organization UIDP",
+	"chainguard.platform.libraries.v2beta1.ListPublishedSubversionsRequest.package_name": "library package name",
+	"chainguard.platform.libraries.v2beta1.ListPublishedSubversionsRequest.versions":     "base version strings, never a subversion",
 }
 
 // Test_LibrariesUsage_NoRequestTakesASubversionString pins the contract half
@@ -336,8 +367,8 @@ func Test_LibrariesUsage_NoRequestTakesASubversionString(t *testing.T) {
 	if svc == nil {
 		t.Fatal("LibrariesUsageService is not in libraries_usage.proto")
 	}
-	if got := svc.Methods().Len(); got != 5 {
-		t.Errorf("LibrariesUsageService has %d methods, want 5", got)
+	if got := svc.Methods().Len(); got != 6 {
+		t.Errorf("LibrariesUsageService has %d methods, want 6", got)
 	}
 
 	seen := map[protoreflect.FullName]struct{}{}

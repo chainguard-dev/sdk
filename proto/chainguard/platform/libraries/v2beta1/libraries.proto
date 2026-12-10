@@ -35,7 +35,13 @@ option java_package = "com.chainguard.platform.libraries.v2beta1";
 // Show it as "Not assessed", the label of REMEDIATION_STATUS_NOT_ASSESSED,
 // never as zero counts and never blank. A library with neither status reads
 // the same: its usage is unset and its patch_line_status is
-// REMEDIATION_STATUS_NO_PATCH_LINE.
+// REMEDIATION_STATUS_NO_PATCH_LINE. An unpulled version still lists its
+// published public subversions, with what each fixes
+// (LibraryVersion.published_subversions); that list is no status.
+//
+// Without used_only and patch_lines_only, only catalog facts filter and page
+// the list (source_types, query, skip), the same for every organization. The
+// filters that read usage are refused there.
 //
 // A library is identified by ecosystem and package_name, never by a catalog
 // id. Python names are matched after PEP 503 normalization.
@@ -119,13 +125,27 @@ message Library {
   // (UsedLibrary.remediation_status) over the versions it uses. Unset when
   // the organization did not pull the library in the window.
   UsedLibrary usage = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many versions the catalog lists for the library, as v1
+  // Artifact.version_count counts them. Like latest_version and
+  // source_types, it reflects the requested source_types view. 0 when the
+  // catalog does not list the library.
+  int32 version_count = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the library's most recent catalog version was published to
+  // Chainguard Libraries, as v1 Artifact.updated_at. It reflects the
+  // requested source_types view. Unset when the catalog does not list the
+  // library.
+  google.protobuf.Timestamp update_time = 10
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // LibraryVersion is one version of a library, from the catalog or from the
 // organization's usage.
 message LibraryVersion {
   // The version, as the ecosystem spells it. A subversion is listed under the
-  // version it was cut from, in usage.subversions, never here.
+  // version it was cut from, in usage.subversions or published_subversions,
+  // never here.
   string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The origins under which the catalog lists this version, in a stable
@@ -146,6 +166,34 @@ message LibraryVersion {
   // With usage unset and patch_lines empty, the version carries no status and
   // no counts: show it as "Not assessed".
   UsedLibraryVersion usage = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When this version was first published to Chainguard Libraries, as v1
+  // ArtifactVersion.created_at: the earliest of its catalog entries, one per
+  // source type. Unset when the catalog does not list it.
+  google.protobuf.Timestamp create_time = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When this version was last published to Chainguard Libraries, as v1
+  // ArtifactVersion.updated_at: the latest of its catalog entries. Unset
+  // when the catalog does not list it.
+  google.protobuf.Timestamp update_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When this version was published to its upstream registry, as v1
+  // ArtifactVersion.upstream_published_date: the earliest of its catalog
+  // entries. Unset when it is not known or the catalog does not list it.
+  google.protobuf.Timestamp upstream_publish_time = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The published public Chainguard subversions of this version, with what
+  // each fixes. Set only when usage is unset: a version in use lists its
+  // subversions in usage.subversions, with handles. Unset when the version
+  // has no published public subversion.
+  //
+  // It is no status: the version still reads "Not assessed" unless
+  // patch_lines is non-empty.
+  PublishedSubversionList published_subversions = 8
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ListLibrariesRequest lists the libraries of one ecosystem.
@@ -194,6 +242,24 @@ message ListLibrariesRequest {
   google.protobuf.Timestamp last_pull_after = 7
       [(google.api.field_behavior) = OPTIONAL];
 
+  // The catalog view, as v1 ArtifactFilter.source_types: list the libraries
+  // with at least one catalog version of a listed source type. Empty gives
+  // the Chainguard-built view (internal and remediated versions; a library
+  // with upstream versions only is hidden); listing every source type gives
+  // the view with upstream. Catalog versions whose origin is unknown match no
+  // listed type: they count only in the empty view and when every source
+  // type is listed. The version-derived fields (latest_version, source_types,
+  // version_count, update_time) and total_count reflect the view. The view is
+  // the same for every organization.
+  //
+  // Allowed only with used_only and patch_lines_only both false, where the
+  // catalog drives the page; otherwise a non-empty list fails with
+  // INVALID_ARGUMENT, and a row's catalog fields are read in every source
+  // type, so a used library with upstream versions only keeps them.
+  // UNSPECIFIED fails with INVALID_ARGUMENT.
+  repeated SourceType source_types = 8
+      [(google.api.field_behavior) = OPTIONAL];
+
   // Maximum libraries to return. Default 50, maximum 100; a larger value is
   // read as 100.
   int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
@@ -211,6 +277,14 @@ message ListLibrariesRequest {
   // the default: "last_pull_time desc" with used_only, "package_name"
   // otherwise.
   string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
+
+  // Libraries to skip before the page, as v1 ListArtifacts pages by skip and
+  // page token: the page starts at the token's offset plus skip, or at skip
+  // without a token. 0 to 10000; a negative value or one over 10000 fails
+  // with INVALID_ARGUMENT. Allowed only with used_only and patch_lines_only
+  // both false, which page by offset; otherwise a non-zero value fails with
+  // INVALID_ARGUMENT.
+  int32 skip = 13 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // ListLibrariesResponse returns a page of libraries.
@@ -221,11 +295,15 @@ message ListLibrariesResponse {
   // Token for the next page; empty when there are no more.
   string next_page_token = 2;
 
-  // Total libraries matching the request: the catalog's total with used_only
-  // and patch_lines_only both false, otherwise the exact number of used
-  // libraries, Patch Line libraries, or used libraries with an Active Patch
-  // Line that match.
+  // Total libraries matching the request: the catalog's total in the
+  // requested source_types view with used_only and patch_lines_only both
+  // false, otherwise the exact number of used libraries, Patch Line
+  // libraries, or used libraries with an Active Patch Line that match.
   optional int64 total_count = 3;
+
+  // The offset of the page's first library: the request token's offset plus
+  // skip. 0 with used_only or patch_lines_only.
+  int32 skipped = 4;
 }
 
 // ListLibraryVersionsRequest pages one library's versions.
@@ -263,6 +341,21 @@ message ListLibraryVersionsRequest {
   // INVALID_ARGUMENT.
   CveSeverityFilter cve_filter = 7 [(google.api.field_behavior) = OPTIONAL];
 
+  // The catalog view, as v1 ArtifactVersionFilter.source_types: list the
+  // versions the catalog lists under a listed source type. Empty gives the
+  // Chainguard-built view (internal and remediated versions); listing every
+  // source type gives the view with upstream. Catalog versions whose origin
+  // is unknown match no listed type: they appear only in the empty view and
+  // when every source type is listed. It filters what the catalog has, the
+  // same for every organization; build_filter, with used_only, filters what
+  // the organization pulled.
+  //
+  // Allowed only without used_only, where the catalog drives the page;
+  // otherwise a non-empty list fails with INVALID_ARGUMENT. UNSPECIFIED
+  // fails with INVALID_ARGUMENT.
+  repeated SourceType source_types = 8
+      [(google.api.field_behavior) = OPTIONAL];
+
   // Maximum versions to return. Default 50, maximum 100; a larger value is
   // read as 100.
   int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
@@ -284,4 +377,10 @@ message ListLibraryVersionsResponse {
 
   // Token for the next page; empty when there are no more.
   string next_page_token = 2;
+
+  // Total versions matching the request. Without used_only: the library's
+  // catalog versions in the requested source_types view that match query,
+  // exact because the library's list is read whole. With used_only:
+  // ListUsedLibraryVersionsResponse.total_count.
+  optional int64 total_count = 3;
 }

@@ -43,7 +43,13 @@ const (
 // Show it as "Not assessed", the label of REMEDIATION_STATUS_NOT_ASSESSED,
 // never as zero counts and never blank. A library with neither status reads
 // the same: its usage is unset and its patch_line_status is
-// REMEDIATION_STATUS_NO_PATCH_LINE.
+// REMEDIATION_STATUS_NO_PATCH_LINE. An unpulled version still lists its
+// published public subversions, with what each fixes
+// (LibraryVersion.published_subversions); that list is no status.
+//
+// Without used_only and patch_lines_only, only catalog facts filter and page
+// the list (source_types, query, skip), the same for every organization. The
+// filters that read usage are refused there.
 //
 // A library is identified by ecosystem and package_name, never by a catalog
 // id. Python names are matched after PEP 503 normalization.
@@ -118,7 +124,13 @@ func (c *librariesServiceClient) ListLibraryVersions(ctx context.Context, in *Li
 // Show it as "Not assessed", the label of REMEDIATION_STATUS_NOT_ASSESSED,
 // never as zero counts and never blank. A library with neither status reads
 // the same: its usage is unset and its patch_line_status is
-// REMEDIATION_STATUS_NO_PATCH_LINE.
+// REMEDIATION_STATUS_NO_PATCH_LINE. An unpulled version still lists its
+// published public subversions, with what each fixes
+// (LibraryVersion.published_subversions); that list is no status.
+//
+// Without used_only and patch_lines_only, only catalog facts filter and page
+// the list (source_types, query, skip), the same for every organization. The
+// filters that read usage are refused there.
 //
 // A library is identified by ecosystem and package_name, never by a catalog
 // id. Python names are matched after PEP 503 normalization.

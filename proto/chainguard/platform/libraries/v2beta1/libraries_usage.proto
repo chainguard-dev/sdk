@@ -24,7 +24,8 @@ option java_package = "com.chainguard.platform.libraries.v2beta1";
 // pulled through the Chainguard Repository in the last 90 days: the versions
 // in use, the Chainguard subversions of each, when each was last pulled, and
 // their High and Critical CVEs. It also reports the Patch Lines of every
-// library that has one, whether the organization uses the library or not.
+// library that has one, and the published public subversions of any version,
+// whether the organization uses the library or not.
 //
 // The window is fixed on the server at 90 days before the request; no request
 // sets it. A version is in use when the organization pulled it in the window,
@@ -53,6 +54,8 @@ option java_package = "com.chainguard.platform.libraries.v2beta1";
 // ListUsedLibraryVersionCves also answers for an Active Patch Line version the
 // organization does not use. ListPatchLines and ListPatchLineLibraries have no
 // NOT_FOUND: a library with no Active Patch Line is left out.
+// ListPublishedSubversions has none either: a version with no published public
+// subversion is left out.
 //
 // Every RPC reuses capability libraries.request_groups.list; the name is
 // historical. No RPC writes.
@@ -182,6 +185,35 @@ service LibrariesUsageService {
         "Chainguard maintains on a fork line), by name, with its Patch Lines "
         "and its Patch Line status; optionally for one ecosystem, and "
         "filtered by Patch Line status."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // ListPublishedSubversions returns the published public Chainguard
+  // subversions of up to 100 named versions of one library, with what each
+  // fixes, whether the organization uses the versions or not. A version with
+  // none is left out; there is no NOT_FOUND.
+  //
+  // The answer is the same for every organization, and the same whether or
+  // not any organization tracks the version: it is read only from the public
+  // catalog and published fix data, never from facts that exist because a
+  // version is tracked. It carries no handle, pull time, count or severity,
+  // and it is no status.
+  // protolint:disable:next MAX_LINE_LENGTH
+  rpc ListPublishedSubversions(ListPublishedSubversionsRequest) returns (ListPublishedSubversionsResponse) {
+    option (google.api.http) = {get: "/libraries/v2beta1/publishedSubversions"};
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the published public Chainguard subversions of up to 100 named "
+        "versions of one library, newest first, with each subversion's "
+        "publish time and the CVE and GHSA ids it fixes where its fix data "
+        "is known; the same for every organization."
       read_only: true
       destructive: false
       idempotent: true
@@ -819,6 +851,94 @@ message ListPatchLineLibrariesResponse {
   optional int64 total_count = 3;
 }
 
+// PublishedSubversion is one published public Chainguard subversion of a
+// version. It is read from the public catalog and published fix data only.
+message PublishedSubversion {
+  // The version string as served, spelled as Subversion.version spells it:
+  // "1.4.197-0.cgr.3" (Java), "2.31.0+cgr.1" (Python) or "1.2.3-cgr.1"
+  // (JavaScript). A private subversion, or one served only from a
+  // confidential registry, is never listed.
+  string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When Chainguard published this subversion, as Subversion.publish_time
+  // works it out. Unset when it is not known.
+  google.protobuf.Timestamp publish_time = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Whether fixes is known: KNOWN or UNKNOWN, never NOT_AVAILABLE. Read it
+  // before fixes: with UNKNOWN, fixes is empty and means "not known", never
+  // "fixes nothing".
+  FixDataState fix_data_state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The CVE and GHSA ids this subversion's own published fix data records as
+  // fixed. Set only when fix_data_state is KNOWN; a KNOWN subversion with no
+  // entry records no CVE fix. They are not matched against the base
+  // version's CVEs, and no CGP id is listed.
+  repeated PublishedFix fixes = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// PublishedFix is one id a published public subversion fixes.
+message PublishedFix {
+  // A CVE id ("CVE-2026-22145") or a GHSA id ("GHSA-xxxx-xxxx-xxxx"). No
+  // other kind of id is returned.
+  string cve_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// PublishedSubversionList is the published public subversions of one version.
+message PublishedSubversionList {
+  // The version the subversions were cut from, as the request named it.
+  string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Newest first, by publish_time; subversions with no publish_time come
+  // last, and ties are broken by version string. Capped at the newest 100;
+  // subversion_count is the total. Never empty.
+  repeated PublishedSubversion subversions = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // How many published public subversions the version has, including any
+  // beyond the cap, so a truncated list is told apart from a complete one.
+  int32 subversion_count = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListPublishedSubversionsRequest names up to 100 versions of one library.
+// (-- api-linter: core::0158::request-page-size-field=disabled
+//     aip.dev/not-precedent: at most 100 versions, not paged. --)
+// (-- api-linter: core::0158::request-page-token-field=disabled
+//     aip.dev/not-precedent: at most 100 versions, not paged. --)
+message ListPublishedSubversionsRequest {
+  // The organization the caller reads for. The response does not depend on
+  // it: the list is the same for every organization.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // The library's ecosystem. UNSPECIFIED fails with INVALID_ARGUMENT.
+  Ecosystem ecosystem = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The library's canonical package name. Python names match after PEP 503
+  // normalization. Empty fails with INVALID_ARGUMENT.
+  string package_name = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // 1 to 100 version strings of the library, as the ecosystem spells them;
+  // a subversion string names nothing. None, more than 100 entries, or an
+  // empty string fails with INVALID_ARGUMENT. The bound counts the entries
+  // as sent; a version named more than once returns one list. Over REST the
+  // versions go in the query string; a caller whose URL would exceed the
+  // gateway's limit splits the list.
+  repeated string versions = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListPublishedSubversionsResponse returns the named versions that have a
+// published public subversion.
+// (-- api-linter: core::0158::response-next-page-token-field=disabled
+//     aip.dev/not-precedent: at most 100 versions, not paged. --)
+message ListPublishedSubversionsResponse {
+  // One list per named version with at least one published public
+  // subversion. A named version with none is left out.
+  repeated PublishedSubversionList published_subversion_lists = 1;
+}
+
 // RemediationStatus is the High and Critical CVE status of a version in use,
 // or of a library across its versions in use. It is computed from CVE and
 // published public fix data only, never from what the organization pulled.
@@ -914,13 +1034,15 @@ enum FixDataState {
   // Not computed.
   FIX_DATA_STATE_UNSPECIFIED = 0;
 
-  // The subversion's recorded fixes are read in full, and the counts beside
-  // this value are set. They can still under-report: a fix recorded under an
-  // id that is not matched to its CVE is not counted.
+  // The subversion's recorded fixes are read in full, and the facts beside
+  // this value are set: the CVE counts, or PublishedSubversion.fixes. The
+  // counts can still under-report: a fix recorded under an id that is not
+  // matched to its CVE is not counted.
   FIX_DATA_STATE_KNOWN = 1;
 
   // Chainguard has no reliable record of this subversion's fixes yet. The
-  // counts are unset. It may become KNOWN later without a client change.
+  // counts are unset, and PublishedSubversion.fixes is empty. It may become
+  // KNOWN later without a client change.
   FIX_DATA_STATE_UNKNOWN = 2;
 
   // Fix data for this subversion is not available through this service. The
