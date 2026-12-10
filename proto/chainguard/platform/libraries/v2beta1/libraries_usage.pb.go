@@ -2399,9 +2399,11 @@ type PublishedSubversion struct {
 	// "fixes nothing".
 	FixDataState FixDataState `protobuf:"varint,3,opt,name=fix_data_state,json=fixDataState,proto3,enum=chainguard.platform.libraries.v2beta1.FixDataState" json:"fix_data_state,omitempty"`
 	// The CVE and GHSA ids this subversion's own published fix data records as
-	// fixed. Set only when fix_data_state is KNOWN; a KNOWN subversion with no
-	// entry records no CVE fix. They are not matched against the base
-	// version's CVEs, and no CGP id is listed.
+	// fixed. Set only when fix_data_state is KNOWN, and then never empty: a
+	// subversion that no recorded fix reaches reads UNKNOWN, never KNOWN with
+	// no entry, and so does every subversion of a version with no recorded
+	// fix. They are not matched against the base version's CVEs, and no CGP
+	// id is listed.
 	Fixes         []*PublishedFix `protobuf:"bytes,4,rep,name=fixes,proto3" json:"fixes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
