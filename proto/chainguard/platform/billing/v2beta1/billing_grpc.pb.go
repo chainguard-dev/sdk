@@ -24,6 +24,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	BillingService_CreateCheckoutSession_FullMethodName = "/chainguard.platform.billing.v2beta1.BillingService/CreateCheckoutSession"
 	BillingService_TopUp_FullMethodName                 = "/chainguard.platform.billing.v2beta1.BillingService/TopUp"
+	BillingService_GetCreditsBalance_FullMethodName     = "/chainguard.platform.billing.v2beta1.BillingService/GetCreditsBalance"
 	BillingService_CreateCardSession_FullMethodName     = "/chainguard.platform.billing.v2beta1.BillingService/CreateCardSession"
 	BillingService_CreatePortalSession_FullMethodName   = "/chainguard.platform.billing.v2beta1.BillingService/CreatePortalSession"
 )
@@ -33,8 +34,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
 // BillingService starts self-serve plan purchases and card management for an
-// organization. Payment pages are hosted by the payment provider; no card data
-// passes through this API.
+// organization, and reports its Chainguard Credits balance. Payment pages are
+// hosted by the payment provider; no card data passes through this API.
 type BillingServiceClient interface {
 	// CreateCheckoutSession opens a hosted checkout page where an owner enters a
 	// card to buy the Team plan, for a Starter organization, or Workspaces and
@@ -52,6 +53,11 @@ type BillingServiceClient interface {
 	// (-- api-linter: core::0136::http-uri-suffix=disabled
 	//     aip.dev/not-precedent: a top-up is a purchase, not a resource. --)
 	TopUp(ctx context.Context, in *TopUpRequest, opts ...grpc.CallOption) (*TopUpResponse, error)
+	// GetCreditsBalance reports how much of the organization's Chainguard
+	// Credits balance is left, or that its usage is charged monthly instead.
+	// One balance pays for every metered product's usage past the plan's
+	// allowance, so it is not split by product.
+	GetCreditsBalance(ctx context.Context, in *GetCreditsBalanceRequest, opts ...grpc.CallOption) (*CreditsBalance, error)
 	// CreateCardSession opens a hosted page where an owner saves a card for
 	// the organization without buying anything. It becomes the card the
 	// organization's plan and compute are charged to, replacing any earlier
@@ -99,6 +105,16 @@ func (c *billingServiceClient) TopUp(ctx context.Context, in *TopUpRequest, opts
 	return out, nil
 }
 
+func (c *billingServiceClient) GetCreditsBalance(ctx context.Context, in *GetCreditsBalanceRequest, opts ...grpc.CallOption) (*CreditsBalance, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreditsBalance)
+	err := c.cc.Invoke(ctx, BillingService_GetCreditsBalance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *billingServiceClient) CreateCardSession(ctx context.Context, in *CreateCardSessionRequest, opts ...grpc.CallOption) (*CardSession, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CardSession)
@@ -124,8 +140,8 @@ func (c *billingServiceClient) CreatePortalSession(ctx context.Context, in *Crea
 // for forward compatibility.
 //
 // BillingService starts self-serve plan purchases and card management for an
-// organization. Payment pages are hosted by the payment provider; no card data
-// passes through this API.
+// organization, and reports its Chainguard Credits balance. Payment pages are
+// hosted by the payment provider; no card data passes through this API.
 type BillingServiceServer interface {
 	// CreateCheckoutSession opens a hosted checkout page where an owner enters a
 	// card to buy the Team plan, for a Starter organization, or Workspaces and
@@ -143,6 +159,11 @@ type BillingServiceServer interface {
 	// (-- api-linter: core::0136::http-uri-suffix=disabled
 	//     aip.dev/not-precedent: a top-up is a purchase, not a resource. --)
 	TopUp(context.Context, *TopUpRequest) (*TopUpResponse, error)
+	// GetCreditsBalance reports how much of the organization's Chainguard
+	// Credits balance is left, or that its usage is charged monthly instead.
+	// One balance pays for every metered product's usage past the plan's
+	// allowance, so it is not split by product.
+	GetCreditsBalance(context.Context, *GetCreditsBalanceRequest) (*CreditsBalance, error)
 	// CreateCardSession opens a hosted page where an owner saves a card for
 	// the organization without buying anything. It becomes the card the
 	// organization's plan and compute are charged to, replacing any earlier
@@ -175,6 +196,9 @@ func (UnimplementedBillingServiceServer) CreateCheckoutSession(context.Context, 
 }
 func (UnimplementedBillingServiceServer) TopUp(context.Context, *TopUpRequest) (*TopUpResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method TopUp not implemented")
+}
+func (UnimplementedBillingServiceServer) GetCreditsBalance(context.Context, *GetCreditsBalanceRequest) (*CreditsBalance, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetCreditsBalance not implemented")
 }
 func (UnimplementedBillingServiceServer) CreateCardSession(context.Context, *CreateCardSessionRequest) (*CardSession, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateCardSession not implemented")
@@ -239,6 +263,24 @@ func _BillingService_TopUp_Handler(srv interface{}, ctx context.Context, dec fun
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BillingService_GetCreditsBalance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetCreditsBalanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BillingServiceServer).GetCreditsBalance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BillingService_GetCreditsBalance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BillingServiceServer).GetCreditsBalance(ctx, req.(*GetCreditsBalanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _BillingService_CreateCardSession_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(CreateCardSessionRequest)
 	if err := dec(in); err != nil {
@@ -289,6 +331,10 @@ var BillingService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "TopUp",
 			Handler:    _BillingService_TopUp_Handler,
+		},
+		{
+			MethodName: "GetCreditsBalance",
+			Handler:    _BillingService_GetCreditsBalance_Handler,
 		},
 		{
 			MethodName: "CreateCardSession",

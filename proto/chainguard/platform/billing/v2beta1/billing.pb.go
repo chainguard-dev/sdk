@@ -27,6 +27,66 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+// How the organization pays for metered usage.
+type CreditsBalance_State int32
+
+const (
+	// Unspecified state.
+	CreditsBalance_STATE_UNSPECIFIED CreditsBalance_State = 0
+	// The organization has no live Credits: it never bought any, its first
+	// purchase is not complete, or its Credits contract ended. balance_cents
+	// is zero.
+	CreditsBalance_STATE_NO_CREDITS CreditsBalance_State = 1
+	// Usage draws down a prepaid balance, balance_cents.
+	CreditsBalance_STATE_PREPAID CreditsBalance_State = 2
+	// Chainguard charges usage to the organization's card when each monthly
+	// statement closes, so there is no balance. balance_cents is zero.
+	CreditsBalance_STATE_MONTHLY CreditsBalance_State = 3
+)
+
+// Enum value maps for CreditsBalance_State.
+var (
+	CreditsBalance_State_name = map[int32]string{
+		0: "STATE_UNSPECIFIED",
+		1: "STATE_NO_CREDITS",
+		2: "STATE_PREPAID",
+		3: "STATE_MONTHLY",
+	}
+	CreditsBalance_State_value = map[string]int32{
+		"STATE_UNSPECIFIED": 0,
+		"STATE_NO_CREDITS":  1,
+		"STATE_PREPAID":     2,
+		"STATE_MONTHLY":     3,
+	}
+)
+
+func (x CreditsBalance_State) Enum() *CreditsBalance_State {
+	p := new(CreditsBalance_State)
+	*p = x
+	return p
+}
+
+func (x CreditsBalance_State) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (CreditsBalance_State) Descriptor() protoreflect.EnumDescriptor {
+	return file_chainguard_platform_billing_v2beta1_billing_proto_enumTypes[0].Descriptor()
+}
+
+func (CreditsBalance_State) Type() protoreflect.EnumType {
+	return &file_chainguard_platform_billing_v2beta1_billing_proto_enumTypes[0]
+}
+
+func (x CreditsBalance_State) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use CreditsBalance_State.Descriptor instead.
+func (CreditsBalance_State) EnumDescriptor() ([]byte, []int) {
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{5, 0}
+}
+
 // CreateCheckoutSessionRequest is the request message for
 // CreateCheckoutSession.
 // (-- api-linter: core::0133::request-resource-field=disabled
@@ -349,6 +409,108 @@ func (x *TopUpResponse) GetTerms() string {
 	return ""
 }
 
+// GetCreditsBalanceRequest is the request message for GetCreditsBalance.
+type GetCreditsBalanceRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The organization whose Credits balance to read.
+	Parent        string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetCreditsBalanceRequest) Reset() {
+	*x = GetCreditsBalanceRequest{}
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetCreditsBalanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetCreditsBalanceRequest) ProtoMessage() {}
+
+func (x *GetCreditsBalanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetCreditsBalanceRequest.ProtoReflect.Descriptor instead.
+func (*GetCreditsBalanceRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetCreditsBalanceRequest) GetParent() string {
+	if x != nil {
+		return x.Parent
+	}
+	return ""
+}
+
+// CreditsBalance is what an organization's Chainguard Credits have left.
+type CreditsBalance struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How the organization pays for metered usage.
+	State CreditsBalance_State `protobuf:"varint,1,opt,name=state,proto3,enum=chainguard.platform.billing.v2beta1.CreditsBalance_State" json:"state,omitempty"`
+	// What the prepaid balance has left, in US cents, rounded down to a whole
+	// cent; never below zero.
+	BalanceCents  int64 `protobuf:"varint,2,opt,name=balance_cents,json=balanceCents,proto3" json:"balance_cents,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreditsBalance) Reset() {
+	*x = CreditsBalance{}
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreditsBalance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreditsBalance) ProtoMessage() {}
+
+func (x *CreditsBalance) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreditsBalance.ProtoReflect.Descriptor instead.
+func (*CreditsBalance) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *CreditsBalance) GetState() CreditsBalance_State {
+	if x != nil {
+		return x.State
+	}
+	return CreditsBalance_STATE_UNSPECIFIED
+}
+
+func (x *CreditsBalance) GetBalanceCents() int64 {
+	if x != nil {
+		return x.BalanceCents
+	}
+	return 0
+}
+
 // CreateCardSessionRequest is the request message for CreateCardSession.
 // (-- api-linter: core::0133::request-resource-field=disabled
 //
@@ -363,7 +525,7 @@ type CreateCardSessionRequest struct {
 
 func (x *CreateCardSessionRequest) Reset() {
 	*x = CreateCardSessionRequest{}
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[4]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -375,7 +537,7 @@ func (x *CreateCardSessionRequest) String() string {
 func (*CreateCardSessionRequest) ProtoMessage() {}
 
 func (x *CreateCardSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[4]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -388,7 +550,7 @@ func (x *CreateCardSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateCardSessionRequest.ProtoReflect.Descriptor instead.
 func (*CreateCardSessionRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{4}
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateCardSessionRequest) GetParent() string {
@@ -411,7 +573,7 @@ type CardSession struct {
 
 func (x *CardSession) Reset() {
 	*x = CardSession{}
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[5]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -423,7 +585,7 @@ func (x *CardSession) String() string {
 func (*CardSession) ProtoMessage() {}
 
 func (x *CardSession) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[5]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -436,7 +598,7 @@ func (x *CardSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CardSession.ProtoReflect.Descriptor instead.
 func (*CardSession) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{5}
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CardSession) GetUrl() string {
@@ -468,7 +630,7 @@ type CreatePortalSessionRequest struct {
 
 func (x *CreatePortalSessionRequest) Reset() {
 	*x = CreatePortalSessionRequest{}
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[6]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -480,7 +642,7 @@ func (x *CreatePortalSessionRequest) String() string {
 func (*CreatePortalSessionRequest) ProtoMessage() {}
 
 func (x *CreatePortalSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[6]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -493,7 +655,7 @@ func (x *CreatePortalSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreatePortalSessionRequest.ProtoReflect.Descriptor instead.
 func (*CreatePortalSessionRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{6}
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *CreatePortalSessionRequest) GetParent() string {
@@ -514,7 +676,7 @@ type PortalSession struct {
 
 func (x *PortalSession) Reset() {
 	*x = PortalSession{}
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[7]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -526,7 +688,7 @@ func (x *PortalSession) String() string {
 func (*PortalSession) ProtoMessage() {}
 
 func (x *PortalSession) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[7]
+	mi := &file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -539,7 +701,7 @@ func (x *PortalSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PortalSession.ProtoReflect.Descriptor instead.
 func (*PortalSession) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{7}
+	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *PortalSession) GetUrl() string {
@@ -577,6 +739,17 @@ const file_chainguard_platform_billing_v2beta1_billing_proto_rawDesc = "" +
 	"\famount_cents\x18\x01 \x01(\x03B\x04\xe2A\x01\x03R\vamountCents\x12 \n" +
 	"\brepeated\x18\x02 \x01(\bB\x04\xe2A\x01\x03R\brepeated\x12\x1a\n" +
 	"\x05terms\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\x05terms\">\n" +
+	"\x18GetCreditsBalanceRequest\x12\"\n" +
+	"\x06parent\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\"\xee\x01\n" +
+	"\x0eCreditsBalance\x12U\n" +
+	"\x05state\x18\x01 \x01(\x0e29.chainguard.platform.billing.v2beta1.CreditsBalance.StateB\x04\xe2A\x01\x03R\x05state\x12)\n" +
+	"\rbalance_cents\x18\x02 \x01(\x03B\x04\xe2A\x01\x03R\fbalanceCents\"Z\n" +
+	"\x05State\x12\x15\n" +
+	"\x11STATE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10STATE_NO_CREDITS\x10\x01\x12\x11\n" +
+	"\rSTATE_PREPAID\x10\x02\x12\x11\n" +
+	"\rSTATE_MONTHLY\x10\x03\">\n" +
 	"\x18CreateCardSessionRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\"h\n" +
@@ -588,8 +761,7 @@ const file_chainguard_platform_billing_v2beta1_billing_proto_rawDesc = "" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\"'\n" +
 	"\rPortalSession\x12\x16\n" +
-	"\x03url\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03url2\x98\n" +
-	"\n" +
+	"\x03url\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03url2\xf0\f\n" +
 	"\x0eBillingService\x12\xd9\x02\n" +
 	"\x15CreateCheckoutSession\x12A.chainguard.platform.billing.v2beta1.CreateCheckoutSessionRequest\x1a4.chainguard.platform.billing.v2beta1.CheckoutSession\"\xc6\x01\x82\xd3\xe4\x93\x02&:\x01*\"!/billing/v2beta1/checkoutSessions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xe5\x19\x9a\xaf\xa8\xd2\x05\x87\x01\n" +
@@ -597,6 +769,9 @@ const file_chainguard_platform_billing_v2beta1_billing_proto_rawDesc = "" +
 	"\x05TopUp\x121.chainguard.platform.billing.v2beta1.TopUpRequest\x1a2.chainguard.platform.billing.v2beta1.TopUpResponse\"\x8a\x01\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/billing/v2beta1/topUps\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xe5\x19\x9a\xaf\xa8\xd2\x05V\n" +
 	"NCharge the organization's card for more prepaid Workspaces and Checks compute.\x10\x01 \x000\x01\x12\xd5\x02\n" +
+	"\x11GetCreditsBalance\x12=.chainguard.platform.billing.v2beta1.GetCreditsBalanceRequest\x1a3.chainguard.platform.billing.v2beta1.CreditsBalance\"\xcb\x01\x82\xd3\xe4\x93\x02!\x12\x1f/billing/v2beta1/creditsBalance\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe5\x19\x9a\xaf\xa8\xd2\x05\x91\x01\n" +
+	"\x84\x01Get how much of the organization's Chainguard Credits balance is left, in US cents, or whether its usage is charged monthly instead.\x10\x01\x18\x01 \x00(\x010\x00\x12\xd5\x02\n" +
 	"\x11CreateCardSession\x12=.chainguard.platform.billing.v2beta1.CreateCardSessionRequest\x1a0.chainguard.platform.billing.v2beta1.CardSession\"\xce\x01\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/billing/v2beta1/cardSessions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xe5\x19\x9a\xaf\xa8\xd2\x05\x93\x01\n" +
 	"\x8a\x01Open the hosted page where an organization owner saves the card the organization pays with, without buying anything. Returns the page URL.\x10\x01 \x000\x01\x12\xd3\x02\n" +
@@ -617,34 +792,41 @@ func file_chainguard_platform_billing_v2beta1_billing_proto_rawDescGZIP() []byte
 	return file_chainguard_platform_billing_v2beta1_billing_proto_rawDescData
 }
 
-var file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_chainguard_platform_billing_v2beta1_billing_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_chainguard_platform_billing_v2beta1_billing_proto_goTypes = []any{
-	(*CreateCheckoutSessionRequest)(nil), // 0: chainguard.platform.billing.v2beta1.CreateCheckoutSessionRequest
-	(*CheckoutSession)(nil),              // 1: chainguard.platform.billing.v2beta1.CheckoutSession
-	(*TopUpRequest)(nil),                 // 2: chainguard.platform.billing.v2beta1.TopUpRequest
-	(*TopUpResponse)(nil),                // 3: chainguard.platform.billing.v2beta1.TopUpResponse
-	(*CreateCardSessionRequest)(nil),     // 4: chainguard.platform.billing.v2beta1.CreateCardSessionRequest
-	(*CardSession)(nil),                  // 5: chainguard.platform.billing.v2beta1.CardSession
-	(*CreatePortalSessionRequest)(nil),   // 6: chainguard.platform.billing.v2beta1.CreatePortalSessionRequest
-	(*PortalSession)(nil),                // 7: chainguard.platform.billing.v2beta1.PortalSession
-	(*timestamppb.Timestamp)(nil),        // 8: google.protobuf.Timestamp
+	(CreditsBalance_State)(0),            // 0: chainguard.platform.billing.v2beta1.CreditsBalance.State
+	(*CreateCheckoutSessionRequest)(nil), // 1: chainguard.platform.billing.v2beta1.CreateCheckoutSessionRequest
+	(*CheckoutSession)(nil),              // 2: chainguard.platform.billing.v2beta1.CheckoutSession
+	(*TopUpRequest)(nil),                 // 3: chainguard.platform.billing.v2beta1.TopUpRequest
+	(*TopUpResponse)(nil),                // 4: chainguard.platform.billing.v2beta1.TopUpResponse
+	(*GetCreditsBalanceRequest)(nil),     // 5: chainguard.platform.billing.v2beta1.GetCreditsBalanceRequest
+	(*CreditsBalance)(nil),               // 6: chainguard.platform.billing.v2beta1.CreditsBalance
+	(*CreateCardSessionRequest)(nil),     // 7: chainguard.platform.billing.v2beta1.CreateCardSessionRequest
+	(*CardSession)(nil),                  // 8: chainguard.platform.billing.v2beta1.CardSession
+	(*CreatePortalSessionRequest)(nil),   // 9: chainguard.platform.billing.v2beta1.CreatePortalSessionRequest
+	(*PortalSession)(nil),                // 10: chainguard.platform.billing.v2beta1.PortalSession
+	(*timestamppb.Timestamp)(nil),        // 11: google.protobuf.Timestamp
 }
 var file_chainguard_platform_billing_v2beta1_billing_proto_depIdxs = []int32{
-	8, // 0: chainguard.platform.billing.v2beta1.CheckoutSession.expire_time:type_name -> google.protobuf.Timestamp
-	8, // 1: chainguard.platform.billing.v2beta1.CardSession.expire_time:type_name -> google.protobuf.Timestamp
-	0, // 2: chainguard.platform.billing.v2beta1.BillingService.CreateCheckoutSession:input_type -> chainguard.platform.billing.v2beta1.CreateCheckoutSessionRequest
-	2, // 3: chainguard.platform.billing.v2beta1.BillingService.TopUp:input_type -> chainguard.platform.billing.v2beta1.TopUpRequest
-	4, // 4: chainguard.platform.billing.v2beta1.BillingService.CreateCardSession:input_type -> chainguard.platform.billing.v2beta1.CreateCardSessionRequest
-	6, // 5: chainguard.platform.billing.v2beta1.BillingService.CreatePortalSession:input_type -> chainguard.platform.billing.v2beta1.CreatePortalSessionRequest
-	1, // 6: chainguard.platform.billing.v2beta1.BillingService.CreateCheckoutSession:output_type -> chainguard.platform.billing.v2beta1.CheckoutSession
-	3, // 7: chainguard.platform.billing.v2beta1.BillingService.TopUp:output_type -> chainguard.platform.billing.v2beta1.TopUpResponse
-	5, // 8: chainguard.platform.billing.v2beta1.BillingService.CreateCardSession:output_type -> chainguard.platform.billing.v2beta1.CardSession
-	7, // 9: chainguard.platform.billing.v2beta1.BillingService.CreatePortalSession:output_type -> chainguard.platform.billing.v2beta1.PortalSession
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	11, // 0: chainguard.platform.billing.v2beta1.CheckoutSession.expire_time:type_name -> google.protobuf.Timestamp
+	0,  // 1: chainguard.platform.billing.v2beta1.CreditsBalance.state:type_name -> chainguard.platform.billing.v2beta1.CreditsBalance.State
+	11, // 2: chainguard.platform.billing.v2beta1.CardSession.expire_time:type_name -> google.protobuf.Timestamp
+	1,  // 3: chainguard.platform.billing.v2beta1.BillingService.CreateCheckoutSession:input_type -> chainguard.platform.billing.v2beta1.CreateCheckoutSessionRequest
+	3,  // 4: chainguard.platform.billing.v2beta1.BillingService.TopUp:input_type -> chainguard.platform.billing.v2beta1.TopUpRequest
+	5,  // 5: chainguard.platform.billing.v2beta1.BillingService.GetCreditsBalance:input_type -> chainguard.platform.billing.v2beta1.GetCreditsBalanceRequest
+	7,  // 6: chainguard.platform.billing.v2beta1.BillingService.CreateCardSession:input_type -> chainguard.platform.billing.v2beta1.CreateCardSessionRequest
+	9,  // 7: chainguard.platform.billing.v2beta1.BillingService.CreatePortalSession:input_type -> chainguard.platform.billing.v2beta1.CreatePortalSessionRequest
+	2,  // 8: chainguard.platform.billing.v2beta1.BillingService.CreateCheckoutSession:output_type -> chainguard.platform.billing.v2beta1.CheckoutSession
+	4,  // 9: chainguard.platform.billing.v2beta1.BillingService.TopUp:output_type -> chainguard.platform.billing.v2beta1.TopUpResponse
+	6,  // 10: chainguard.platform.billing.v2beta1.BillingService.GetCreditsBalance:output_type -> chainguard.platform.billing.v2beta1.CreditsBalance
+	8,  // 11: chainguard.platform.billing.v2beta1.BillingService.CreateCardSession:output_type -> chainguard.platform.billing.v2beta1.CardSession
+	10, // 12: chainguard.platform.billing.v2beta1.BillingService.CreatePortalSession:output_type -> chainguard.platform.billing.v2beta1.PortalSession
+	8,  // [8:13] is the sub-list for method output_type
+	3,  // [3:8] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_billing_v2beta1_billing_proto_init() }
@@ -657,13 +839,14 @@ func file_chainguard_platform_billing_v2beta1_billing_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_billing_v2beta1_billing_proto_rawDesc), len(file_chainguard_platform_billing_v2beta1_billing_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   8,
+			NumEnums:      1,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_chainguard_platform_billing_v2beta1_billing_proto_goTypes,
 		DependencyIndexes: file_chainguard_platform_billing_v2beta1_billing_proto_depIdxs,
+		EnumInfos:         file_chainguard_platform_billing_v2beta1_billing_proto_enumTypes,
 		MessageInfos:      file_chainguard_platform_billing_v2beta1_billing_proto_msgTypes,
 	}.Build()
 	File_chainguard_platform_billing_v2beta1_billing_proto = out.File

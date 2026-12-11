@@ -18,8 +18,8 @@ option java_outer_classname = "BillingProto";
 option java_package = "com.chainguard.platform.billing.v2beta1";
 
 // BillingService starts self-serve plan purchases and card management for an
-// organization. Payment pages are hosted by the payment provider; no card data
-// passes through this API.
+// organization, and reports its Chainguard Credits balance. Payment pages are
+// hosted by the payment provider; no card data passes through this API.
 service BillingService {
   // CreateCheckoutSession opens a hosted checkout page where an owner enters a
   // card to buy the Team plan, for a Starter organization, or Workspaces and
@@ -73,6 +73,31 @@ service BillingService {
       idempotent: false
       open_world: true
       // Withheld from the MCP tool surface: it charges a card.
+      hidden: true
+    };
+  }
+
+  // GetCreditsBalance reports how much of the organization's Chainguard
+  // Credits balance is left, or that its usage is charged monthly instead.
+  // One balance pays for every metered product's usage past the plan's
+  // allowance, so it is not split by product.
+  rpc GetCreditsBalance(GetCreditsBalanceRequest) returns (CreditsBalance) {
+    option (google.api.http) = {
+      get: "/billing/v2beta1/creditsBalance"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {capabilities: [CAP_BILLING_MANAGE]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description: "Get how much of the organization's Chainguard Credits "
+                   "balance is left, in US cents, or whether its usage is "
+                   "charged monthly instead."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+      // Withheld from the MCP tool surface, as the organization's other
+      // billing RPCs are: only owners may see what it has paid for.
       hidden: true
     };
   }
@@ -236,6 +261,40 @@ message TopUpResponse {
   // What the card will be charged, for the client to show before it asks
   // for confirmation. Set by validate_only.
   string terms = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetCreditsBalanceRequest is the request message for GetCreditsBalance.
+message GetCreditsBalanceRequest {
+  // The organization whose Credits balance to read.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+}
+
+// CreditsBalance is what an organization's Chainguard Credits have left.
+message CreditsBalance {
+  // How the organization pays for metered usage.
+  enum State {
+    // Unspecified state.
+    STATE_UNSPECIFIED = 0;
+    // The organization has no live Credits: it never bought any, its first
+    // purchase is not complete, or its Credits contract ended. balance_cents
+    // is zero.
+    STATE_NO_CREDITS = 1;
+    // Usage draws down a prepaid balance, balance_cents.
+    STATE_PREPAID = 2;
+    // Chainguard charges usage to the organization's card when each monthly
+    // statement closes, so there is no balance. balance_cents is zero.
+    STATE_MONTHLY = 3;
+  }
+
+  // How the organization pays for metered usage.
+  State state = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What the prepaid balance has left, in US cents, rounded down to a whole
+  // cent; never below zero.
+  int64 balance_cents = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // CreateCardSessionRequest is the request message for CreateCardSession.

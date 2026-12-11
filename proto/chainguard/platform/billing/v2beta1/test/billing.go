@@ -41,8 +41,16 @@ var _ billing.BillingServiceClient = (*MockBillingServiceClient)(nil)
 type MockBillingServiceClient struct {
 	OnCreateCheckoutSession []CheckoutSessionCall
 	OnTopUp                 []TopUpCall
+	OnGetCreditsBalance     []CreditsBalanceCall
 	OnCreateCardSession     []CardSessionCall
 	OnCreatePortalSession   []PortalSessionCall
+}
+
+// CreditsBalanceCall is a canned GetCreditsBalance result.
+type CreditsBalanceCall struct {
+	Given    *billing.GetCreditsBalanceRequest
+	Response *billing.CreditsBalance
+	Error    error
 }
 
 // CardSessionCall is a canned CreateCardSession result.
@@ -102,6 +110,15 @@ func (m MockBillingServiceClient) CreatePortalSession(_ context.Context, in *bil
 
 func (m MockBillingServiceClient) TopUp(_ context.Context, in *billing.TopUpRequest, _ ...grpc.CallOption) (*billing.TopUpResponse, error) {
 	for _, c := range m.OnTopUp {
+		if cmp.Equal(in, c.Given, protocmp.Transform()) {
+			return c.Response, c.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", in)
+}
+
+func (m MockBillingServiceClient) GetCreditsBalance(_ context.Context, in *billing.GetCreditsBalanceRequest, _ ...grpc.CallOption) (*billing.CreditsBalance, error) {
+	for _, c := range m.OnGetCreditsBalance {
 		if cmp.Equal(in, c.Given, protocmp.Transform()) {
 			return c.Response, c.Error
 		}
