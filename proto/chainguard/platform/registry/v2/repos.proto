@@ -190,10 +190,7 @@ service ReposService {
     };
     option (chainguard.annotations.iam) = {
       enabled: {
-        capabilities: [
-          CAP_REPO_UPDATE,
-          CAP_REPO_INTERNAL_ADMIN
-        ]
+        capabilities: [CAP_REPO_UPDATE]
       }
     };
     option (chainguard.annotations.events) = {

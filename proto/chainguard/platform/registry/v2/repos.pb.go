@@ -2360,7 +2360,7 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\x11CATALOG_TIER_FIPS\x10\x03\x12\x13\n" +
 	"\x0fCATALOG_TIER_AI\x10\x04\x12\x19\n" +
 	"\x15CATALOG_TIER_DEVTOOLS\x10\x05\x12\x1b\n" +
-	"\x17CATALOG_TIER_COMMERCIAL\x10\x062\xaa\x12\n" +
+	"\x17CATALOG_TIER_COMMERCIAL\x10\x062\xa8\x12\n" +
 	"\fReposService\x12\xcf\x01\n" +
 	"\aGetRepo\x12/.chainguard.platform.registry.v2.GetRepoRequest\x1a%.chainguard.platform.registry.v2.Repo\"l\x82\xd3\xe4\x93\x02\x1d\x12\x1b/registry/v2/repos/{uid=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xc5\f\x9a\xaf\xa8\xd2\x057\n" +
@@ -2388,9 +2388,9 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\xa1\x01List the Chainguard Images catalog: published images and the upstream images each one replaces. Returns the full catalog regardless of the caller's entitlements.\x18\x01 \x00(\x010\x00\x12\xf7\x01\n" +
 	"\rGetRepoReadme\x125.chainguard.platform.registry.v2.GetRepoReadmeRequest\x1a+.chainguard.platform.registry.v2.RepoReadme\"\x81\x01\x82\xd3\xe4\x93\x02$\x12\"/registry/v2/repos/{uid=**}/readme\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xc5\f\x9a\xaf\xa8\xd2\x05E\n" +
-	"9Get the Markdown README for a container image repository.\x10\x01\x18\x01 \x00(\x010\x00\x12\xde\x02\n" +
-	"\x10UpdateRepoReadme\x128.chainguard.platform.registry.v2.UpdateRepoReadmeRequest\x1a+.chainguard.platform.registry.v2.RepoReadme\"\xe2\x01\x82\xd3\xe4\x93\x02=:\vrepo_readme2./registry/v2/repos/{repo_readme.uid=**}/readme\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
-	"\x04\xc4\f\xd1\f\x9a\xaf\xa8\xd2\x05F\n" +
+	"9Get the Markdown README for a container image repository.\x10\x01\x18\x01 \x00(\x010\x00\x12\xdc\x02\n" +
+	"\x10UpdateRepoReadme\x128.chainguard.platform.registry.v2.UpdateRepoReadmeRequest\x1a+.chainguard.platform.registry.v2.RepoReadme\"\xe0\x01\x82\xd3\xe4\x93\x02=:\vrepo_readme2./registry/v2/repos/{repo_readme.uid=**}/readme\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xc4\f\x9a\xaf\xa8\xd2\x05F\n" +
 	"<Update the Markdown README for a container image repository.\x10\x01 \x00(\x010\x00\xc2\xf0\x8e\xfc\v?\n" +
 	"4dev.chainguard.api.platform.registry.repo.updated.v1\x12\x05group\x18\x01Bm\n" +
 	"#com.chainguard.platform.registry.v2B\n" +
