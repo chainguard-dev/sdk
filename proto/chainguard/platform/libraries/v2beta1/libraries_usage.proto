@@ -568,6 +568,11 @@ message ListUsedLibrariesResponse {
 
   // Pulls recorded up to this time are included: "Last updated 2 hours ago".
   // Unset when the time is not known.
+  //
+  // A request with neither package_name nor package_names may be served from
+  // a precomputed summary. Then a library first pulled within about an hour
+  // before this time may not be listed yet, and a library's statuses and
+  // counts may be up to 24 hours behind ListUsedLibraryVersions.
   google.protobuf.Timestamp usage_update_time = 5;
 }
 

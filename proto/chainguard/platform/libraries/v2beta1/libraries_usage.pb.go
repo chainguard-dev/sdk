@@ -1393,6 +1393,11 @@ type ListUsedLibrariesResponse struct {
 	Skipped int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
 	// Pulls recorded up to this time are included: "Last updated 2 hours ago".
 	// Unset when the time is not known.
+	//
+	// A request with neither package_name nor package_names may be served from
+	// a precomputed summary. Then a library first pulled within about an hour
+	// before this time may not be listed yet, and a library's statuses and
+	// counts may be up to 24 hours behind ListUsedLibraryVersions.
 	UsageUpdateTime *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=usage_update_time,json=usageUpdateTime,proto3" json:"usage_update_time,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
