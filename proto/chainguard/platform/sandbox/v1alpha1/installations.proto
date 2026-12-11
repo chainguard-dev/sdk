@@ -21,7 +21,9 @@ option java_package = "com.chainguard.platform.sandbox.v1alpha1";
 service Installations {
   // ResolveGitHubInstallation returns the root group a guardener GitHub App
   // installation is linked to. The App is fixed on the server to the
-  // guardener App; the caller supplies only the installation ID.
+  // guardener App. The caller supplies the installation ID and may name the
+  // App it holds the installation ID for, which the server refuses unless it
+  // is the guardener App.
   //
   // The caller must hold CAP_SANDBOX_INSTALLATIONS_RESOLVE (internal only) at
   // the sandbox tenancy group the server is configured with. The request
@@ -45,6 +47,14 @@ service Installations {
 message ResolveGitHubInstallationRequest {
   // installation_id is the guardener GitHub App installation ID to resolve.
   int64 installation_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // app_id is the GitHub App installation_id belongs to, as the caller got
+  // it, for example from a webhook delivery's
+  // X-GitHub-Hook-Installation-Target-ID header. Zero means the guardener
+  // App. Any other App is refused with InvalidArgument: an installation ID
+  // is only meaningful together with its App, and this service resolves the
+  // guardener App's installations alone.
+  int64 app_id = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 
 message ResolveGitHubInstallationResponse {

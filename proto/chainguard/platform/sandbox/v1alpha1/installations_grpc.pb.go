@@ -35,7 +35,9 @@ const (
 type InstallationsClient interface {
 	// ResolveGitHubInstallation returns the root group a guardener GitHub App
 	// installation is linked to. The App is fixed on the server to the
-	// guardener App; the caller supplies only the installation ID.
+	// guardener App. The caller supplies the installation ID and may name the
+	// App it holds the installation ID for, which the server refuses unless it
+	// is the guardener App.
 	//
 	// The caller must hold CAP_SANDBOX_INSTALLATIONS_RESOLVE (internal only) at
 	// the sandbox tenancy group the server is configured with. The request
@@ -73,7 +75,9 @@ func (c *installationsClient) ResolveGitHubInstallation(ctx context.Context, in 
 type InstallationsServer interface {
 	// ResolveGitHubInstallation returns the root group a guardener GitHub App
 	// installation is linked to. The App is fixed on the server to the
-	// guardener App; the caller supplies only the installation ID.
+	// guardener App. The caller supplies the installation ID and may name the
+	// App it holds the installation ID for, which the server refuses unless it
+	// is the guardener App.
 	//
 	// The caller must hold CAP_SANDBOX_INSTALLATIONS_RESOLVE (internal only) at
 	// the sandbox tenancy group the server is configured with. The request

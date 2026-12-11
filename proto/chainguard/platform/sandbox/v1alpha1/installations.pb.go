@@ -30,8 +30,15 @@ type ResolveGitHubInstallationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// installation_id is the guardener GitHub App installation ID to resolve.
 	InstallationId int64 `protobuf:"varint,1,opt,name=installation_id,json=installationId,proto3" json:"installation_id,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// app_id is the GitHub App installation_id belongs to, as the caller got
+	// it, for example from a webhook delivery's
+	// X-GitHub-Hook-Installation-Target-ID header. Zero means the guardener
+	// App. Any other App is refused with InvalidArgument: an installation ID
+	// is only meaningful together with its App, and this service resolves the
+	// guardener App's installations alone.
+	AppId         int64 `protobuf:"varint,2,opt,name=app_id,json=appId,proto3" json:"app_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ResolveGitHubInstallationRequest) Reset() {
@@ -67,6 +74,13 @@ func (*ResolveGitHubInstallationRequest) Descriptor() ([]byte, []int) {
 func (x *ResolveGitHubInstallationRequest) GetInstallationId() int64 {
 	if x != nil {
 		return x.InstallationId
+	}
+	return 0
+}
+
+func (x *ResolveGitHubInstallationRequest) GetAppId() int64 {
+	if x != nil {
+		return x.AppId
 	}
 	return 0
 }
@@ -126,9 +140,10 @@ var File_chainguard_platform_sandbox_v1alpha1_installations_proto protoreflect.F
 
 const file_chainguard_platform_sandbox_v1alpha1_installations_proto_rawDesc = "" +
 	"\n" +
-	"8chainguard/platform/sandbox/v1alpha1/installations.proto\x12$chainguard.platform.sandbox.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"Q\n" +
+	"8chainguard/platform/sandbox/v1alpha1/installations.proto\x12$chainguard.platform.sandbox.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"n\n" +
 	" ResolveGitHubInstallationRequest\x12-\n" +
-	"\x0finstallation_id\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\x0einstallationId\"9\n" +
+	"\x0finstallation_id\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\x0einstallationId\x12\x1b\n" +
+	"\x06app_id\x18\x02 \x01(\x03B\x04\xe2A\x01\x01R\x05appId\"9\n" +
 	"!ResolveGitHubInstallationResponse\x12\x14\n" +
 	"\x05group\x18\x01 \x01(\tR\x05group2\x95\x02\n" +
 	"\rInstallations\x12\x83\x02\n" +
