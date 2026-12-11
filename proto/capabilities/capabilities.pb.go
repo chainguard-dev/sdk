@@ -326,9 +326,14 @@ const (
 	// separate capabilities from binding management so they can be granted
 	// independently. By default create and delete are held by org owners (like
 	// binding management) and listing is available to viewers.
-	Capability_CAP_POLICIES_OVERRIDE_CREATE   Capability = 2016
-	Capability_CAP_POLICIES_OVERRIDE_LIST     Capability = 2017
-	Capability_CAP_POLICIES_OVERRIDE_DELETE   Capability = 2018
+	Capability_CAP_POLICIES_OVERRIDE_CREATE Capability = 2016
+	Capability_CAP_POLICIES_OVERRIDE_LIST   Capability = 2017
+	Capability_CAP_POLICIES_OVERRIDE_DELETE Capability = 2018
+	// A policy waiver asks an approver for overrides on one artifact.
+	// waiver.create files a waiver and cancels or lists the caller's own.
+	Capability_CAP_POLICIES_WAIVER_CREATE Capability = 2021
+	// waiver.list reads every waiver in the organization.
+	Capability_CAP_POLICIES_WAIVER_LIST       Capability = 2022
 	Capability_CAP_REPO_CHECK_POLICIES        Capability = 2020
 	Capability_CAP_PACKAGES_ENTITLEMENTS_LIST Capability = 2100
 	// Terms
@@ -776,6 +781,8 @@ var (
 		2016:  "CAP_POLICIES_OVERRIDE_CREATE",
 		2017:  "CAP_POLICIES_OVERRIDE_LIST",
 		2018:  "CAP_POLICIES_OVERRIDE_DELETE",
+		2021:  "CAP_POLICIES_WAIVER_CREATE",
+		2022:  "CAP_POLICIES_WAIVER_LIST",
 		2020:  "CAP_REPO_CHECK_POLICIES",
 		2100:  "CAP_PACKAGES_ENTITLEMENTS_LIST",
 		2201:  "CAP_TERMS_ACCEPT",
@@ -1051,6 +1058,8 @@ var (
 		"CAP_POLICIES_OVERRIDE_CREATE":                       2016,
 		"CAP_POLICIES_OVERRIDE_LIST":                         2017,
 		"CAP_POLICIES_OVERRIDE_DELETE":                       2018,
+		"CAP_POLICIES_WAIVER_CREATE":                         2021,
+		"CAP_POLICIES_WAIVER_LIST":                           2022,
 		"CAP_REPO_CHECK_POLICIES":                            2020,
 		"CAP_PACKAGES_ENTITLEMENTS_LIST":                     2100,
 		"CAP_TERMS_ACCEPT":                                   2201,
@@ -1221,7 +1230,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\xef\x94\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\xf5\x95\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1427,7 +1436,9 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x1aCAP_POLICIES_DECISION_LIST\x10\xdf\x0f\x1a\"\xa8ˑM\xad\x01\x9a\xaf\xa8\xd2\x05\x16policies.decision.list\x12G\n" +
 	"\x1cCAP_POLICIES_OVERRIDE_CREATE\x10\xe0\x0f\x1a$\xa8ˑM\xae\x01\x9a\xaf\xa8\xd2\x05\x18policies.override.create\x12C\n" +
 	"\x1aCAP_POLICIES_OVERRIDE_LIST\x10\xe1\x0f\x1a\"\xa8ˑM\xaf\x01\x9a\xaf\xa8\xd2\x05\x16policies.override.list\x12G\n" +
-	"\x1cCAP_POLICIES_OVERRIDE_DELETE\x10\xe2\x0f\x1a$\xa8ˑM\xb0\x01\x9a\xaf\xa8\xd2\x05\x18policies.override.delete\x12=\n" +
+	"\x1cCAP_POLICIES_OVERRIDE_DELETE\x10\xe2\x0f\x1a$\xa8ˑM\xb0\x01\x9a\xaf\xa8\xd2\x05\x18policies.override.delete\x12C\n" +
+	"\x1aCAP_POLICIES_WAIVER_CREATE\x10\xe5\x0f\x1a\"\xa8ˑM\x9d\x02\x9a\xaf\xa8\xd2\x05\x16policies.waiver.create\x12?\n" +
+	"\x18CAP_POLICIES_WAIVER_LIST\x10\xe6\x0f\x1a \xa8ˑM\x9e\x02\x9a\xaf\xa8\xd2\x05\x14policies.waiver.list\x12=\n" +
 	"\x17CAP_REPO_CHECK_POLICIES\x10\xe4\x0f\x1a\x1f\xa8ˑM\x86\x01\x9a\xaf\xa8\xd2\x05\x13repo.check_policies\x12J\n" +
 	"\x1eCAP_PACKAGES_ENTITLEMENTS_LIST\x10\xb4\x10\x1a%\xa8ˑM{\x9a\xaf\xa8\xd2\x05\x1apackages.entitlements.list\x12.\n" +
 	"\x10CAP_TERMS_ACCEPT\x10\x99\x11\x1a\x17\xa8ˑM}\x9a\xaf\xa8\xd2\x05\fterms.accept\x12*\n" +

@@ -498,3 +498,33 @@ func TestHarnessReportCaps(t *testing.T) {
 		}
 	}
 }
+
+func TestPolicyWaiverCaps(t *testing.T) {
+	create := Capability_CAP_POLICIES_WAIVER_CREATE
+	list := Capability_CAP_POLICIES_WAIVER_LIST
+	for _, tt := range []struct {
+		name       string
+		caps       []Capability
+		wantCreate bool
+		wantList   bool
+	}{
+		{name: "ConsoleViewerCaps", caps: ConsoleViewerCaps},
+		{name: "ViewerCaps", caps: ViewerCaps, wantCreate: true},
+		{name: "EditorCaps", caps: EditorCaps, wantCreate: true},
+		{name: "OwnerCaps", caps: OwnerCaps, wantCreate: true, wantList: true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := slices.Contains(tt.caps, create); got != tt.wantCreate {
+				t.Errorf("%s carries %s: got = %v, want = %v", tt.name, create, got, tt.wantCreate)
+			}
+			if got := slices.Contains(tt.caps, list); got != tt.wantList {
+				t.Errorf("%s carries %s: got = %v, want = %v", tt.name, list, got, tt.wantList)
+			}
+		})
+	}
+	for _, c := range []Capability{create, list} {
+		if InternalOnly(c) {
+			t.Errorf("%s must not be (internal_only): customer roles grant it", c)
+		}
+	}
+}

@@ -453,6 +453,18 @@ enum Capability {
   CAP_POLICIES_OVERRIDE_LIST   = 2017 [(name) = "policies.override.list",   (bit) = 175];
   CAP_POLICIES_OVERRIDE_DELETE = 2018 [(name) = "policies.override.delete", (bit) = 176];
 
+  // A policy waiver asks an approver for overrides on one artifact.
+  // waiver.create files a waiver and cancels or lists the caller's own.
+  CAP_POLICIES_WAIVER_CREATE = 2021 [
+    (name) = "policies.waiver.create",
+    (bit) = 285
+  ];
+  // waiver.list reads every waiver in the organization.
+  CAP_POLICIES_WAIVER_LIST = 2022 [
+    (name) = "policies.waiver.list",
+    (bit) = 286
+  ];
+
   CAP_REPO_CHECK_POLICIES = 2020 [(name) = "repo.check_policies", (bit) = 134];
 
   CAP_PACKAGES_ENTITLEMENTS_LIST = 2100 [(name) = "packages.entitlements.list", (bit) = 123];
@@ -816,5 +828,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 285
+  // next bit: 287
 }

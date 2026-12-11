@@ -111,7 +111,10 @@ var (
 		// Viewers can call Chainguard's MCP servers. mcp.tool.call only
 		// admits the caller to a server; each server decides what its tools
 		// may read or do for that caller.
-		MCPToolUserCaps)
+		MCPToolUserCaps,
+		// Viewers can file policy waivers. console_viewer can't, so this stays
+		// out of ConsoleViewerCaps.
+		[]Capability{Capability_CAP_POLICIES_WAIVER_CREATE})
 
 	// EditorCaps can modify state, but not grant roles/permissions.
 	EditorCaps = SortCaps([]Capability{
@@ -232,6 +235,7 @@ var (
 		Capability_CAP_POLICIES_BINDING_DELETE,
 		Capability_CAP_POLICIES_OVERRIDE_CREATE,
 		Capability_CAP_POLICIES_OVERRIDE_DELETE,
+		Capability_CAP_POLICIES_WAIVER_LIST,
 
 		Capability_CAP_LIBRARIES_POLICY_CREATE,
 		Capability_CAP_LIBRARIES_POLICY_UPDATE,
