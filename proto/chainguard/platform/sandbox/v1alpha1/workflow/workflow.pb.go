@@ -819,9 +819,12 @@ type Job struct {
 	// environment digest whatever they may reach).
 	Network NetworkMode `protobuf:"varint,13,opt,name=network,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflow.NetworkMode" json:"network,omitempty"`
 	// Egress allowlist, honored only under NETWORK_MODE_EXTERNAL: DNS-name
-	// patterns ("proxy.golang.org", "*.example.com") or IPv4 CIDRs/addresses.
-	// The mandatory deny floor (cloud metadata, loopback, private ranges)
-	// always applies.
+	// patterns ("proxy.golang.org", "*.example.com") or IPv4 CIDRs/addresses,
+	// each optionally followed by ":port" ("github.com:443",
+	// "203.0.113.0/24:5432") to allow that TCP port alone; an entry without a
+	// port allows every port. A listed name resolves whatever its ports, and
+	// port 53 is refused. The mandatory deny floor (cloud metadata, loopback,
+	// private ranges) always applies.
 	Egress []string `protobuf:"bytes,14,rep,name=egress,proto3" json:"egress,omitempty"`
 	// What a forbidden egress does: tear the guest down (default) or refuse the
 	// connection and keep running.
@@ -2283,8 +2286,10 @@ func (x *Foreach_Instance) GetAutoResources() *AutoResources {
 
 type Foreach_Instance_Network struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// DNS patterns and IPv4 addresses/CIDRs, each covered by one job entry.
-	// Keep the same field name as the job's allowlist.
+	// DNS patterns and IPv4 addresses/CIDRs, each with an optional ":port",
+	// each covered by one job entry: one without a port covers every port,
+	// one with a port covers that port alone. Keep the same field name as
+	// the job's allowlist.
 	// protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED
 	Egress        []string `protobuf:"bytes,1,rep,name=egress,proto3" json:"egress,omitempty"`
 	unknownFields protoimpl.UnknownFields

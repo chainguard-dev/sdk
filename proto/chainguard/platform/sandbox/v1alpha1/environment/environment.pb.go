@@ -45,8 +45,9 @@ const (
 	// No guest network. The action sees only its input root and the realized
 	// environment.
 	NetworkMode_NETWORK_MODE_OFF NetworkMode = 1
-	// The guest may originate connections, subject to `egress_allow` and the
-	// platform's mandatory deny floor. All guest egress is recorded.
+	// The guest may originate connections, subject to the workflow job's
+	// `egress` list (which `egress_allow` records) and the platform's
+	// mandatory deny floor. All guest egress is recorded.
 	NetworkMode_NETWORK_MODE_EXTERNAL NetworkMode = 2
 )
 
@@ -188,17 +189,18 @@ type Environment struct {
 	// input root and the realized environment. This default-deny posture is
 	// deliberate — see `egress_allow`.
 	Network NetworkMode `protobuf:"varint,4,opt,name=network,proto3,enum=chainguard.platform.sandbox.v1alpha1.environment.NetworkMode" json:"network,omitempty"`
-	// Narrows egress to specific destinations. Honored only when `network` is
-	// NETWORK_MODE_EXTERNAL: with it set, the guest may reach only the listed
-	// destinations (and resolve the listed hostnames); every other destination
-	// is denied, and the platform's mandatory deny floor (cloud metadata and
-	// credential endpoints, loopback, private infrastructure ranges) still
-	// applies. An empty list under NETWORK_MODE_EXTERNAL grants the full public
-	// internet minus that floor. Each entry is a DNS-name pattern
-	// ("registry.terraform.io", "*.example.com") or an IPv4 CIDR/address
-	// ("203.0.113.0/24", "203.0.113.5"). Setting it without
-	// NETWORK_MODE_EXTERNAL is a spec error. Entries MUST be sorted
-	// lexicographically and MUST be deduplicated.
+	// The workflow job's `egress` list, recorded so the environment's
+	// fingerprint changes when the job's reachability does. The platform
+	// enforces the job's list, not this copy: under NETWORK_MODE_EXTERNAL the
+	// guest may reach only the listed destinations, so an empty list allows
+	// none. The platform's mandatory deny floor (cloud metadata and credential
+	// endpoints, loopback, private infrastructure ranges) applies either way.
+	// Each entry is a DNS-name pattern ("registry.terraform.io",
+	// "*.example.com") or an IPv4 CIDR/address ("203.0.113.0/24",
+	// "203.0.113.5"), and may end in ":port" ("registry.terraform.io:443")
+	// to name only that TCP port. Setting it without NETWORK_MODE_EXTERNAL is
+	// a spec error. Entries MUST be sorted lexicographically and MUST be
+	// deduplicated.
 	EgressAllow []string `protobuf:"bytes,5,rep,name=egress_allow,json=egressAllow,proto3" json:"egress_allow,omitempty"`
 	// Daemons the runtime launches in the guest and waits for before the
 	// action command runs (e.g. dockerd). They are part of the environment
