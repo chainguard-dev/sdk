@@ -99,6 +99,30 @@ type PullEvent struct {
 	// presigned storage URL. False, and omitted, for every other request.
 	BlobToken bool `json:"blob_token,omitempty"`
 
+	// MediaType holds the media type of the manifest a manifest pull
+	// served, as the Content-Type header carried it. Empty, and omitted, for
+	// blob pulls, for manifest pulls that served nothing, and when the value
+	// is longer than 255 bytes.
+	MediaType string `json:"media_type,omitempty"`
+
+	// ArtifactType holds the OCI artifact type of the manifest a manifest
+	// pull served, resolved the way the registry's Referrers API reports it:
+	// the manifest's artifactType, else its config media type, else its
+	// media type. An image index with no artifactType so reports its media
+	// type, where the OCI 1.1 Referrers API would omit it. Empty, and
+	// omitted, for blob pulls, for manifest pulls that served nothing, and
+	// when the value is longer than 255 bytes.
+	ArtifactType string `json:"artifact_type,omitempty"`
+
+	// SubjectDigest holds the digest of the OCI subject of the manifest a
+	// manifest pull served, when the manifest has one. A manifest with a
+	// subject is a referrer (a sigstore bundle, signature, attestation or
+	// SBOM attached to an image), fetched by digest when a client verifies
+	// the image, rather than an image pull. Empty, and omitted, for a
+	// manifest with no subject, for blob pulls and for manifest pulls that
+	// served nothing.
+	SubjectDigest string `json:"subject_digest,omitempty"`
+
 	// When holds when the pull occurred.
 	When civil.DateTime `json:"when"`
 
