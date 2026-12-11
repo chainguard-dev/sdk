@@ -298,6 +298,21 @@ enum Capability {
     (internal_only) = true
   ];
 
+  // HotSeat operator verbs, served through rebuilder-api. read covers ls,
+  // show, seat files (work) and demand without -open; write covers open and
+  // report. Internal only: Chainguard staff operate HotSeat, so no
+  // customer-grantable role may carry either.
+  CAP_LIBRARIES_HOTSEAT_READ = 1868 [
+    (name) = "libraries.hotseat.read",
+    (bit) = 283,
+    (internal_only) = true
+  ];
+  CAP_LIBRARIES_HOTSEAT_WRITE = 1869 [
+    (name) = "libraries.hotseat.write",
+    (bit) = 284,
+    (internal_only) = true
+  ];
+
   // AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)
   CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE = 1870 [(name) = "libraries.aws_marketplace.subscriptions.create", (bit) = 165];
   CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_UPDATE = 1871 [(name) = "libraries.aws_marketplace.subscriptions.update", (bit) = 166];
@@ -801,5 +816,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 283
+  // next bit: 285
 }

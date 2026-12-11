@@ -222,6 +222,12 @@ const (
 	// Native publisher execution history is separate from build/remediation APIs.
 	Capability_CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT Capability = 1866
 	Capability_CAP_LIBRARIES_PIPELINE_TRACKING_READ   Capability = 1867
+	// HotSeat operator verbs, served through rebuilder-api. read covers ls,
+	// show, seat files (work) and demand without -open; write covers open and
+	// report. Internal only: Chainguard staff operate HotSeat, so no
+	// customer-grantable role may carry either.
+	Capability_CAP_LIBRARIES_HOTSEAT_READ  Capability = 1868
+	Capability_CAP_LIBRARIES_HOTSEAT_WRITE Capability = 1869
 	// AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)
 	Capability_CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE Capability = 1870
 	Capability_CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_UPDATE Capability = 1871
@@ -716,6 +722,8 @@ var (
 		1865:  "CAP_LIBRARIES_REBUILDER_SOURCE_PRIORITY_READ",
 		1866:  "CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT",
 		1867:  "CAP_LIBRARIES_PIPELINE_TRACKING_READ",
+		1868:  "CAP_LIBRARIES_HOTSEAT_READ",
+		1869:  "CAP_LIBRARIES_HOTSEAT_WRITE",
 		1870:  "CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE",
 		1871:  "CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_UPDATE",
 		1872:  "CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_LIST",
@@ -989,6 +997,8 @@ var (
 		"CAP_LIBRARIES_REBUILDER_SOURCE_PRIORITY_READ":       1865,
 		"CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT":             1866,
 		"CAP_LIBRARIES_PIPELINE_TRACKING_READ":               1867,
+		"CAP_LIBRARIES_HOTSEAT_READ":                         1868,
+		"CAP_LIBRARIES_HOTSEAT_WRITE":                        1869,
 		"CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE": 1870,
 		"CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_UPDATE": 1871,
 		"CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_LIST":   1872,
@@ -1211,7 +1221,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*ד\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\xef\x94\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1363,7 +1373,9 @@ const file_capabilities_proto_rawDesc = "" +
 	"2CAP_LIBRARIES_REBUILDER_SOURCE_COORDINATES_RESOLVE\x10\xc8\x0e\x1a@\xa8ˑM\xc9\x01\x9a\xaf\xa8\xd2\x05.libraries.rebuilder.source_coordinates.resolve\xa0\xaf\xa8\xd2\x05\x01\x12m\n" +
 	",CAP_LIBRARIES_REBUILDER_SOURCE_PRIORITY_READ\x10\xc9\x0e\x1a:\xa8ˑM\x85\x02\x9a\xaf\xa8\xd2\x05(libraries.rebuilder.source_priority.read\xa0\xaf\xa8\xd2\x05\x01\x12a\n" +
 	"&CAP_LIBRARIES_PIPELINE_TRACKING_SUBMIT\x10\xca\x0e\x1a4\xa8ˑM\x93\x02\x9a\xaf\xa8\xd2\x05\"libraries.pipeline_tracking.submit\xa0\xaf\xa8\xd2\x05\x01\x12]\n" +
-	"$CAP_LIBRARIES_PIPELINE_TRACKING_READ\x10\xcb\x0e\x1a2\xa8ˑM\x94\x02\x9a\xaf\xa8\xd2\x05 libraries.pipeline_tracking.read\xa0\xaf\xa8\xd2\x05\x01\x12s\n" +
+	"$CAP_LIBRARIES_PIPELINE_TRACKING_READ\x10\xcb\x0e\x1a2\xa8ˑM\x94\x02\x9a\xaf\xa8\xd2\x05 libraries.pipeline_tracking.read\xa0\xaf\xa8\xd2\x05\x01\x12I\n" +
+	"\x1aCAP_LIBRARIES_HOTSEAT_READ\x10\xcc\x0e\x1a(\xa8ˑM\x9b\x02\x9a\xaf\xa8\xd2\x05\x16libraries.hotseat.read\xa0\xaf\xa8\xd2\x05\x01\x12K\n" +
+	"\x1bCAP_LIBRARIES_HOTSEAT_WRITE\x10\xcd\x0e\x1a)\xa8ˑM\x9c\x02\x9a\xaf\xa8\xd2\x05\x17libraries.hotseat.write\xa0\xaf\xa8\xd2\x05\x01\x12s\n" +
 	"2CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE\x10\xce\x0e\x1a:\xa8ˑM\xa5\x01\x9a\xaf\xa8\xd2\x05.libraries.aws_marketplace.subscriptions.create\x12s\n" +
 	"2CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_UPDATE\x10\xcf\x0e\x1a:\xa8ˑM\xa6\x01\x9a\xaf\xa8\xd2\x05.libraries.aws_marketplace.subscriptions.update\x12o\n" +
 	"0CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_LIST\x10\xd0\x0e\x1a8\xa8ˑM\xa7\x01\x9a\xaf\xa8\xd2\x05,libraries.aws_marketplace.subscriptions.list\x12Q\n" +

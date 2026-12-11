@@ -575,6 +575,12 @@ var (
 		// Staff operators need the same source-priority facts as automated readers
 		// without a second role binding. Admin already grants the broader CVE reads.
 		Capability_CAP_LIBRARIES_REBUILDER_SOURCE_PRIORITY_READ,
+		// HotSeat operator verbs, proxied by rebuilder-api: read for ls, show,
+		// seat files and demand without -open; write for open and report. Staff
+		// operators hold them through this role. Which group holds the role is
+		// decided outside this bundle.
+		Capability_CAP_LIBRARIES_HOTSEAT_READ,
+		Capability_CAP_LIBRARIES_HOTSEAT_WRITE,
 		// This bundle grants (internal_only) capabilities, so it must also grant
 		// CAP_INTERNAL; the internal-only validation enforces that pairing, which
 		// keeps these capabilities off customer-grantable roles.
