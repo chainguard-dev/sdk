@@ -522,12 +522,11 @@ func (x *ResourceClassLimit) GetDiskMib() int64 {
 	return 0
 }
 
-// SsoEnforcementConfig is the configuration of "sso_enforcement": an
-// organization's entitlement to have its sso_only authentication policy
-// (iam.v2.AuthPolicy) enforced at sign-in. The entitlement is the presence of
-// a live, unexpired row; there is nothing to configure. Without it the policy
-// can be stored but not enabled, and an enabled policy stops being enforced
-// when the entitlement is deleted or expires, without being changed.
+// SsoEnforcementConfig is the configuration of "sso_enforcement", which gated
+// an organization's sso_only authentication policy (iam.v2.AuthPolicy) until
+// the sso-enforcement rollout replaced it. A grant is the presence of a live,
+// unexpired row; there is nothing to configure. Granting or revoking it no
+// longer changes whether the policy can be enabled or whether it is enforced.
 type SsoEnforcementConfig struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
