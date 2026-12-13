@@ -16,4 +16,4 @@ The `chainctl` example shows how to use a token source backed by `chainctl` to a
 
 - Theses examples are somewhat contrived, since users can generally access `cgr.dev/chainguard` repos without auth.
   However, if a token is presented auth checks are still done, so it still serves as a useful guide.
-- Modify the constants (e.g., `sub`, `aud`) in the examples as needed for your specific use case.
+- Modify the constant (`sub`) in the `exchange` example as needed for your specific use case.
