@@ -10,10 +10,12 @@ code.
 
 ### Using Docker (recommended)
 
-Run codegen in an ephemeral container with all dependencies pre-installed:
+Run codegen in an ephemeral container with all dependencies pre-installed. The
+script lives at the repository root and regenerates this SDK along with every
+other module:
 
 ```shell
-./hack/update-codegen-docker.sh
+../../hack/update-codegen-docker.sh
 ```
 
 This requires Docker but no local installation of `protoc` or its plugins.
