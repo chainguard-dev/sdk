@@ -752,6 +752,7 @@ type PolicyFilter struct {
 	// without an "@<version>" suffix is rejected with INVALID_ARGUMENT. A
 	// well-formed type that no policy declares returns an empty list.
 	// Empty returns policies of every type.
+	// Same as a one-entry resource_types. Set one or the other.
 	// Note: Changing supported_resource_type between pages invalidates the page
 	// token.
 	SupportedResourceType string `protobuf:"bytes,7,opt,name=supported_resource_type,json=supportedResourceType,proto3" json:"supported_resource_type,omitempty"`
@@ -766,7 +767,19 @@ type PolicyFilter struct {
 	// typed, with % and _ taken literally. Empty returns policies of every
 	// name. Combines with every other field, name included.
 	// Note: Changing name_contains between pages invalidates the page token.
-	NameContains  string `protobuf:"bytes,9,opt,name=name_contains,json=nameContains,proto3" json:"name_contains,omitempty"`
+	NameContains string `protobuf:"bytes,9,opt,name=name_contains,json=nameContains,proto3" json:"name_contains,omitempty"`
+	// Only return policies whose supported_resource_type is one of these
+	// values. Each value takes the versioned form
+	// ListResourceTypesResponse.resource_types returns (e.g.
+	// "registry.chainguard.dev/Repo@v1"), unlike the unversioned
+	// Binding.resource_types, and matches exactly. A value without an
+	// "@<version>" suffix is rejected with INVALID_ARGUMENT. Setting both this
+	// and supported_resource_type is rejected with INVALID_ARGUMENT.
+	// More than 32 entries is rejected with INVALID_ARGUMENT.
+	// Empty returns policies of every type.
+	// Note: Changing which types resource_types names between pages invalidates
+	// the page token; reordering or repeating them does not.
+	ResourceTypes []string `protobuf:"bytes,10,rep,name=resource_types,json=resourceTypes,proto3" json:"resource_types,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -862,6 +875,13 @@ func (x *PolicyFilter) GetNameContains() string {
 		return x.NameContains
 	}
 	return ""
+}
+
+func (x *PolicyFilter) GetResourceTypes() []string {
+	if x != nil {
+		return x.ResourceTypes
+	}
+	return nil
 }
 
 type CreatePolicyRequest struct {
@@ -1782,8 +1802,20 @@ type DecisionFilter struct {
 	// INVALID_ARGUMENT. A well-formed type that no decision carries returns
 	// an empty list.
 	// Empty returns decisions of every type.
+	// Same as a one-entry resource_types. Set one or the other.
 	// Note: Changing resource_type between pages invalidates the page token.
-	ResourceType  string `protobuf:"bytes,13,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	ResourceType string `protobuf:"bytes,13,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	// Only return decisions whose resource_type is one of these values. Each
+	// value takes the versioned form ListResourceTypesResponse.resource_types
+	// returns (e.g. "libraries.chainguard.dev/PythonPackage@v1"), unlike the
+	// unversioned Binding.resource_types, and matches exactly. A value without
+	// an "@<version>" suffix is rejected with INVALID_ARGUMENT. Setting both
+	// this and resource_type is rejected with INVALID_ARGUMENT.
+	// More than 32 entries is rejected with INVALID_ARGUMENT.
+	// Empty returns decisions of every type.
+	// Note: Changing which types resource_types names between pages invalidates
+	// the page token; reordering or repeating them does not.
+	ResourceTypes []string `protobuf:"bytes,14,rep,name=resource_types,json=resourceTypes,proto3" json:"resource_types,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1908,6 +1940,13 @@ func (x *DecisionFilter) GetResourceType() string {
 		return x.ResourceType
 	}
 	return ""
+}
+
+func (x *DecisionFilter) GetResourceTypes() []string {
+	if x != nil {
+		return x.ResourceTypes
+	}
+	return nil
 }
 
 // Override is an admin-granted waiver of a policy decision for one specific
@@ -2139,6 +2178,7 @@ type OverrideFilter struct {
 	// INVALID_ARGUMENT. A well-formed type that no override's policy carries
 	// returns an empty list.
 	// Empty returns overrides of every type.
+	// Same as a one-entry resource_types. Set one or the other.
 	// Note: Changing resource_type between pages invalidates the page token.
 	ResourceType string `protobuf:"bytes,6,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
 	// Only return overrides that apply to the artifact this value names,
@@ -2161,8 +2201,20 @@ type OverrideFilter struct {
 	// left out.
 	// Note: Changing include_expired between pages invalidates the page token.
 	IncludeExpired bool `protobuf:"varint,9,opt,name=include_expired,json=includeExpired,proto3" json:"include_expired,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Only return overrides whose policy's supported_resource_type is one of
+	// these values. Each value takes the versioned form
+	// ListResourceTypesResponse.resource_types returns (e.g.
+	// "libraries.chainguard.dev/PythonPackage@v1"), unlike the unversioned
+	// Binding.resource_types, and matches exactly. A value without an
+	// "@<version>" suffix is rejected with INVALID_ARGUMENT. Setting both this
+	// and resource_type is rejected with INVALID_ARGUMENT.
+	// More than 32 entries is rejected with INVALID_ARGUMENT.
+	// Empty returns overrides of every type.
+	// Note: Changing which types resource_types names between pages invalidates
+	// the page token; reordering or repeating them does not.
+	ResourceTypes []string `protobuf:"bytes,10,rep,name=resource_types,json=resourceTypes,proto3" json:"resource_types,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *OverrideFilter) Reset() {
@@ -2256,6 +2308,13 @@ func (x *OverrideFilter) GetIncludeExpired() bool {
 		return x.IncludeExpired
 	}
 	return false
+}
+
+func (x *OverrideFilter) GetResourceTypes() []string {
+	if x != nil {
+		return x.ResourceTypes
+	}
+	return nil
 }
 
 type CreateOverrideRequest struct {
@@ -2975,7 +3034,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\x80\x03\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\xa7\x03\n" +
 	"\fPolicyFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -2987,7 +3046,9 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x17supported_resource_type\x18\a \x01(\tR\x15supportedResourceType\x12L\n" +
 	"\vpolicy_type\x18\b \x01(\x0e2+.chainguard.platform.policies.v1.PolicyTypeR\n" +
 	"policyType\x12#\n" +
-	"\rname_contains\x18\t \x01(\tR\fnameContains\"{\n" +
+	"\rname_contains\x18\t \x01(\tR\fnameContains\x12%\n" +
+	"\x0eresource_types\x18\n" +
+	" \x03(\tR\rresourceTypes\"{\n" +
 	"\x13CreatePolicyRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12?\n" +
 	"\x06policy\x18\x02 \x01(\v2'.chainguard.platform.policies.v1.PolicyR\x06policy\"-\n" +
@@ -3058,7 +3119,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\x96\x04\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\xbd\x04\n" +
 	"\x0eDecisionFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpolicy_id\x18\x02 \x01(\tR\bpolicyId\x12?\n" +
@@ -3075,7 +3136,8 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x06digest\x18\v \x01(\tB\x02\x18\x01R\x06digest\x12\x1f\n" +
 	"\vartifact_id\x18\f \x01(\tR\n" +
 	"artifactId\x12#\n" +
-	"\rresource_type\x18\r \x01(\tR\fresourceType\"\xb5\x02\n" +
+	"\rresource_type\x18\r \x01(\tR\fresourceType\x12%\n" +
+	"\x0eresource_types\x18\x0e \x03(\tR\rresourceTypes\"\xb5\x02\n" +
 	"\bOverride\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x1b\n" +
 	"\tpolicy_id\x18\x02 \x01(\tR\bpolicyId\x12\x1a\n" +
@@ -3094,7 +3156,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
 	"\vtotal_count\x18\x03 \x01(\x03R\n" +
 	"totalCount\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askipped\"\xf5\x02\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\x9c\x03\n" +
 	"\x0eOverrideFilter\x12:\n" +
 	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
 	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
@@ -3106,7 +3168,9 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\vartifact_id\x18\a \x01(\tR\n" +
 	"artifactId\x12A\n" +
 	"\x0eexpires_before\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\rexpiresBefore\x12'\n" +
-	"\x0finclude_expired\x18\t \x01(\bR\x0eincludeExpired\"\xa1\x01\n" +
+	"\x0finclude_expired\x18\t \x01(\bR\x0eincludeExpired\x12%\n" +
+	"\x0eresource_types\x18\n" +
+	" \x03(\tR\rresourceTypes\"\xa1\x01\n" +
 	"\x15CreateOverrideRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12E\n" +
 	"\boverride\x18\x02 \x01(\v2).chainguard.platform.policies.v1.OverrideR\boverride\x12\x1c\n" +

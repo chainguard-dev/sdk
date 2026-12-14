@@ -441,6 +441,7 @@ message PolicyFilter {
   // without an "@<version>" suffix is rejected with INVALID_ARGUMENT. A
   // well-formed type that no policy declares returns an empty list.
   // Empty returns policies of every type.
+  // Same as a one-entry resource_types. Set one or the other.
   // Note: Changing supported_resource_type between pages invalidates the page
   // token.
   string supported_resource_type = 7;
@@ -458,6 +459,19 @@ message PolicyFilter {
   // name. Combines with every other field, name included.
   // Note: Changing name_contains between pages invalidates the page token.
   string name_contains = 9;
+
+  // Only return policies whose supported_resource_type is one of these
+  // values. Each value takes the versioned form
+  // ListResourceTypesResponse.resource_types returns (e.g.
+  // "registry.chainguard.dev/Repo@v1"), unlike the unversioned
+  // Binding.resource_types, and matches exactly. A value without an
+  // "@<version>" suffix is rejected with INVALID_ARGUMENT. Setting both this
+  // and supported_resource_type is rejected with INVALID_ARGUMENT.
+  // More than 32 entries is rejected with INVALID_ARGUMENT.
+  // Empty returns policies of every type.
+  // Note: Changing which types resource_types names between pages invalidates
+  // the page token; reordering or repeating them does not.
+  repeated string resource_types = 10;
 }
 
 message CreatePolicyRequest {
@@ -732,8 +746,21 @@ message DecisionFilter {
   // INVALID_ARGUMENT. A well-formed type that no decision carries returns
   // an empty list.
   // Empty returns decisions of every type.
+  // Same as a one-entry resource_types. Set one or the other.
   // Note: Changing resource_type between pages invalidates the page token.
   string resource_type = 13;
+
+  // Only return decisions whose resource_type is one of these values. Each
+  // value takes the versioned form ListResourceTypesResponse.resource_types
+  // returns (e.g. "libraries.chainguard.dev/PythonPackage@v1"), unlike the
+  // unversioned Binding.resource_types, and matches exactly. A value without
+  // an "@<version>" suffix is rejected with INVALID_ARGUMENT. Setting both
+  // this and resource_type is rejected with INVALID_ARGUMENT.
+  // More than 32 entries is rejected with INVALID_ARGUMENT.
+  // Empty returns decisions of every type.
+  // Note: Changing which types resource_types names between pages invalidates
+  // the page token; reordering or repeating them does not.
+  repeated string resource_types = 14;
 }
 
 // Override is an admin-granted waiver of a policy decision for one specific
@@ -826,6 +853,7 @@ message OverrideFilter {
   // INVALID_ARGUMENT. A well-formed type that no override's policy carries
   // returns an empty list.
   // Empty returns overrides of every type.
+  // Same as a one-entry resource_types. Set one or the other.
   // Note: Changing resource_type between pages invalidates the page token.
   string resource_type = 6;
 
@@ -851,6 +879,19 @@ message OverrideFilter {
   // left out.
   // Note: Changing include_expired between pages invalidates the page token.
   bool include_expired = 9;
+
+  // Only return overrides whose policy's supported_resource_type is one of
+  // these values. Each value takes the versioned form
+  // ListResourceTypesResponse.resource_types returns (e.g.
+  // "libraries.chainguard.dev/PythonPackage@v1"), unlike the unversioned
+  // Binding.resource_types, and matches exactly. A value without an
+  // "@<version>" suffix is rejected with INVALID_ARGUMENT. Setting both this
+  // and resource_type is rejected with INVALID_ARGUMENT.
+  // More than 32 entries is rejected with INVALID_ARGUMENT.
+  // Empty returns overrides of every type.
+  // Note: Changing which types resource_types names between pages invalidates
+  // the page token; reordering or repeating them does not.
+  repeated string resource_types = 10;
 }
 
 message CreateOverrideRequest {
