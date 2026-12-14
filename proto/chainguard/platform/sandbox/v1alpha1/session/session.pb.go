@@ -4276,6 +4276,10 @@ type Session struct {
 	// Output only. Effective selection, immutable once the guest is compiled.
 	// Present even when empty so recovery preserves that choice.
 	KernelModules *environment.KernelModules `protobuf:"bytes,64,opt,name=kernel_modules,json=kernelModules,proto3" json:"kernel_modules,omitempty"`
+	// Set by the owner at creation to accept Claude Code and Codex workspace
+	// trust and full-access notices for this session. The default leaves the
+	// prompts to each harness. A delegated caller cannot select this option.
+	TrustWorkspace bool `protobuf:"varint,69,opt,name=trust_workspace,json=trustWorkspace,proto3" json:"trust_workspace,omitempty"`
 	// Optional. Create-time edits to the selected environment, saved for
 	// asynchronous compilation and immutable after creation.
 	KernelModuleOverrides *environment.KernelModuleOverrides `protobuf:"bytes,65,opt,name=kernel_module_overrides,json=kernelModuleOverrides,proto3" json:"kernel_module_overrides,omitempty"`
@@ -4737,6 +4741,13 @@ func (x *Session) GetKernelModules() *environment.KernelModules {
 		return x.KernelModules
 	}
 	return nil
+}
+
+func (x *Session) GetTrustWorkspace() bool {
+	if x != nil {
+		return x.TrustWorkspace
+	}
+	return false
 }
 
 func (x *Session) GetKernelModuleOverrides() *environment.KernelModuleOverrides {
@@ -13441,7 +13452,7 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\bLastBusy\x12.\n" +
 	"\x04time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04time\x12\x18\n" +
 	"\areasons\x18\x02 \x03(\tR\areasons\x12\x14\n" +
-	"\x05label\x18\x03 \x01(\tR\x05label\"\x82%\n" +
+	"\x05label\x18\x03 \x01(\tR\x05label\"\xb2%\n" +
 	"\aSession\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12'\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12\x1f\n" +
@@ -13512,7 +13523,8 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\fattach_shell\x189 \x01(\tB\x04\xe2A\x01\x03R\vattachShell\x12Y\n" +
 	"\tlast_busy\x18: \x01(\v26.chainguard.platform.sandbox.v1alpha1.session.LastBusyB\x04\xe2A\x01\x03R\blastBusy\x12a\n" +
 	"\fshared_items\x18; \x03(\v28.chainguard.platform.sandbox.v1alpha1.session.SharedItemB\x04\xe2A\x01\x03R\vsharedItems\x12l\n" +
-	"\x0ekernel_modules\x18@ \x01(\v2?.chainguard.platform.sandbox.v1alpha1.environment.KernelModulesB\x04\xe2A\x01\x03R\rkernelModules\x12\x86\x01\n" +
+	"\x0ekernel_modules\x18@ \x01(\v2?.chainguard.platform.sandbox.v1alpha1.environment.KernelModulesB\x04\xe2A\x01\x03R\rkernelModules\x12.\n" +
+	"\x0ftrust_workspace\x18E \x01(\bB\x05\xe2A\x02\x01\x05R\x0etrustWorkspace\x12\x86\x01\n" +
 	"\x17kernel_module_overrides\x18A \x01(\v2G.chainguard.platform.sandbox.v1alpha1.environment.KernelModuleOverridesB\x05\xe2A\x02\x01\x05R\x15kernelModuleOverrides\"\\\n" +
 	"\vParkRequest\x12\x1c\n" +
 	"\x18PARK_REQUEST_UNSPECIFIED\x10\x00\x12\x15\n" +

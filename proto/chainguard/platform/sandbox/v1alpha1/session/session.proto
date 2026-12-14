@@ -1928,6 +1928,14 @@ message Session {
       kernel_modules = 64
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
+  // Set by the owner at creation to accept Claude Code and Codex workspace
+  // trust and full-access notices for this session. The default leaves the
+  // prompts to each harness. A delegated caller cannot select this option.
+  bool trust_workspace = 69 [
+    (google.api.field_behavior) = OPTIONAL,
+    (google.api.field_behavior) = IMMUTABLE
+  ];
+
   // Optional. Create-time edits to the selected environment, saved for
   // asynchronous compilation and immutable after creation.
   chainguard.platform.sandbox.v1alpha1.environment.KernelModuleOverrides
