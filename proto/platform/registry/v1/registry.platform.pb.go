@@ -38,27 +38,32 @@ const (
 	CatalogTier_AI          CatalogTier = 7
 	CatalogTier_DEVTOOLS    CatalogTier = 8
 	CatalogTier_COMMERCIAL  CatalogTier = 9
+	// Images that help you use Chainguard products, such as shield-fetch.
+	// They do not count toward any image quota.
+	CatalogTier_PRODUCT_UTILITY CatalogTier = 10
 )
 
 // Enum value maps for CatalogTier.
 var (
 	CatalogTier_name = map[int32]string{
-		0: "UNKNOWN",
-		4: "APPLICATION",
-		5: "BASE",
-		6: "FIPS",
-		7: "AI",
-		8: "DEVTOOLS",
-		9: "COMMERCIAL",
+		0:  "UNKNOWN",
+		4:  "APPLICATION",
+		5:  "BASE",
+		6:  "FIPS",
+		7:  "AI",
+		8:  "DEVTOOLS",
+		9:  "COMMERCIAL",
+		10: "PRODUCT_UTILITY",
 	}
 	CatalogTier_value = map[string]int32{
-		"UNKNOWN":     0,
-		"APPLICATION": 4,
-		"BASE":        5,
-		"FIPS":        6,
-		"AI":          7,
-		"DEVTOOLS":    8,
-		"COMMERCIAL":  9,
+		"UNKNOWN":         0,
+		"APPLICATION":     4,
+		"BASE":            5,
+		"FIPS":            6,
+		"AI":              7,
+		"DEVTOOLS":        8,
+		"COMMERCIAL":      9,
+		"PRODUCT_UTILITY": 10,
 	}
 )
 
@@ -7162,7 +7167,7 @@ const file_registry_platform_proto_rawDesc = "" +
 	"\vcreate_time\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x120\n" +
 	"\x14main_package_license\x18\x04 \x01(\tR\x12mainPackageLicense\x12E\n" +
-	"\bpackages\x18\x05 \x03(\v2).chainguard.platform.packages.PackageInfoR\bpackages*k\n" +
+	"\bpackages\x18\x05 \x03(\v2).chainguard.platform.packages.PackageInfoR\bpackages*\x80\x01\n" +
 	"\vCatalogTier\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12\x0f\n" +
 	"\vAPPLICATION\x10\x04\x12\b\n" +
@@ -7171,7 +7176,9 @@ const file_registry_platform_proto_rawDesc = "" +
 	"\x02AI\x10\a\x12\f\n" +
 	"\bDEVTOOLS\x10\b\x12\x0e\n" +
 	"\n" +
-	"COMMERCIAL\x10\t\"\x04\b\x01\x10\x03*B\n" +
+	"COMMERCIAL\x10\t\x12\x13\n" +
+	"\x0fPRODUCT_UTILITY\x10\n" +
+	"\"\x04\b\x01\x10\x03*B\n" +
 	"\fEolTagStatus\x12\x0e\n" +
 	"\n" +
 	"TAG_ACTIVE\x10\x00\x12\x10\n" +

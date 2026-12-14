@@ -507,6 +507,10 @@ enum CatalogTier {
   AI = 7;
   DEVTOOLS = 8;
   COMMERCIAL = 9;
+
+  // Images that help you use Chainguard products, such as shield-fetch.
+  // They do not count toward any image quota.
+  PRODUCT_UTILITY = 10;
 }
 
 message SyncConfig {

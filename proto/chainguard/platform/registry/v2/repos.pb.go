@@ -48,6 +48,10 @@ const (
 	CatalogTier_CATALOG_TIER_DEVTOOLS CatalogTier = 5
 	// Commercial images tier.
 	CatalogTier_CATALOG_TIER_COMMERCIAL CatalogTier = 6
+	// Product utility images tier: images that help you use Chainguard
+	// products, such as shield-fetch. They do not count toward any image
+	// quota.
+	CatalogTier_CATALOG_TIER_PRODUCT_UTILITY CatalogTier = 7
 )
 
 // Enum value maps for CatalogTier.
@@ -60,15 +64,17 @@ var (
 		4: "CATALOG_TIER_AI",
 		5: "CATALOG_TIER_DEVTOOLS",
 		6: "CATALOG_TIER_COMMERCIAL",
+		7: "CATALOG_TIER_PRODUCT_UTILITY",
 	}
 	CatalogTier_value = map[string]int32{
-		"CATALOG_TIER_UNSPECIFIED": 0,
-		"CATALOG_TIER_APPLICATION": 1,
-		"CATALOG_TIER_BASE":        2,
-		"CATALOG_TIER_FIPS":        3,
-		"CATALOG_TIER_AI":          4,
-		"CATALOG_TIER_DEVTOOLS":    5,
-		"CATALOG_TIER_COMMERCIAL":  6,
+		"CATALOG_TIER_UNSPECIFIED":     0,
+		"CATALOG_TIER_APPLICATION":     1,
+		"CATALOG_TIER_BASE":            2,
+		"CATALOG_TIER_FIPS":            3,
+		"CATALOG_TIER_AI":              4,
+		"CATALOG_TIER_DEVTOOLS":        5,
+		"CATALOG_TIER_COMMERCIAL":      6,
+		"CATALOG_TIER_PRODUCT_UTILITY": 7,
 	}
 )
 
@@ -2352,7 +2358,7 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\n" +
 	"repoReadme\x12A\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +
-	"updateMask*\xc4\x01\n" +
+	"updateMask*\xe6\x01\n" +
 	"\vCatalogTier\x12\x1c\n" +
 	"\x18CATALOG_TIER_UNSPECIFIED\x10\x00\x12\x1c\n" +
 	"\x18CATALOG_TIER_APPLICATION\x10\x01\x12\x15\n" +
@@ -2360,7 +2366,8 @@ const file_chainguard_platform_registry_v2_repos_proto_rawDesc = "" +
 	"\x11CATALOG_TIER_FIPS\x10\x03\x12\x13\n" +
 	"\x0fCATALOG_TIER_AI\x10\x04\x12\x19\n" +
 	"\x15CATALOG_TIER_DEVTOOLS\x10\x05\x12\x1b\n" +
-	"\x17CATALOG_TIER_COMMERCIAL\x10\x062\xa8\x12\n" +
+	"\x17CATALOG_TIER_COMMERCIAL\x10\x06\x12 \n" +
+	"\x1cCATALOG_TIER_PRODUCT_UTILITY\x10\a2\xa8\x12\n" +
 	"\fReposService\x12\xcf\x01\n" +
 	"\aGetRepo\x12/.chainguard.platform.registry.v2.GetRepoRequest\x1a%.chainguard.platform.registry.v2.Repo\"l\x82\xd3\xe4\x93\x02\x1d\x12\x1b/registry/v2/repos/{uid=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xc5\f\x9a\xaf\xa8\xd2\x057\n" +

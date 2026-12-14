@@ -796,4 +796,9 @@ enum CatalogTier {
 
   // Commercial images tier.
   CATALOG_TIER_COMMERCIAL = 6;
+
+  // Product utility images tier: images that help you use Chainguard
+  // products, such as shield-fetch. They do not count toward any image
+  // quota.
+  CATALOG_TIER_PRODUCT_UTILITY = 7;
 }
