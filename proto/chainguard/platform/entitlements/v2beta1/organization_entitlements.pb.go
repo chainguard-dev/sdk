@@ -180,6 +180,9 @@ const (
 	Limit_KIND_BYTES Limit_Kind = 3
 	// Consumption within an accounting period.
 	Limit_KIND_PERIOD Limit_Kind = 4
+	// A length of time in seconds, such as a credential's maximum lifetime.
+	// It has no usage.
+	Limit_KIND_DURATION Limit_Kind = 5
 )
 
 // Enum value maps for Limit_Kind.
@@ -190,6 +193,7 @@ var (
 		2: "KIND_WINDOW",
 		3: "KIND_BYTES",
 		4: "KIND_PERIOD",
+		5: "KIND_DURATION",
 	}
 	Limit_Kind_value = map[string]int32{
 		"KIND_UNSPECIFIED": 0,
@@ -197,6 +201,7 @@ var (
 		"KIND_WINDOW":      2,
 		"KIND_BYTES":       3,
 		"KIND_PERIOD":      4,
+		"KIND_DURATION":    5,
 	}
 )
 
@@ -797,7 +802,7 @@ const file_chainguard_platform_entitlements_v2beta1_organization_entitlements_pr
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fSTATE_ACTIVE\x10\x01\x12\x16\n" +
-	"\x12STATE_NOT_INCLUDED\x10\x04\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*\vSTATE_TRIAL*\vSTATE_GRACE\"\xad\a\n" +
+	"\x12STATE_NOT_INCLUDED\x10\x04\"\x04\b\x02\x10\x02\"\x04\b\x03\x10\x03*\vSTATE_TRIAL*\vSTATE_GRACE\"\xc0\a\n" +
 	"\x05Limit\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12!\n" +
 	"\fdisplay_name\x18\x02 \x01(\tR\vdisplayName\x12H\n" +
@@ -813,7 +818,7 @@ const file_chainguard_platform_entitlements_v2beta1_organization_entitlements_pr
 	"\vrefill_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"refillTime\x12=\n" +
-	"\fperiod_start\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\"^\n" +
+	"\fperiod_start\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vperiodStart\"q\n" +
 	"\x04Kind\x12\x14\n" +
 	"\x10KIND_UNSPECIFIED\x10\x00\x12\x0e\n" +
 	"\n" +
@@ -821,7 +826,8 @@ const file_chainguard_platform_entitlements_v2beta1_organization_entitlements_pr
 	"\vKIND_WINDOW\x10\x02\x12\x0e\n" +
 	"\n" +
 	"KIND_BYTES\x10\x03\x12\x0f\n" +
-	"\vKIND_PERIOD\x10\x04\"\x9a\x01\n" +
+	"\vKIND_PERIOD\x10\x04\x12\x11\n" +
+	"\rKIND_DURATION\x10\x05\"\x9a\x01\n" +
 	"\x06Status\x12\x16\n" +
 	"\x12STATUS_UNSPECIFIED\x10\x00\x12\r\n" +
 	"\tSTATUS_OK\x10\x01\x12\x0f\n" +

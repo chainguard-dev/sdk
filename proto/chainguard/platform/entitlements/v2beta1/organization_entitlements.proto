@@ -150,6 +150,9 @@ message Limit {
     KIND_BYTES = 3;
     // Consumption within an accounting period.
     KIND_PERIOD = 4;
+    // A length of time in seconds, such as a credential's maximum lifetime.
+    // It has no usage.
+    KIND_DURATION = 5;
   }
   // Status distinguishes unmeasured usage from failed usage reads.
   // (-- api-linter: core::0216::synonyms=disabled
