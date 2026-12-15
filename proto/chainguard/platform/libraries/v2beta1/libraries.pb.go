@@ -49,10 +49,15 @@ type Library struct {
 	// order. Empty when the catalog does not list the library.
 	SourceTypes []SourceType `protobuf:"varint,5,rep,packed,name=source_types,json=sourceTypes,proto3,enum=chainguard.platform.libraries.v2beta1.SourceType" json:"source_types,omitempty"`
 	// Every Active Patch Line of the library, the same for every organization.
-	// Empty when it has none.
+	// Empty when it has none, and empty when
+	// ListLibrariesResponse.patch_lines_unavailable is set: then whether it has
+	// any is unknown.
 	PatchLines []*PatchLine `protobuf:"bytes,6,rep,name=patch_lines,json=patchLines,proto3" json:"patch_lines,omitempty"`
 	// The library's Patch Line status, as PatchLineLibrary.patch_line_status
 	// defines it. NO_PATCH_LINE when the library has no Active Patch Line.
+	// UNSPECIFIED, and only then, when
+	// ListLibrariesResponse.patch_lines_unavailable is set: the status is
+	// unknown, which is not NO_PATCH_LINE.
 	PatchLineStatus RemediationStatus `protobuf:"varint,7,opt,name=patch_line_status,json=patchLineStatus,proto3,enum=chainguard.platform.libraries.v2beta1.RemediationStatus" json:"patch_line_status,omitempty"`
 	// The organization's own usage of the library, with its own status
 	// (UsedLibrary.remediation_status) over the versions it uses. Unset when
@@ -509,9 +514,24 @@ type ListLibrariesResponse struct {
 	TotalCount *int64 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3,oneof" json:"total_count,omitempty"`
 	// The offset of the page's first library: the request token's offset plus
 	// skip. 0 with used_only or patch_lines_only.
-	Skipped       int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Skipped int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	// Set when the Patch Lines could not be read for this page. The page is
+	// otherwise whole: its libraries, order, next_page_token, total_count and
+	// each library's catalog fields and usage are what they would be without
+	// the failure. Every library's patch_lines is then empty and its
+	// patch_line_status UNSPECIFIED. That means unknown, not "no Patch Line":
+	// show the Patch Line column as unavailable, never as NO_PATCH_LINE or
+	// "Not assessed", and do not keep the page as final; asking again may
+	// return them.
+	//
+	// Only where the catalog or usage drives the page (patch_lines_only
+	// false, or with used_only). With patch_lines_only alone the Patch Lines
+	// drive the page, so a failure to read them fails the request. A refused
+	// or invalid request still fails as before; only a failed Patch Line read
+	// sets this.
+	PatchLinesUnavailable bool `protobuf:"varint,5,opt,name=patch_lines_unavailable,json=patchLinesUnavailable,proto3" json:"patch_lines_unavailable,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ListLibrariesResponse) Reset() {
@@ -570,6 +590,13 @@ func (x *ListLibrariesResponse) GetSkipped() int32 {
 		return x.Skipped
 	}
 	return 0
+}
+
+func (x *ListLibrariesResponse) GetPatchLinesUnavailable() bool {
+	if x != nil {
+		return x.PatchLinesUnavailable
+	}
+	return false
 }
 
 // ListLibraryVersionsRequest pages one library's versions.
@@ -844,13 +871,14 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\n" +
 	"page_token\x18\v \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1f\n" +
 	"\border_by\x18\f \x01(\tB\x04\xe2A\x01\x01R\aorderBy\x12\x18\n" +
-	"\x04skip\x18\r \x01(\x05B\x04\xe2A\x01\x01R\x04skip\"\xdd\x01\n" +
+	"\x04skip\x18\r \x01(\x05B\x04\xe2A\x01\x01R\x04skip\"\x95\x02\n" +
 	"\x15ListLibrariesResponse\x12L\n" +
 	"\tlibraries\x18\x01 \x03(\v2..chainguard.platform.libraries.v2beta1.LibraryR\tlibraries\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askippedB\x0e\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\x126\n" +
+	"\x17patch_lines_unavailable\x18\x05 \x01(\bR\x15patchLinesUnavailableB\x0e\n" +
 	"\f_total_count\"\x86\x05\n" +
 	"\x1aListLibraryVersionsRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +

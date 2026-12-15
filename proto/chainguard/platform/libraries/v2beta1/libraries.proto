@@ -112,12 +112,17 @@ message Library {
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Every Active Patch Line of the library, the same for every organization.
-  // Empty when it has none.
+  // Empty when it has none, and empty when
+  // ListLibrariesResponse.patch_lines_unavailable is set: then whether it has
+  // any is unknown.
   repeated PatchLine patch_lines = 6
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The library's Patch Line status, as PatchLineLibrary.patch_line_status
   // defines it. NO_PATCH_LINE when the library has no Active Patch Line.
+  // UNSPECIFIED, and only then, when
+  // ListLibrariesResponse.patch_lines_unavailable is set: the status is
+  // unknown, which is not NO_PATCH_LINE.
   RemediationStatus patch_line_status = 7
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -304,6 +309,22 @@ message ListLibrariesResponse {
   // The offset of the page's first library: the request token's offset plus
   // skip. 0 with used_only or patch_lines_only.
   int32 skipped = 4;
+
+  // Set when the Patch Lines could not be read for this page. The page is
+  // otherwise whole: its libraries, order, next_page_token, total_count and
+  // each library's catalog fields and usage are what they would be without
+  // the failure. Every library's patch_lines is then empty and its
+  // patch_line_status UNSPECIFIED. That means unknown, not "no Patch Line":
+  // show the Patch Line column as unavailable, never as NO_PATCH_LINE or
+  // "Not assessed", and do not keep the page as final; asking again may
+  // return them.
+  //
+  // Only where the catalog or usage drives the page (patch_lines_only
+  // false, or with used_only). With patch_lines_only alone the Patch Lines
+  // drive the page, so a failure to read them fails the request. A refused
+  // or invalid request still fails as before; only a failed Patch Line read
+  // sets this.
+  bool patch_lines_unavailable = 5;
 }
 
 // ListLibraryVersionsRequest pages one library's versions.
