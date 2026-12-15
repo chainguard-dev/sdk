@@ -411,6 +411,13 @@ enum Capability {
     (bit) = 268,
     (internal_only) = true
   ];
+  // Writing to an organization's private registered registry (enrolling the
+  // Registry, creating/deleting repositories, and pushing/deleting OCI
+  // content on cgruser.dev) without granting write access to cgr.dev.
+  CAP_REGISTRY_WRITE = 1694 [
+    (name) = "registry.write",
+    (bit) = 287
+  ];
 
   // Sigstore-aas
 
@@ -828,5 +835,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 287
+  // next bit: 288
 }

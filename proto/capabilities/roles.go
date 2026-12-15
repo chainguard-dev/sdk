@@ -121,6 +121,7 @@ var (
 		Capability_CAP_EVENTS_SUBSCRIPTION_CREATE,
 		Capability_CAP_EVENTS_SUBSCRIPTION_DELETE,
 		Capability_CAP_EVENTS_SUBSCRIPTION_UPDATE,
+		Capability_CAP_REGISTRY_WRITE,
 	}, RegistryEditorCaps, ViewerCaps)
 
 	// SkillsPublishCaps is the capability set required to publish skill artifacts
@@ -329,6 +330,13 @@ var (
 		Capability_CAP_TENANT_SBOMS_LIST,
 		Capability_CAP_TENANT_VULN_REPORTS_LIST,
 	})
+
+	// RegistryPrivatePullCaps grants pull access to an organization's private
+	// registered registry (cgruser.dev) without widening the shared
+	// RegistryPullCaps bundle bound to internal service principals.
+	RegistryPrivatePullCaps = SortCaps([]Capability{
+		Capability_CAP_REGISTRY_USE,
+	}, RegistryPullCaps)
 
 	RegistryPushCaps = SortCaps([]Capability{
 		Capability_CAP_REPO_CREATE,
