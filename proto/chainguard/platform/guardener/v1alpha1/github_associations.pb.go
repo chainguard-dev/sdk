@@ -76,11 +76,15 @@ func (x GitHubAppStatus_State) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use GitHubAppStatus_State.Descriptor instead.
 func (GitHubAppStatus_State) EnumDescriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{7, 0}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{14, 0}
 }
 
 type BeginGitHubOAuthRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// hosted asks for the hosted flow: GitHub redirects the browser to a
+	// guardener callback page rather than to a loopback listener on the client,
+	// so the flow works when the browser runs on another machine.
+	Hosted        bool `protobuf:"varint,1,opt,name=hosted,proto3" json:"hosted,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -115,6 +119,13 @@ func (*BeginGitHubOAuthRequest) Descriptor() ([]byte, []int) {
 	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{0}
 }
 
+func (x *BeginGitHubOAuthRequest) GetHosted() bool {
+	if x != nil {
+		return x.Hosted
+	}
+	return false
+}
+
 type BeginGitHubOAuthResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// client_id is the guardener GitHub App's OAuth client ID (public). Clients
@@ -124,7 +135,11 @@ type BeginGitHubOAuthResponse struct {
 	// authorize request (as the OAuth `state`) and return on the mutating RPC.
 	// The server verifies it before exchanging the code, so the GitHub-ownership
 	// unlink path stays behind a Chainguard login. Treat it as opaque.
-	State         string `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
+	State string `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
+	// redirect_uri is the hosted callback the client must put in the authorize
+	// request. Set only when the request asked for the hosted flow and this
+	// server serves it; empty means the client runs the localhost flow.
+	RedirectUri   string `protobuf:"bytes,3,opt,name=redirect_uri,json=redirectUri,proto3" json:"redirect_uri,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -173,15 +188,378 @@ func (x *BeginGitHubOAuthResponse) GetState() string {
 	return ""
 }
 
+func (x *BeginGitHubOAuthResponse) GetRedirectUri() string {
+	if x != nil {
+		return x.RedirectUri
+	}
+	return ""
+}
+
+type AwaitGitHubOAuthRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// state is the signed token from a hosted BeginGitHubOAuth.
+	State         string `protobuf:"bytes,1,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AwaitGitHubOAuthRequest) Reset() {
+	*x = AwaitGitHubOAuthRequest{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AwaitGitHubOAuthRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AwaitGitHubOAuthRequest) ProtoMessage() {}
+
+func (x *AwaitGitHubOAuthRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AwaitGitHubOAuthRequest.ProtoReflect.Descriptor instead.
+func (*AwaitGitHubOAuthRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *AwaitGitHubOAuthRequest) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+type AwaitGitHubOAuthResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// ready is true once the hosted callback holds GitHub's code and the browser
+	// confirmed it as the state's Chainguard subject. While it is false the
+	// client keeps polling until the state expires. A flow the user cancelled
+	// in the browser is a PermissionDenied error rather than a response, so the
+	// client stops.
+	Ready         bool `protobuf:"varint,1,opt,name=ready,proto3" json:"ready,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AwaitGitHubOAuthResponse) Reset() {
+	*x = AwaitGitHubOAuthResponse{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AwaitGitHubOAuthResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AwaitGitHubOAuthResponse) ProtoMessage() {}
+
+func (x *AwaitGitHubOAuthResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AwaitGitHubOAuthResponse.ProtoReflect.Descriptor instead.
+func (*AwaitGitHubOAuthResponse) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *AwaitGitHubOAuthResponse) GetReady() bool {
+	if x != nil {
+		return x.Ready
+	}
+	return false
+}
+
+type ConnectGitHubUserRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// code is the GitHub OAuth authorization code from the client's localhost
+	// flow. Empty for the hosted flow, where the server redeems the code its
+	// callback holds for state, once confirmed (see ConnectGitHubUser).
+	Code string `protobuf:"bytes,1,opt,name=code,proto3" json:"code,omitempty"`
+	// redirect_uri is the loopback redirect URI the client used to obtain code.
+	// Empty for the hosted flow.
+	RedirectUri string `protobuf:"bytes,2,opt,name=redirect_uri,json=redirectUri,proto3" json:"redirect_uri,omitempty"`
+	// code_verifier is the PKCE verifier whose S256 challenge the client sent on
+	// the authorize request.
+	CodeVerifier string `protobuf:"bytes,3,opt,name=code_verifier,json=codeVerifier,proto3" json:"code_verifier,omitempty"`
+	// state is the signed token from BeginGitHubOAuth.
+	State         string `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConnectGitHubUserRequest) Reset() {
+	*x = ConnectGitHubUserRequest{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConnectGitHubUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConnectGitHubUserRequest) ProtoMessage() {}
+
+func (x *ConnectGitHubUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConnectGitHubUserRequest.ProtoReflect.Descriptor instead.
+func (*ConnectGitHubUserRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ConnectGitHubUserRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *ConnectGitHubUserRequest) GetRedirectUri() string {
+	if x != nil {
+		return x.RedirectUri
+	}
+	return ""
+}
+
+func (x *ConnectGitHubUserRequest) GetCodeVerifier() string {
+	if x != nil {
+		return x.CodeVerifier
+	}
+	return ""
+}
+
+func (x *ConnectGitHubUserRequest) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+type GetGitHubUserConnectionRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetGitHubUserConnectionRequest) Reset() {
+	*x = GetGitHubUserConnectionRequest{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetGitHubUserConnectionRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetGitHubUserConnectionRequest) ProtoMessage() {}
+
+func (x *GetGitHubUserConnectionRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetGitHubUserConnectionRequest.ProtoReflect.Descriptor instead.
+func (*GetGitHubUserConnectionRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{5}
+}
+
+type DisconnectGitHubUserRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisconnectGitHubUserRequest) Reset() {
+	*x = DisconnectGitHubUserRequest{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisconnectGitHubUserRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisconnectGitHubUserRequest) ProtoMessage() {}
+
+func (x *DisconnectGitHubUserRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisconnectGitHubUserRequest.ProtoReflect.Descriptor instead.
+func (*DisconnectGitHubUserRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{6}
+}
+
+type DisconnectGitHubUserResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DisconnectGitHubUserResponse) Reset() {
+	*x = DisconnectGitHubUserResponse{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DisconnectGitHubUserResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DisconnectGitHubUserResponse) ProtoMessage() {}
+
+func (x *DisconnectGitHubUserResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DisconnectGitHubUserResponse.ProtoReflect.Descriptor instead.
+func (*DisconnectGitHubUserResponse) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{7}
+}
+
+// GitHubUserConnection is the caller's connection of their GitHub user. It
+// never carries a token.
+type GitHubUserConnection struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// connected is whether the caller has connected a GitHub user.
+	Connected bool `protobuf:"varint,1,opt,name=connected,proto3" json:"connected,omitempty"`
+	// login and user_id are the connected GitHub user's login and id.
+	Login  string `protobuf:"bytes,2,opt,name=login,proto3" json:"login,omitempty"`
+	UserId int64  `protobuf:"varint,3,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	// valid is whether the connection is still usable: false once GitHub has
+	// refused its refresh token, or the refresh token expired. Connect again to
+	// replace it.
+	Valid         bool `protobuf:"varint,4,opt,name=valid,proto3" json:"valid,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GitHubUserConnection) Reset() {
+	*x = GitHubUserConnection{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GitHubUserConnection) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GitHubUserConnection) ProtoMessage() {}
+
+func (x *GitHubUserConnection) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GitHubUserConnection.ProtoReflect.Descriptor instead.
+func (*GitHubUserConnection) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GitHubUserConnection) GetConnected() bool {
+	if x != nil {
+		return x.Connected
+	}
+	return false
+}
+
+func (x *GitHubUserConnection) GetLogin() string {
+	if x != nil {
+		return x.Login
+	}
+	return ""
+}
+
+func (x *GitHubUserConnection) GetUserId() int64 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *GitHubUserConnection) GetValid() bool {
+	if x != nil {
+		return x.Valid
+	}
+	return false
+}
+
 type LinkGitHubOrganizationRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// group is the Chainguard group UIDP to link the organization to.
 	Group string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
 	// organization is the GitHub account login to link: an organization, or the
-	// caller's own user. When empty, the GitHub user who authorized code is
-	// linked.
+	// caller's own user. When empty, the caller's own GitHub user is linked:
+	// the connected one, or the one who authorized code.
 	Organization string `protobuf:"bytes,2,opt,name=organization,proto3" json:"organization,omitempty"`
 	// code is the GitHub OAuth authorization code from the client's localhost flow.
+	//
+	// Leave code, redirect_uri, code_verifier and state empty to check
+	// ownership with the caller's GitHub user connection instead.
 	Code string `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
 	// redirect_uri is the loopback redirect URI the client used to obtain code.
 	// It must match for the server-side token exchange.
@@ -201,7 +579,7 @@ type LinkGitHubOrganizationRequest struct {
 
 func (x *LinkGitHubOrganizationRequest) Reset() {
 	*x = LinkGitHubOrganizationRequest{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[2]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -213,7 +591,7 @@ func (x *LinkGitHubOrganizationRequest) String() string {
 func (*LinkGitHubOrganizationRequest) ProtoMessage() {}
 
 func (x *LinkGitHubOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[2]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -226,7 +604,7 @@ func (x *LinkGitHubOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkGitHubOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*LinkGitHubOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{2}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *LinkGitHubOrganizationRequest) GetGroup() string {
@@ -284,7 +662,7 @@ type LinkGitHubOrganizationResponse struct {
 
 func (x *LinkGitHubOrganizationResponse) Reset() {
 	*x = LinkGitHubOrganizationResponse{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[3]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -296,7 +674,7 @@ func (x *LinkGitHubOrganizationResponse) String() string {
 func (*LinkGitHubOrganizationResponse) ProtoMessage() {}
 
 func (x *LinkGitHubOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[3]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -309,7 +687,7 @@ func (x *LinkGitHubOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkGitHubOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*LinkGitHubOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{3}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *LinkGitHubOrganizationResponse) GetInstallationId() int64 {
@@ -341,7 +719,7 @@ type ListGitHubOrganizationsRequest struct {
 
 func (x *ListGitHubOrganizationsRequest) Reset() {
 	*x = ListGitHubOrganizationsRequest{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[4]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -353,7 +731,7 @@ func (x *ListGitHubOrganizationsRequest) String() string {
 func (*ListGitHubOrganizationsRequest) ProtoMessage() {}
 
 func (x *ListGitHubOrganizationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[4]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -366,7 +744,7 @@ func (x *ListGitHubOrganizationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGitHubOrganizationsRequest.ProtoReflect.Descriptor instead.
 func (*ListGitHubOrganizationsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{4}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListGitHubOrganizationsRequest) GetGroup() string {
@@ -394,7 +772,7 @@ type ListGitHubOrganizationsResponse struct {
 
 func (x *ListGitHubOrganizationsResponse) Reset() {
 	*x = ListGitHubOrganizationsResponse{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[5]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +784,7 @@ func (x *ListGitHubOrganizationsResponse) String() string {
 func (*ListGitHubOrganizationsResponse) ProtoMessage() {}
 
 func (x *ListGitHubOrganizationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[5]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,7 +797,7 @@ func (x *ListGitHubOrganizationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListGitHubOrganizationsResponse.ProtoReflect.Descriptor instead.
 func (*ListGitHubOrganizationsResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{5}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListGitHubOrganizationsResponse) GetOrganizations() []*LinkedGitHubOrganization {
@@ -454,7 +832,7 @@ type LinkedGitHubOrganization struct {
 
 func (x *LinkedGitHubOrganization) Reset() {
 	*x = LinkedGitHubOrganization{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[6]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -466,7 +844,7 @@ func (x *LinkedGitHubOrganization) String() string {
 func (*LinkedGitHubOrganization) ProtoMessage() {}
 
 func (x *LinkedGitHubOrganization) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[6]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -479,7 +857,7 @@ func (x *LinkedGitHubOrganization) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LinkedGitHubOrganization.ProtoReflect.Descriptor instead.
 func (*LinkedGitHubOrganization) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{6}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *LinkedGitHubOrganization) GetOrganization() string {
@@ -530,7 +908,7 @@ type GitHubAppStatus struct {
 
 func (x *GitHubAppStatus) Reset() {
 	*x = GitHubAppStatus{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[7]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -542,7 +920,7 @@ func (x *GitHubAppStatus) String() string {
 func (*GitHubAppStatus) ProtoMessage() {}
 
 func (x *GitHubAppStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[7]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -555,7 +933,7 @@ func (x *GitHubAppStatus) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubAppStatus.ProtoReflect.Descriptor instead.
 func (*GitHubAppStatus) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{7}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *GitHubAppStatus) GetAppId() int64 {
@@ -603,6 +981,7 @@ type UnlinkGitHubOrganizationRequest struct {
 	//
 	//	*UnlinkGitHubOrganizationRequest_Group
 	//	*UnlinkGitHubOrganizationRequest_GithubOauth
+	//	*UnlinkGitHubOrganizationRequest_GithubUser
 	Credentials   isUnlinkGitHubOrganizationRequest_Credentials `protobuf_oneof:"credentials"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -610,7 +989,7 @@ type UnlinkGitHubOrganizationRequest struct {
 
 func (x *UnlinkGitHubOrganizationRequest) Reset() {
 	*x = UnlinkGitHubOrganizationRequest{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[8]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -622,7 +1001,7 @@ func (x *UnlinkGitHubOrganizationRequest) String() string {
 func (*UnlinkGitHubOrganizationRequest) ProtoMessage() {}
 
 func (x *UnlinkGitHubOrganizationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[8]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -635,7 +1014,7 @@ func (x *UnlinkGitHubOrganizationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkGitHubOrganizationRequest.ProtoReflect.Descriptor instead.
 func (*UnlinkGitHubOrganizationRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{8}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *UnlinkGitHubOrganizationRequest) GetOrganization() string {
@@ -670,6 +1049,15 @@ func (x *UnlinkGitHubOrganizationRequest) GetGithubOauth() *GitHubOAuthCredentia
 	return nil
 }
 
+func (x *UnlinkGitHubOrganizationRequest) GetGithubUser() *GitHubUserCredentials {
+	if x != nil {
+		if x, ok := x.Credentials.(*UnlinkGitHubOrganizationRequest_GithubUser); ok {
+			return x.GithubUser
+		}
+	}
+	return nil
+}
+
 type isUnlinkGitHubOrganizationRequest_Credentials interface {
 	isUnlinkGitHubOrganizationRequest_Credentials()
 }
@@ -688,9 +1076,57 @@ type UnlinkGitHubOrganizationRequest_GithubOauth struct {
 	GithubOauth *GitHubOAuthCredentials `protobuf:"bytes,3,opt,name=github_oauth,json=githubOauth,proto3,oneof"`
 }
 
+type UnlinkGitHubOrganizationRequest_GithubUser struct {
+	// github_user authorizes via the caller's GitHub user connection, which
+	// must belong to an owner of the organization. No group access is
+	// required.
+	GithubUser *GitHubUserCredentials `protobuf:"bytes,4,opt,name=github_user,json=githubUser,proto3,oneof"`
+}
+
 func (*UnlinkGitHubOrganizationRequest_Group) isUnlinkGitHubOrganizationRequest_Credentials() {}
 
 func (*UnlinkGitHubOrganizationRequest_GithubOauth) isUnlinkGitHubOrganizationRequest_Credentials() {}
+
+func (*UnlinkGitHubOrganizationRequest_GithubUser) isUnlinkGitHubOrganizationRequest_Credentials() {}
+
+// GitHubUserCredentials authorizes an unlink with the caller's GitHub user
+// connection. It carries nothing: the connection is the authenticated
+// caller's.
+type GitHubUserCredentials struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GitHubUserCredentials) Reset() {
+	*x = GitHubUserCredentials{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GitHubUserCredentials) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GitHubUserCredentials) ProtoMessage() {}
+
+func (x *GitHubUserCredentials) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GitHubUserCredentials.ProtoReflect.Descriptor instead.
+func (*GitHubUserCredentials) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{16}
+}
 
 // GitHubOAuthCredentials authorizes an unlink by proving GitHub org ownership.
 type GitHubOAuthCredentials struct {
@@ -713,7 +1149,7 @@ type GitHubOAuthCredentials struct {
 
 func (x *GitHubOAuthCredentials) Reset() {
 	*x = GitHubOAuthCredentials{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[9]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -725,7 +1161,7 @@ func (x *GitHubOAuthCredentials) String() string {
 func (*GitHubOAuthCredentials) ProtoMessage() {}
 
 func (x *GitHubOAuthCredentials) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[9]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -738,7 +1174,7 @@ func (x *GitHubOAuthCredentials) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubOAuthCredentials.ProtoReflect.Descriptor instead.
 func (*GitHubOAuthCredentials) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{9}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *GitHubOAuthCredentials) GetCode() string {
@@ -780,7 +1216,7 @@ type UnlinkGitHubOrganizationResponse struct {
 
 func (x *UnlinkGitHubOrganizationResponse) Reset() {
 	*x = UnlinkGitHubOrganizationResponse{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[10]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -792,7 +1228,7 @@ func (x *UnlinkGitHubOrganizationResponse) String() string {
 func (*UnlinkGitHubOrganizationResponse) ProtoMessage() {}
 
 func (x *UnlinkGitHubOrganizationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[10]
+	mi := &file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -805,26 +1241,45 @@ func (x *UnlinkGitHubOrganizationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnlinkGitHubOrganizationResponse.ProtoReflect.Descriptor instead.
 func (*UnlinkGitHubOrganizationResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDescGZIP(), []int{18}
 }
 
 var File_chainguard_platform_guardener_v1alpha1_github_associations_proto protoreflect.FileDescriptor
 
 const file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDesc = "" +
 	"\n" +
-	"@chainguard/platform/guardener/v1alpha1/github_associations.proto\x12&chainguard.platform.guardener.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x19\n" +
-	"\x17BeginGitHubOAuthRequest\"M\n" +
+	"@chainguard/platform/guardener/v1alpha1/github_associations.proto\x12&chainguard.platform.guardener.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"1\n" +
+	"\x17BeginGitHubOAuthRequest\x12\x16\n" +
+	"\x06hosted\x18\x01 \x01(\bR\x06hosted\"p\n" +
 	"\x18BeginGitHubOAuthResponse\x12\x1b\n" +
 	"\tclient_id\x18\x01 \x01(\tR\bclientId\x12\x14\n" +
-	"\x05state\x18\x02 \x01(\tR\x05state\"\xef\x01\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\x12!\n" +
+	"\fredirect_uri\x18\x03 \x01(\tR\vredirectUri\"5\n" +
+	"\x17AwaitGitHubOAuthRequest\x12\x1a\n" +
+	"\x05state\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x05state\"0\n" +
+	"\x18AwaitGitHubOAuthResponse\x12\x14\n" +
+	"\x05ready\x18\x01 \x01(\bR\x05ready\"\x98\x01\n" +
+	"\x18ConnectGitHubUserRequest\x12\x12\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12!\n" +
+	"\fredirect_uri\x18\x02 \x01(\tR\vredirectUri\x12)\n" +
+	"\rcode_verifier\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\fcodeVerifier\x12\x1a\n" +
+	"\x05state\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x05state\" \n" +
+	"\x1eGetGitHubUserConnectionRequest\"\x1d\n" +
+	"\x1bDisconnectGitHubUserRequest\"\x1e\n" +
+	"\x1cDisconnectGitHubUserResponse\"y\n" +
+	"\x14GitHubUserConnection\x12\x1c\n" +
+	"\tconnected\x18\x01 \x01(\bR\tconnected\x12\x14\n" +
+	"\x05login\x18\x02 \x01(\tR\x05login\x12\x17\n" +
+	"\auser_id\x18\x03 \x01(\x03R\x06userId\x12\x14\n" +
+	"\x05valid\x18\x04 \x01(\bR\x05valid\"\xd7\x01\n" +
 	"\x1dLinkGitHubOrganizationRequest\x12 \n" +
 	"\x05group\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12\"\n" +
-	"\forganization\x18\x02 \x01(\tR\forganization\x12\x18\n" +
-	"\x04code\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x04code\x12'\n" +
-	"\fredirect_uri\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\vredirectUri\x12)\n" +
-	"\rcode_verifier\x18\x05 \x01(\tB\x04\xe2A\x01\x02R\fcodeVerifier\x12\x1a\n" +
-	"\x05state\x18\x06 \x01(\tB\x04\xe2A\x01\x02R\x05state\"m\n" +
+	"\forganization\x18\x02 \x01(\tR\forganization\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\x12!\n" +
+	"\fredirect_uri\x18\x04 \x01(\tR\vredirectUri\x12#\n" +
+	"\rcode_verifier\x18\x05 \x01(\tR\fcodeVerifier\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\"m\n" +
 	"\x1eLinkGitHubOrganizationResponse\x12'\n" +
 	"\x0finstallation_id\x18\x01 \x01(\x03R\x0einstallationId\x12\"\n" +
 	"\forganization\x18\x02 \x01(\tR\forganization\"i\n" +
@@ -848,20 +1303,31 @@ const file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawD
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fSTATE_INSTALLED\x10\x01\x12\x13\n" +
-	"\x0fSTATE_SUSPENDED\x10\x02\"\xd7\x01\n" +
+	"\x0fSTATE_SUSPENDED\x10\x02\"\xb9\x02\n" +
 	"\x1fUnlinkGitHubOrganizationRequest\x12(\n" +
 	"\forganization\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\forganization\x12\x16\n" +
 	"\x05group\x18\x02 \x01(\tH\x00R\x05group\x12c\n" +
-	"\fgithub_oauth\x18\x03 \x01(\v2>.chainguard.platform.guardener.v1alpha1.GitHubOAuthCredentialsH\x00R\vgithubOauthB\r\n" +
-	"\vcredentials\"\xa2\x01\n" +
+	"\fgithub_oauth\x18\x03 \x01(\v2>.chainguard.platform.guardener.v1alpha1.GitHubOAuthCredentialsH\x00R\vgithubOauth\x12`\n" +
+	"\vgithub_user\x18\x04 \x01(\v2=.chainguard.platform.guardener.v1alpha1.GitHubUserCredentialsH\x00R\n" +
+	"githubUserB\r\n" +
+	"\vcredentials\"\x17\n" +
+	"\x15GitHubUserCredentials\"\xa2\x01\n" +
 	"\x16GitHubOAuthCredentials\x12\x18\n" +
 	"\x04code\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04code\x12'\n" +
 	"\fredirect_uri\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\vredirectUri\x12)\n" +
 	"\rcode_verifier\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\fcodeVerifier\x12\x1a\n" +
 	"\x05state\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x05state\"\"\n" +
-	" UnlinkGitHubOrganizationResponse2\x88\b\n" +
+	" UnlinkGitHubOrganizationResponse2\xd8\x0e\n" +
 	"\x12GitHubAssociations\x12\xd3\x01\n" +
 	"\x10BeginGitHubOAuth\x12?.chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthRequest\x1a@.chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthResponse\"<\x82\xd3\xe4\x93\x02.\x12,/guardener/v1alpha1/githubAssociations:begin\x8a\xaf\xa8\xd2\x05\x02\n" +
+	"\x00\x12\xd6\x01\n" +
+	"\x10AwaitGitHubOAuth\x12?.chainguard.platform.guardener.v1alpha1.AwaitGitHubOAuthRequest\x1a@.chainguard.platform.guardener.v1alpha1.AwaitGitHubOAuthResponse\"?\x82\xd3\xe4\x93\x021:\x01*\",/guardener/v1alpha1/githubAssociations:await\x8a\xaf\xa8\xd2\x05\x02\n" +
+	"\x00\x12\xce\x01\n" +
+	"\x11ConnectGitHubUser\x12@.chainguard.platform.guardener.v1alpha1.ConnectGitHubUserRequest\x1a<.chainguard.platform.guardener.v1alpha1.GitHubUserConnection\"9\x82\xd3\xe4\x93\x02+:\x01*\"&/guardener/v1alpha1/githubUser:connect\x8a\xaf\xa8\xd2\x05\x02\n" +
+	"\x00\x12\xcf\x01\n" +
+	"\x17GetGitHubUserConnection\x12F.chainguard.platform.guardener.v1alpha1.GetGitHubUserConnectionRequest\x1a<.chainguard.platform.guardener.v1alpha1.GitHubUserConnection\".\x82\xd3\xe4\x93\x02 \x12\x1e/guardener/v1alpha1/githubUser\x8a\xaf\xa8\xd2\x05\x02\n" +
+	"\x00\x12\xd1\x01\n" +
+	"\x14DisconnectGitHubUser\x12C.chainguard.platform.guardener.v1alpha1.DisconnectGitHubUserRequest\x1aD.chainguard.platform.guardener.v1alpha1.DisconnectGitHubUserResponse\".\x82\xd3\xe4\x93\x02 *\x1e/guardener/v1alpha1/githubUser\x8a\xaf\xa8\xd2\x05\x02\n" +
 	"\x00\x12\xf6\x01\n" +
 	"\x16LinkGitHubOrganization\x12E.chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationRequest\x1aF.chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationResponse\"M\x82\xd3\xe4\x93\x02;:\x01*\"6/guardener/v1alpha1/githubAssociations/{group=**}:link\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xfe\x11\x12\xf1\x01\n" +
@@ -884,39 +1350,56 @@ func file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDe
 }
 
 var file_chainguard_platform_guardener_v1alpha1_github_associations_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_chainguard_platform_guardener_v1alpha1_github_associations_proto_goTypes = []any{
 	(GitHubAppStatus_State)(0),               // 0: chainguard.platform.guardener.v1alpha1.GitHubAppStatus.State
 	(*BeginGitHubOAuthRequest)(nil),          // 1: chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthRequest
 	(*BeginGitHubOAuthResponse)(nil),         // 2: chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthResponse
-	(*LinkGitHubOrganizationRequest)(nil),    // 3: chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationRequest
-	(*LinkGitHubOrganizationResponse)(nil),   // 4: chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationResponse
-	(*ListGitHubOrganizationsRequest)(nil),   // 5: chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsRequest
-	(*ListGitHubOrganizationsResponse)(nil),  // 6: chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsResponse
-	(*LinkedGitHubOrganization)(nil),         // 7: chainguard.platform.guardener.v1alpha1.LinkedGitHubOrganization
-	(*GitHubAppStatus)(nil),                  // 8: chainguard.platform.guardener.v1alpha1.GitHubAppStatus
-	(*UnlinkGitHubOrganizationRequest)(nil),  // 9: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest
-	(*GitHubOAuthCredentials)(nil),           // 10: chainguard.platform.guardener.v1alpha1.GitHubOAuthCredentials
-	(*UnlinkGitHubOrganizationResponse)(nil), // 11: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationResponse
+	(*AwaitGitHubOAuthRequest)(nil),          // 3: chainguard.platform.guardener.v1alpha1.AwaitGitHubOAuthRequest
+	(*AwaitGitHubOAuthResponse)(nil),         // 4: chainguard.platform.guardener.v1alpha1.AwaitGitHubOAuthResponse
+	(*ConnectGitHubUserRequest)(nil),         // 5: chainguard.platform.guardener.v1alpha1.ConnectGitHubUserRequest
+	(*GetGitHubUserConnectionRequest)(nil),   // 6: chainguard.platform.guardener.v1alpha1.GetGitHubUserConnectionRequest
+	(*DisconnectGitHubUserRequest)(nil),      // 7: chainguard.platform.guardener.v1alpha1.DisconnectGitHubUserRequest
+	(*DisconnectGitHubUserResponse)(nil),     // 8: chainguard.platform.guardener.v1alpha1.DisconnectGitHubUserResponse
+	(*GitHubUserConnection)(nil),             // 9: chainguard.platform.guardener.v1alpha1.GitHubUserConnection
+	(*LinkGitHubOrganizationRequest)(nil),    // 10: chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationRequest
+	(*LinkGitHubOrganizationResponse)(nil),   // 11: chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationResponse
+	(*ListGitHubOrganizationsRequest)(nil),   // 12: chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsRequest
+	(*ListGitHubOrganizationsResponse)(nil),  // 13: chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsResponse
+	(*LinkedGitHubOrganization)(nil),         // 14: chainguard.platform.guardener.v1alpha1.LinkedGitHubOrganization
+	(*GitHubAppStatus)(nil),                  // 15: chainguard.platform.guardener.v1alpha1.GitHubAppStatus
+	(*UnlinkGitHubOrganizationRequest)(nil),  // 16: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest
+	(*GitHubUserCredentials)(nil),            // 17: chainguard.platform.guardener.v1alpha1.GitHubUserCredentials
+	(*GitHubOAuthCredentials)(nil),           // 18: chainguard.platform.guardener.v1alpha1.GitHubOAuthCredentials
+	(*UnlinkGitHubOrganizationResponse)(nil), // 19: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationResponse
 }
 var file_chainguard_platform_guardener_v1alpha1_github_associations_proto_depIdxs = []int32{
-	7,  // 0: chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsResponse.organizations:type_name -> chainguard.platform.guardener.v1alpha1.LinkedGitHubOrganization
-	8,  // 1: chainguard.platform.guardener.v1alpha1.LinkedGitHubOrganization.apps:type_name -> chainguard.platform.guardener.v1alpha1.GitHubAppStatus
+	14, // 0: chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsResponse.organizations:type_name -> chainguard.platform.guardener.v1alpha1.LinkedGitHubOrganization
+	15, // 1: chainguard.platform.guardener.v1alpha1.LinkedGitHubOrganization.apps:type_name -> chainguard.platform.guardener.v1alpha1.GitHubAppStatus
 	0,  // 2: chainguard.platform.guardener.v1alpha1.GitHubAppStatus.state:type_name -> chainguard.platform.guardener.v1alpha1.GitHubAppStatus.State
-	10, // 3: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest.github_oauth:type_name -> chainguard.platform.guardener.v1alpha1.GitHubOAuthCredentials
-	1,  // 4: chainguard.platform.guardener.v1alpha1.GitHubAssociations.BeginGitHubOAuth:input_type -> chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthRequest
-	3,  // 5: chainguard.platform.guardener.v1alpha1.GitHubAssociations.LinkGitHubOrganization:input_type -> chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationRequest
-	5,  // 6: chainguard.platform.guardener.v1alpha1.GitHubAssociations.ListGitHubOrganizations:input_type -> chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsRequest
-	9,  // 7: chainguard.platform.guardener.v1alpha1.GitHubAssociations.UnlinkGitHubOrganization:input_type -> chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest
-	2,  // 8: chainguard.platform.guardener.v1alpha1.GitHubAssociations.BeginGitHubOAuth:output_type -> chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthResponse
-	4,  // 9: chainguard.platform.guardener.v1alpha1.GitHubAssociations.LinkGitHubOrganization:output_type -> chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationResponse
-	6,  // 10: chainguard.platform.guardener.v1alpha1.GitHubAssociations.ListGitHubOrganizations:output_type -> chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsResponse
-	11, // 11: chainguard.platform.guardener.v1alpha1.GitHubAssociations.UnlinkGitHubOrganization:output_type -> chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationResponse
-	8,  // [8:12] is the sub-list for method output_type
-	4,  // [4:8] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	18, // 3: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest.github_oauth:type_name -> chainguard.platform.guardener.v1alpha1.GitHubOAuthCredentials
+	17, // 4: chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest.github_user:type_name -> chainguard.platform.guardener.v1alpha1.GitHubUserCredentials
+	1,  // 5: chainguard.platform.guardener.v1alpha1.GitHubAssociations.BeginGitHubOAuth:input_type -> chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthRequest
+	3,  // 6: chainguard.platform.guardener.v1alpha1.GitHubAssociations.AwaitGitHubOAuth:input_type -> chainguard.platform.guardener.v1alpha1.AwaitGitHubOAuthRequest
+	5,  // 7: chainguard.platform.guardener.v1alpha1.GitHubAssociations.ConnectGitHubUser:input_type -> chainguard.platform.guardener.v1alpha1.ConnectGitHubUserRequest
+	6,  // 8: chainguard.platform.guardener.v1alpha1.GitHubAssociations.GetGitHubUserConnection:input_type -> chainguard.platform.guardener.v1alpha1.GetGitHubUserConnectionRequest
+	7,  // 9: chainguard.platform.guardener.v1alpha1.GitHubAssociations.DisconnectGitHubUser:input_type -> chainguard.platform.guardener.v1alpha1.DisconnectGitHubUserRequest
+	10, // 10: chainguard.platform.guardener.v1alpha1.GitHubAssociations.LinkGitHubOrganization:input_type -> chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationRequest
+	12, // 11: chainguard.platform.guardener.v1alpha1.GitHubAssociations.ListGitHubOrganizations:input_type -> chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsRequest
+	16, // 12: chainguard.platform.guardener.v1alpha1.GitHubAssociations.UnlinkGitHubOrganization:input_type -> chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationRequest
+	2,  // 13: chainguard.platform.guardener.v1alpha1.GitHubAssociations.BeginGitHubOAuth:output_type -> chainguard.platform.guardener.v1alpha1.BeginGitHubOAuthResponse
+	4,  // 14: chainguard.platform.guardener.v1alpha1.GitHubAssociations.AwaitGitHubOAuth:output_type -> chainguard.platform.guardener.v1alpha1.AwaitGitHubOAuthResponse
+	9,  // 15: chainguard.platform.guardener.v1alpha1.GitHubAssociations.ConnectGitHubUser:output_type -> chainguard.platform.guardener.v1alpha1.GitHubUserConnection
+	9,  // 16: chainguard.platform.guardener.v1alpha1.GitHubAssociations.GetGitHubUserConnection:output_type -> chainguard.platform.guardener.v1alpha1.GitHubUserConnection
+	8,  // 17: chainguard.platform.guardener.v1alpha1.GitHubAssociations.DisconnectGitHubUser:output_type -> chainguard.platform.guardener.v1alpha1.DisconnectGitHubUserResponse
+	11, // 18: chainguard.platform.guardener.v1alpha1.GitHubAssociations.LinkGitHubOrganization:output_type -> chainguard.platform.guardener.v1alpha1.LinkGitHubOrganizationResponse
+	13, // 19: chainguard.platform.guardener.v1alpha1.GitHubAssociations.ListGitHubOrganizations:output_type -> chainguard.platform.guardener.v1alpha1.ListGitHubOrganizationsResponse
+	19, // 20: chainguard.platform.guardener.v1alpha1.GitHubAssociations.UnlinkGitHubOrganization:output_type -> chainguard.platform.guardener.v1alpha1.UnlinkGitHubOrganizationResponse
+	13, // [13:21] is the sub-list for method output_type
+	5,  // [5:13] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_guardener_v1alpha1_github_associations_proto_init() }
@@ -924,9 +1407,10 @@ func file_chainguard_platform_guardener_v1alpha1_github_associations_proto_init(
 	if File_chainguard_platform_guardener_v1alpha1_github_associations_proto != nil {
 		return
 	}
-	file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[8].OneofWrappers = []any{
+	file_chainguard_platform_guardener_v1alpha1_github_associations_proto_msgTypes[15].OneofWrappers = []any{
 		(*UnlinkGitHubOrganizationRequest_Group)(nil),
 		(*UnlinkGitHubOrganizationRequest_GithubOauth)(nil),
+		(*UnlinkGitHubOrganizationRequest_GithubUser)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -934,7 +1418,7 @@ func file_chainguard_platform_guardener_v1alpha1_github_associations_proto_init(
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDesc), len(file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
