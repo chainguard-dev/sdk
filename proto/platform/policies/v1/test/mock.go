@@ -285,6 +285,7 @@ type MockOverridesClient struct {
 
 	OnCreateOverride []OnCreateOverride
 	OnListOverrides  []OnListOverrides
+	OnUpdateOverride []OnUpdateOverride
 	OnDeleteOverride []OnDeleteOverride
 }
 
@@ -298,6 +299,12 @@ type OnListOverrides struct {
 	Given *policies.OverrideFilter
 	List  *policies.OverrideList
 	Error error
+}
+
+type OnUpdateOverride struct {
+	Given   *policies.UpdateOverrideRequest
+	Updated *policies.Override
+	Error   error
 }
 
 type OnDeleteOverride struct {
@@ -318,6 +325,15 @@ func (m *MockOverridesClient) ListOverrides(_ context.Context, given *policies.O
 	for _, o := range m.OnListOverrides {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.List, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m *MockOverridesClient) UpdateOverride(_ context.Context, given *policies.UpdateOverrideRequest, _ ...grpc.CallOption) (*policies.Override, error) {
+	for _, o := range m.OnUpdateOverride {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Updated, o.Error
 		}
 	}
 	return nil, fmt.Errorf("mock not found for %v", given)

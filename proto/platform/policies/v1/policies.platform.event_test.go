@@ -518,8 +518,9 @@ func TestBindingsEventAnnotations(t *testing.T) {
 }
 
 // TestOverridesEventAnnotations is the matching regression guard for the
-// Overrides service: a waiver being granted or revoked is a security-sensitive
-// state change, so both RPCs must keep emitting audit events.
+// Overrides service: a waiver being granted, changed or revoked is a
+// security-sensitive state change, so every mutating RPC must keep emitting
+// audit events.
 func TestOverridesEventAnnotations(t *testing.T) {
 	sd := File_policies_platform_proto.Services().ByName("Overrides")
 	if sd == nil {
@@ -528,6 +529,10 @@ func TestOverridesEventAnnotations(t *testing.T) {
 	runAnnotationTests(t, sd, []annotationTest{{
 		method:   "CreateOverride",
 		wantType: "dev.chainguard.api.policies.overrides.created.v1",
+		wantExts: []string{"group"},
+	}, {
+		method:   "UpdateOverride",
+		wantType: "dev.chainguard.api.policies.overrides.updated.v1",
 		wantExts: []string{"group"},
 	}, {
 		method:   "DeleteOverride",

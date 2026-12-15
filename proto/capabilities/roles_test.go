@@ -360,6 +360,34 @@ func TestScimCaps(t *testing.T) {
 	}
 }
 
+// TestPolicyOverrideCaps checks that a role that can grant an override can also
+// edit and revoke it.
+func TestPolicyOverrideCaps(t *testing.T) {
+	writeCaps := []Capability{
+		Capability_CAP_POLICIES_OVERRIDE_CREATE,
+		Capability_CAP_POLICIES_OVERRIDE_UPDATE,
+		Capability_CAP_POLICIES_OVERRIDE_DELETE,
+	}
+	for _, tt := range []struct {
+		name string
+		caps []Capability
+		want bool
+	}{
+		{name: "OwnerCaps", caps: OwnerCaps, want: true},
+		{name: "EditorCaps", caps: EditorCaps, want: false},
+		{name: "ViewerCaps", caps: ViewerCaps, want: false},
+		{name: "ConsoleViewerCaps", caps: ConsoleViewerCaps, want: false},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, c := range writeCaps {
+				if got := slices.Contains(tt.caps, c); got != tt.want {
+					t.Errorf("%s holds %v: got = %v, want = %v", tt.name, c, got, tt.want)
+				}
+			}
+		})
+	}
+}
+
 func TestCustomerRegistryCaps(t *testing.T) {
 	for _, tt := range []struct {
 		name              string

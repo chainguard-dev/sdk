@@ -230,6 +230,24 @@ service Overrides {
     };
   }
 
+  // UpdateOverride changes the reason or the expiry of an override. It is
+  // refused, like CreateOverride, in an organization whose plan doesn't
+  // include policy exceptions.
+  rpc UpdateOverride(UpdateOverrideRequest) returns (Override) {
+    option (google.api.http) = {
+      patch: "/policies/v1/overrides/{id=**}"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: { capabilities: [CAP_POLICIES_OVERRIDE_UPDATE] }
+    };
+    option (chainguard.annotations.events) = {
+      type: "dev.chainguard.api.policies.overrides.updated.v1"
+      extensions: ["group"]
+      audience: CUSTOMER
+    };
+  }
+
   rpc DeleteOverride(DeleteOverrideRequest) returns (google.protobuf.Empty) {
     option (google.api.http) = {
       delete: "/policies/v1/overrides/{id=**}"
@@ -904,6 +922,36 @@ message CreateOverrideRequest {
   // Over REST the request body is the override, so this is sent as the query
   // parameter permanent=true.
   bool permanent = 3;
+}
+
+// UpdateOverrideRequest changes the reason or the expiry of an override. Set at
+// least one of reason, expires_at and permanent; a field left empty keeps its
+// value. What an override waives and where (its policy_id, artifact_id and
+// parent) can't change, so this message has no field for them, and over REST a
+// body field it doesn't have is ignored. To change them, delete the override
+// and create another.
+// An override whose expiry has passed can't be edited: the update fails with
+// FAILED_PRECONDITION, and a new override takes its place. A deleted override
+// is NOT_FOUND.
+// A change reaches pull-time evaluation as quickly as a create or a delete
+// does.
+message UpdateOverrideRequest {
+  // The id of the override to update.
+  string id = 1 [(chainguard.annotations.iam_scope) = true];
+
+  // The new justification for the waiver. Empty keeps the current one.
+  string reason = 2;
+
+  // The new time the override stops applying, earlier or later than the
+  // current one. It must be in the future, and it is stored to the second.
+  // Unset keeps the current expiry. It conflicts with permanent: true, and a
+  // request that sets both is refused. permanent: false is the same as leaving
+  // permanent unset.
+  google.protobuf.Timestamp expires_at = 3;
+
+  // true makes the override never expire, clearing its expiry, and conflicts
+  // with expires_at. false is the same as unset and changes nothing.
+  bool permanent = 4;
 }
 
 message DeleteOverrideRequest {

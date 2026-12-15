@@ -726,6 +726,7 @@ var Decisions_ServiceDesc = grpc.ServiceDesc{
 const (
 	Overrides_CreateOverride_FullMethodName = "/chainguard.platform.policies.v1.Overrides/CreateOverride"
 	Overrides_ListOverrides_FullMethodName  = "/chainguard.platform.policies.v1.Overrides/ListOverrides"
+	Overrides_UpdateOverride_FullMethodName = "/chainguard.platform.policies.v1.Overrides/UpdateOverride"
 	Overrides_DeleteOverride_FullMethodName = "/chainguard.platform.policies.v1.Overrides/DeleteOverride"
 )
 
@@ -735,6 +736,10 @@ const (
 type OverridesClient interface {
 	CreateOverride(ctx context.Context, in *CreateOverrideRequest, opts ...grpc.CallOption) (*Override, error)
 	ListOverrides(ctx context.Context, in *OverrideFilter, opts ...grpc.CallOption) (*OverrideList, error)
+	// UpdateOverride changes the reason or the expiry of an override. It is
+	// refused, like CreateOverride, in an organization whose plan doesn't
+	// include policy exceptions.
+	UpdateOverride(ctx context.Context, in *UpdateOverrideRequest, opts ...grpc.CallOption) (*Override, error)
 	DeleteOverride(ctx context.Context, in *DeleteOverrideRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
@@ -766,6 +771,16 @@ func (c *overridesClient) ListOverrides(ctx context.Context, in *OverrideFilter,
 	return out, nil
 }
 
+func (c *overridesClient) UpdateOverride(ctx context.Context, in *UpdateOverrideRequest, opts ...grpc.CallOption) (*Override, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Override)
+	err := c.cc.Invoke(ctx, Overrides_UpdateOverride_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *overridesClient) DeleteOverride(ctx context.Context, in *DeleteOverrideRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -782,6 +797,10 @@ func (c *overridesClient) DeleteOverride(ctx context.Context, in *DeleteOverride
 type OverridesServer interface {
 	CreateOverride(context.Context, *CreateOverrideRequest) (*Override, error)
 	ListOverrides(context.Context, *OverrideFilter) (*OverrideList, error)
+	// UpdateOverride changes the reason or the expiry of an override. It is
+	// refused, like CreateOverride, in an organization whose plan doesn't
+	// include policy exceptions.
+	UpdateOverride(context.Context, *UpdateOverrideRequest) (*Override, error)
 	DeleteOverride(context.Context, *DeleteOverrideRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedOverridesServer()
 }
@@ -798,6 +817,9 @@ func (UnimplementedOverridesServer) CreateOverride(context.Context, *CreateOverr
 }
 func (UnimplementedOverridesServer) ListOverrides(context.Context, *OverrideFilter) (*OverrideList, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListOverrides not implemented")
+}
+func (UnimplementedOverridesServer) UpdateOverride(context.Context, *UpdateOverrideRequest) (*Override, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateOverride not implemented")
 }
 func (UnimplementedOverridesServer) DeleteOverride(context.Context, *DeleteOverrideRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteOverride not implemented")
@@ -859,6 +881,24 @@ func _Overrides_ListOverrides_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Overrides_UpdateOverride_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateOverrideRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(OverridesServer).UpdateOverride(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Overrides_UpdateOverride_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(OverridesServer).UpdateOverride(ctx, req.(*UpdateOverrideRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _Overrides_DeleteOverride_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteOverrideRequest)
 	if err := dec(in); err != nil {
@@ -891,6 +931,10 @@ var Overrides_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListOverrides",
 			Handler:    _Overrides_ListOverrides_Handler,
+		},
+		{
+			MethodName: "UpdateOverride",
+			Handler:    _Overrides_UpdateOverride_Handler,
 		},
 		{
 			MethodName: "DeleteOverride",

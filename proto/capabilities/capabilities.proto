@@ -454,11 +454,15 @@ enum Capability {
 
   // Policy overrides waive enforcement for a specific artifact. These are
   // separate capabilities from binding management so they can be granted
-  // independently. By default create and delete are held by org owners (like
-  // binding management) and listing is available to viewers.
+  // independently. By default create, update and delete are held by org owners
+  // (like binding management) and listing is available to viewers.
   CAP_POLICIES_OVERRIDE_CREATE = 2016 [(name) = "policies.override.create", (bit) = 174];
   CAP_POLICIES_OVERRIDE_LIST   = 2017 [(name) = "policies.override.list",   (bit) = 175];
   CAP_POLICIES_OVERRIDE_DELETE = 2018 [(name) = "policies.override.delete", (bit) = 176];
+  CAP_POLICIES_OVERRIDE_UPDATE = 2019 [
+    (name) = "policies.override.update",
+    (bit) = 288
+  ];
 
   // A policy waiver asks an approver for overrides on one artifact.
   // waiver.create files a waiver and cancels or lists the caller's own.
@@ -835,5 +839,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 288
+  // next bit: 289
 }
