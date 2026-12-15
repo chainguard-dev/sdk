@@ -217,7 +217,7 @@ message Hunt {
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
 
-  // update_time is when the hunt last changed status.
+  // update_time is when the hunt last changed.
   google.protobuf.Timestamp update_time = 11 [
     (google.api.field_behavior) = OUTPUT_ONLY
   ];

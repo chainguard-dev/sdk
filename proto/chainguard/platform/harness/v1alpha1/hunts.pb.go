@@ -354,7 +354,7 @@ type Hunt struct {
 	ContentBytes int64 `protobuf:"varint,9,opt,name=content_bytes,json=contentBytes,proto3" json:"content_bytes,omitempty"`
 	// create_time is when the hunt was recorded.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	// update_time is when the hunt last changed status.
+	// update_time is when the hunt last changed.
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// report is where the hunt's report has got to. It is absent until the hunt
 	// renders one, which is why it is a message rather than a field on status:
