@@ -458,8 +458,6 @@ const (
 	Capability_CAP_BUILDAPI_BUILD_LIST   Capability = 2702
 	Capability_CAP_BUILDAPI_WORKER_SYNC  Capability = 2703
 	Capability_CAP_BUILDAPI_BUILD_CANCEL Capability = 2704
-	// Reading a build's logs and the failure analyses written from them.
-	Capability_CAP_BUILDAPI_BUILD_LOGS_READ Capability = 2712
 	// Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache
 	// are separately gated: a caller may read or write action results without
 	// any authority over the underlying content blobs, and vice versa.
@@ -841,7 +839,6 @@ var (
 		2702:  "CAP_BUILDAPI_BUILD_LIST",
 		2703:  "CAP_BUILDAPI_WORKER_SYNC",
 		2704:  "CAP_BUILDAPI_BUILD_CANCEL",
-		2712:  "CAP_BUILDAPI_BUILD_LOGS_READ",
 		2801:  "CAP_CASSIE_CAS_READ",
 		2802:  "CAP_CASSIE_CAS_WRITE",
 		2804:  "CAP_CASSIE_AC_READ",
@@ -1121,7 +1118,6 @@ var (
 		"CAP_BUILDAPI_BUILD_LIST":                            2702,
 		"CAP_BUILDAPI_WORKER_SYNC":                           2703,
 		"CAP_BUILDAPI_BUILD_CANCEL":                          2704,
-		"CAP_BUILDAPI_BUILD_LOGS_READ":                       2712,
 		"CAP_CASSIE_CAS_READ":                                2801,
 		"CAP_CASSIE_CAS_WRITE":                               2802,
 		"CAP_CASSIE_AC_READ":                                 2804,
@@ -1243,7 +1239,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\u0097\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\xf3\x96\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1504,8 +1500,7 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x19CAP_BUILDAPI_BUILD_CREATE\x10\x8d\x15\x1a'\xa8ˑM\x9e\x01\x9a\xaf\xa8\xd2\x05\x15buildapi.build.create\xa0\xaf\xa8\xd2\x05\x01\x12C\n" +
 	"\x17CAP_BUILDAPI_BUILD_LIST\x10\x8e\x15\x1a%\xa8ˑM\x9f\x01\x9a\xaf\xa8\xd2\x05\x13buildapi.build.list\xa0\xaf\xa8\xd2\x05\x01\x12E\n" +
 	"\x18CAP_BUILDAPI_WORKER_SYNC\x10\x8f\x15\x1a&\xa8ˑM\xa2\x01\x9a\xaf\xa8\xd2\x05\x14buildapi.worker.sync\xa0\xaf\xa8\xd2\x05\x01\x12G\n" +
-	"\x19CAP_BUILDAPI_BUILD_CANCEL\x10\x90\x15\x1a'\xa8ˑM\xa3\x01\x9a\xaf\xa8\xd2\x05\x15buildapi.build.cancel\xa0\xaf\xa8\xd2\x05\x01\x12M\n" +
-	"\x1cCAP_BUILDAPI_BUILD_LOGS_READ\x10\x98\x15\x1a*\xa8ˑM\xa1\x02\x9a\xaf\xa8\xd2\x05\x18buildapi.build.logs.read\xa0\xaf\xa8\xd2\x05\x01\x12;\n" +
+	"\x19CAP_BUILDAPI_BUILD_CANCEL\x10\x90\x15\x1a'\xa8ˑM\xa3\x01\x9a\xaf\xa8\xd2\x05\x15buildapi.build.cancel\xa0\xaf\xa8\xd2\x05\x01\x12;\n" +
 	"\x13CAP_CASSIE_CAS_READ\x10\xf1\x15\x1a!\xa8ˑM\xa0\x01\x9a\xaf\xa8\xd2\x05\x0fcassie.cas.read\xa0\xaf\xa8\xd2\x05\x01\x12=\n" +
 	"\x14CAP_CASSIE_CAS_WRITE\x10\xf2\x15\x1a\"\xa8ˑM\xa1\x01\x9a\xaf\xa8\xd2\x05\x10cassie.cas.write\xa0\xaf\xa8\xd2\x05\x01\x129\n" +
 	"\x12CAP_CASSIE_AC_READ\x10\xf4\x15\x1a \xa8ˑM\xac\x01\x9a\xaf\xa8\xd2\x05\x0ecassie.ac.read\xa0\xaf\xa8\xd2\x05\x01\x12;\n" +

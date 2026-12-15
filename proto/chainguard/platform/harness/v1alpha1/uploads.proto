@@ -211,7 +211,7 @@ message Upload {
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
 
-  // update_time is when the upload last changed.
+  // update_time is when the upload last changed status.
   google.protobuf.Timestamp update_time = 11 [
     (google.api.field_behavior) = OUTPUT_ONLY
   ];

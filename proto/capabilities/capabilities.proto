@@ -633,12 +633,6 @@ enum Capability {
   CAP_BUILDAPI_BUILD_LIST            = 2702 [(name) = "buildapi.build.list",            (bit) = 159, (internal_only) = true];
   CAP_BUILDAPI_WORKER_SYNC           = 2703 [(name) = "buildapi.worker.sync",           (bit) = 162, (internal_only) = true];
   CAP_BUILDAPI_BUILD_CANCEL          = 2704 [(name) = "buildapi.build.cancel",          (bit) = 163, (internal_only) = true];
-  // Reading a build's logs and the failure analyses written from them.
-  CAP_BUILDAPI_BUILD_LOGS_READ = 2712 [
-    (name) = "buildapi.build.logs.read",
-    (bit) = 289,
-    (internal_only) = true
-  ];
 
   // Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache
   // are separately gated: a caller may read or write action results without
@@ -845,5 +839,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 290
+  // next bit: 289
 }

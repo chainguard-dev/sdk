@@ -24,7 +24,6 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	StorageUsageService_GetStorageUsage_FullMethodName       = "/chainguard.platform.libraries.v2beta1.StorageUsageService/GetStorageUsage"
 	StorageUsageService_ListUploadedPackages_FullMethodName  = "/chainguard.platform.libraries.v2beta1.StorageUsageService/ListUploadedPackages"
-	StorageUsageService_ListUploadedVersions_FullMethodName  = "/chainguard.platform.libraries.v2beta1.StorageUsageService/ListUploadedVersions"
 	StorageUsageService_DeleteUploadedVersion_FullMethodName = "/chainguard.platform.libraries.v2beta1.StorageUsageService/DeleteUploadedVersion"
 )
 
@@ -34,7 +33,7 @@ const (
 //
 // StorageUsageService reports how much storage an organization's own uploads
 // consume in Chainguard Libraries, per language ecosystem, lists the packages
-// it uploaded and their versions, and deletes an uploaded version.
+// it uploaded, and deletes an uploaded version.
 type StorageUsageServiceClient interface {
 	// GetStorageUsage returns the organization's storage usage, one entry per
 	// ecosystem. Only the organization's own uploads count: Chainguard-built and
@@ -65,34 +64,6 @@ type StorageUsageServiceClient interface {
 	//     annotation lists is required, so the annotation requires only
 	//     authentication and the method checks the capability. --)
 	ListUploadedPackages(ctx context.Context, in *ListUploadedPackagesRequest, opts ...grpc.CallOption) (*ListUploadedPackagesResponse, error)
-	// ListUploadedVersions lists the live versions of one package the
-	// organization uploaded, with the identity that pushed each one and when.
-	// Deleted versions are not listed. A package the organization did not
-	// upload lists no versions.
-	//
-	// The caller needs CAP_LIBRARIES_<ECOSYSTEM>_LIST for the request's
-	// ecosystem, bound at parent itself; a binding at a child organization or
-	// folder does not count.
-	//
-	// Each name and version is the form DeleteUploadedVersion takes and
-	// returns: Python and NuGet names are normalised, versions are normalised
-	// as the ecosystem's registry normalises them, and a Go module path and
-	// version are unescaped.
-	//
-	// Versions are ordered by the version as the store keys it, byte by byte,
-	// not by version precedence: 1.10 comes before 1.9.
-	//
-	// A page can hold fewer versions than page_size, or none, and still carry a
-	// next_page_token; follow the token until it is empty. Each page is read on
-	// its own: a version uploaded or deleted between two pages can be missed,
-	// and a version deleted while its page is read can still be listed.
-	//
-	// An ecosystem whose uploads are not served yet fails with
-	// FAILED_PRECONDITION.
-	// (-- The capability depends on the ecosystem, and every capability an IAM
-	//     annotation lists is required, so the annotation requires only
-	//     authentication and the method checks the capability. --)
-	ListUploadedVersions(ctx context.Context, in *ListUploadedVersionsRequest, opts ...grpc.CallOption) (*ListUploadedVersionsResponse, error)
 	// DeleteUploadedVersion deletes one version that the organization uploaded,
 	// with all of its files. Chainguard-built and mirrored upstream artifacts
 	// cannot be deleted. The version stays reserved: a later upload of the
@@ -158,16 +129,6 @@ func (c *storageUsageServiceClient) ListUploadedPackages(ctx context.Context, in
 	return out, nil
 }
 
-func (c *storageUsageServiceClient) ListUploadedVersions(ctx context.Context, in *ListUploadedVersionsRequest, opts ...grpc.CallOption) (*ListUploadedVersionsResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListUploadedVersionsResponse)
-	err := c.cc.Invoke(ctx, StorageUsageService_ListUploadedVersions_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *storageUsageServiceClient) DeleteUploadedVersion(ctx context.Context, in *DeleteUploadedVersionRequest, opts ...grpc.CallOption) (*DeleteUploadedVersionResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteUploadedVersionResponse)
@@ -184,7 +145,7 @@ func (c *storageUsageServiceClient) DeleteUploadedVersion(ctx context.Context, i
 //
 // StorageUsageService reports how much storage an organization's own uploads
 // consume in Chainguard Libraries, per language ecosystem, lists the packages
-// it uploaded and their versions, and deletes an uploaded version.
+// it uploaded, and deletes an uploaded version.
 type StorageUsageServiceServer interface {
 	// GetStorageUsage returns the organization's storage usage, one entry per
 	// ecosystem. Only the organization's own uploads count: Chainguard-built and
@@ -215,34 +176,6 @@ type StorageUsageServiceServer interface {
 	//     annotation lists is required, so the annotation requires only
 	//     authentication and the method checks the capability. --)
 	ListUploadedPackages(context.Context, *ListUploadedPackagesRequest) (*ListUploadedPackagesResponse, error)
-	// ListUploadedVersions lists the live versions of one package the
-	// organization uploaded, with the identity that pushed each one and when.
-	// Deleted versions are not listed. A package the organization did not
-	// upload lists no versions.
-	//
-	// The caller needs CAP_LIBRARIES_<ECOSYSTEM>_LIST for the request's
-	// ecosystem, bound at parent itself; a binding at a child organization or
-	// folder does not count.
-	//
-	// Each name and version is the form DeleteUploadedVersion takes and
-	// returns: Python and NuGet names are normalised, versions are normalised
-	// as the ecosystem's registry normalises them, and a Go module path and
-	// version are unescaped.
-	//
-	// Versions are ordered by the version as the store keys it, byte by byte,
-	// not by version precedence: 1.10 comes before 1.9.
-	//
-	// A page can hold fewer versions than page_size, or none, and still carry a
-	// next_page_token; follow the token until it is empty. Each page is read on
-	// its own: a version uploaded or deleted between two pages can be missed,
-	// and a version deleted while its page is read can still be listed.
-	//
-	// An ecosystem whose uploads are not served yet fails with
-	// FAILED_PRECONDITION.
-	// (-- The capability depends on the ecosystem, and every capability an IAM
-	//     annotation lists is required, so the annotation requires only
-	//     authentication and the method checks the capability. --)
-	ListUploadedVersions(context.Context, *ListUploadedVersionsRequest) (*ListUploadedVersionsResponse, error)
 	// DeleteUploadedVersion deletes one version that the organization uploaded,
 	// with all of its files. Chainguard-built and mirrored upstream artifacts
 	// cannot be deleted. The version stays reserved: a later upload of the
@@ -293,9 +226,6 @@ func (UnimplementedStorageUsageServiceServer) GetStorageUsage(context.Context, *
 }
 func (UnimplementedStorageUsageServiceServer) ListUploadedPackages(context.Context, *ListUploadedPackagesRequest) (*ListUploadedPackagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListUploadedPackages not implemented")
-}
-func (UnimplementedStorageUsageServiceServer) ListUploadedVersions(context.Context, *ListUploadedVersionsRequest) (*ListUploadedVersionsResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListUploadedVersions not implemented")
 }
 func (UnimplementedStorageUsageServiceServer) DeleteUploadedVersion(context.Context, *DeleteUploadedVersionRequest) (*DeleteUploadedVersionResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteUploadedVersion not implemented")
@@ -357,24 +287,6 @@ func _StorageUsageService_ListUploadedPackages_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
-func _StorageUsageService_ListUploadedVersions_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListUploadedVersionsRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(StorageUsageServiceServer).ListUploadedVersions(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: StorageUsageService_ListUploadedVersions_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(StorageUsageServiceServer).ListUploadedVersions(ctx, req.(*ListUploadedVersionsRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _StorageUsageService_DeleteUploadedVersion_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteUploadedVersionRequest)
 	if err := dec(in); err != nil {
@@ -407,10 +319,6 @@ var StorageUsageService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListUploadedPackages",
 			Handler:    _StorageUsageService_ListUploadedPackages_Handler,
-		},
-		{
-			MethodName: "ListUploadedVersions",
-			Handler:    _StorageUsageService_ListUploadedVersions_Handler,
 		},
 		{
 			MethodName: "DeleteUploadedVersion",
