@@ -72,10 +72,16 @@ const (
 	// Chainguard subversion of it is known to fix any of them. It carries no
 	// label of its own: show the CVE counts.
 	RemediationStatus_REMEDIATION_STATUS_OPEN_CVES RemediationStatus = 4
+	// Deprecated: replaced by WONT_BUILD. The reads still return NOT_BUILT
+	// until they return WONT_BUILD instead. NOT_BUILT stays accepted as a
+	// status filter value, and its number is never reused.
+	//
 	// Chainguard does not build the version: it will not build it, the
 	// version is not found upstream, or Chainguard has no build of it and no
 	// published public subversion of it exists. Its counts and CVEs are still
 	// reported. not_built_reason says why, where a reason is recorded.
+	//
+	// Deprecated: Marked as deprecated in chainguard/platform/libraries/v2beta1/libraries_usage.proto.
 	RemediationStatus_REMEDIATION_STATUS_NOT_BUILT RemediationStatus = 5
 	// No status can be shown, and its counts are unset: a Patch Line whose
 	// fork line binds no version of the library yet
@@ -87,6 +93,14 @@ const (
 	// The library has no Active Patch Line. Only Library.patch_line_status
 	// takes it; PatchLineLibrary rows always have one.
 	RemediationStatus_REMEDIATION_STATUS_NO_PATCH_LINE RemediationStatus = 7
+	// Chainguard decided it cannot build the version. It is to replace
+	// NOT_BUILT in the reads. Its counts and CVEs are still reported.
+	// not_built_reason gives the customer-safe reason, where one is recorded.
+	//
+	// Declared ahead of use: the service does not return it yet, and returns
+	// NOT_BUILT until it does. Until then, as a status filter value it fails
+	// with INVALID_ARGUMENT, like any status the read never returns.
+	RemediationStatus_REMEDIATION_STATUS_WONT_BUILD RemediationStatus = 8
 )
 
 // Enum value maps for RemediationStatus.
@@ -100,6 +114,7 @@ var (
 		5: "REMEDIATION_STATUS_NOT_BUILT",
 		6: "REMEDIATION_STATUS_NOT_ASSESSED",
 		7: "REMEDIATION_STATUS_NO_PATCH_LINE",
+		8: "REMEDIATION_STATUS_WONT_BUILD",
 	}
 	RemediationStatus_value = map[string]int32{
 		"REMEDIATION_STATUS_UNSPECIFIED":           0,
@@ -110,6 +125,7 @@ var (
 		"REMEDIATION_STATUS_NOT_BUILT":             5,
 		"REMEDIATION_STATUS_NOT_ASSESSED":          6,
 		"REMEDIATION_STATUS_NO_PATCH_LINE":         7,
+		"REMEDIATION_STATUS_WONT_BUILD":            8,
 	}
 )
 
@@ -141,7 +157,11 @@ func (RemediationStatus) EnumDescriptor() ([]byte, []int) {
 }
 
 // CveState says whether one CVE is fixed in the version or subversion asked
-// about.
+// about, and, where Chainguard decided, that it will not be fixed there or
+// does not affect it.
+//
+// proto3 enums are open: treat a value this client does not know as
+// UNSPECIFIED.
 type CveState int32
 
 const (
@@ -159,6 +179,18 @@ const (
 	CveState_CVE_STATE_UNKNOWN CveState = 3
 	// The subversion's fix data is NOT_AVAILABLE through this service.
 	CveState_CVE_STATE_NOT_AVAILABLE CveState = 4
+	// Chainguard decided not to fix the CVE in this version. The CVE is still
+	// listed, and still counts toward the High and Critical totals and the
+	// status.
+	//
+	// Declared ahead of use: the service does not return it yet.
+	CveState_CVE_STATE_FIX_NOT_PLANNED CveState = 5
+	// The CVE does not affect this version: a false positive, or not
+	// applicable. The CVE is still listed, but does not count toward the High
+	// and Critical totals or the status.
+	//
+	// Declared ahead of use: the service does not return it yet.
+	CveState_CVE_STATE_NOT_AFFECTED CveState = 6
 )
 
 // Enum value maps for CveState.
@@ -169,13 +201,17 @@ var (
 		2: "CVE_STATE_OPEN",
 		3: "CVE_STATE_UNKNOWN",
 		4: "CVE_STATE_NOT_AVAILABLE",
+		5: "CVE_STATE_FIX_NOT_PLANNED",
+		6: "CVE_STATE_NOT_AFFECTED",
 	}
 	CveState_value = map[string]int32{
-		"CVE_STATE_UNSPECIFIED":   0,
-		"CVE_STATE_FIXED":         1,
-		"CVE_STATE_OPEN":          2,
-		"CVE_STATE_UNKNOWN":       3,
-		"CVE_STATE_NOT_AVAILABLE": 4,
+		"CVE_STATE_UNSPECIFIED":     0,
+		"CVE_STATE_FIXED":           1,
+		"CVE_STATE_OPEN":            2,
+		"CVE_STATE_UNKNOWN":         3,
+		"CVE_STATE_NOT_AVAILABLE":   4,
+		"CVE_STATE_FIX_NOT_PLANNED": 5,
+		"CVE_STATE_NOT_AFFECTED":    6,
 	}
 )
 
@@ -555,8 +591,8 @@ type UsedLibrary struct {
 	// can then miss a fix.
 	FixDataIncomplete bool `protobuf:"varint,11,opt,name=fix_data_incomplete,json=fixDataIncomplete,proto3" json:"fix_data_incomplete,omitempty"`
 	// Why Chainguard does not build this library. Set only when
-	// remediation_status is NOT_BUILT and every version in use gives the same
-	// reason. Customer-facing text from a fixed dictionary.
+	// remediation_status is NOT_BUILT or WONT_BUILD and every version in use
+	// gives the same reason. Customer-facing text from a fixed dictionary.
 	NotBuiltReason string `protobuf:"bytes,12,opt,name=not_built_reason,json=notBuiltReason,proto3" json:"not_built_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -739,9 +775,9 @@ type UsedLibraryVersion struct {
 	// NOT_AVAILABLE. The status can then miss a fix.
 	FixDataIncomplete bool `protobuf:"varint,14,opt,name=fix_data_incomplete,json=fixDataIncomplete,proto3" json:"fix_data_incomplete,omitempty"`
 	// Why Chainguard does not build this version. Set only when
-	// remediation_status is NOT_BUILT and a reason is recorded: customer-facing
-	// text from a fixed dictionary. Empty for a version Chainguard has not
-	// built yet, is building, or failed to build.
+	// remediation_status is NOT_BUILT or WONT_BUILD and a reason is recorded:
+	// customer-facing text from a fixed dictionary. Empty for a version
+	// Chainguard has not built yet, is building, or failed to build.
 	NotBuiltReason string `protobuf:"bytes,15,opt,name=not_built_reason,json=notBuiltReason,proto3" json:"not_built_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -2917,22 +2953,25 @@ const file_chainguard_platform_libraries_v2beta1_libraries_usage_proto_rawDesc =
 	"\fpackage_name\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\vpackageName\x12 \n" +
 	"\bversions\x18\x04 \x03(\tB\x04\xe2A\x01\x02R\bversions\"\xa0\x01\n" +
 	" ListPublishedSubversionsResponse\x12|\n" +
-	"\x1apublished_subversion_lists\x18\x01 \x03(\v2>.chainguard.platform.libraries.v2beta1.PublishedSubversionListR\x18publishedSubversionLists*\xc2\x02\n" +
+	"\x1apublished_subversion_lists\x18\x01 \x03(\v2>.chainguard.platform.libraries.v2beta1.PublishedSubversionListR\x18publishedSubversionLists*\xe9\x02\n" +
 	"\x11RemediationStatus\x12\"\n" +
 	"\x1eREMEDIATION_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
 	"\x1aREMEDIATION_STATUS_PENDING\x10\x01\x12,\n" +
 	"(REMEDIATION_STATUS_NO_HIGH_CRITICAL_CVES\x10\x02\x12,\n" +
 	"(REMEDIATION_STATUS_REMEDIATION_AVAILABLE\x10\x03\x12 \n" +
-	"\x1cREMEDIATION_STATUS_OPEN_CVES\x10\x04\x12 \n" +
-	"\x1cREMEDIATION_STATUS_NOT_BUILT\x10\x05\x12#\n" +
+	"\x1cREMEDIATION_STATUS_OPEN_CVES\x10\x04\x12$\n" +
+	"\x1cREMEDIATION_STATUS_NOT_BUILT\x10\x05\x1a\x02\b\x01\x12#\n" +
 	"\x1fREMEDIATION_STATUS_NOT_ASSESSED\x10\x06\x12$\n" +
-	" REMEDIATION_STATUS_NO_PATCH_LINE\x10\a*\x82\x01\n" +
+	" REMEDIATION_STATUS_NO_PATCH_LINE\x10\a\x12!\n" +
+	"\x1dREMEDIATION_STATUS_WONT_BUILD\x10\b*\xbd\x01\n" +
 	"\bCveState\x12\x19\n" +
 	"\x15CVE_STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCVE_STATE_FIXED\x10\x01\x12\x12\n" +
 	"\x0eCVE_STATE_OPEN\x10\x02\x12\x15\n" +
 	"\x11CVE_STATE_UNKNOWN\x10\x03\x12\x1b\n" +
-	"\x17CVE_STATE_NOT_AVAILABLE\x10\x04*\x86\x01\n" +
+	"\x17CVE_STATE_NOT_AVAILABLE\x10\x04\x12\x1d\n" +
+	"\x19CVE_STATE_FIX_NOT_PLANNED\x10\x05\x12\x1a\n" +
+	"\x16CVE_STATE_NOT_AFFECTED\x10\x06*\x86\x01\n" +
 	"\fFixDataState\x12\x1e\n" +
 	"\x1aFIX_DATA_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14FIX_DATA_STATE_KNOWN\x10\x01\x12\x1a\n" +

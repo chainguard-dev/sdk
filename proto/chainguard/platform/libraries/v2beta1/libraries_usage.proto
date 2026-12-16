@@ -278,8 +278,8 @@ message UsedLibrary {
   bool fix_data_incomplete = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Why Chainguard does not build this library. Set only when
-  // remediation_status is NOT_BUILT and every version in use gives the same
-  // reason. Customer-facing text from a fixed dictionary.
+  // remediation_status is NOT_BUILT or WONT_BUILD and every version in use
+  // gives the same reason. Customer-facing text from a fixed dictionary.
   string not_built_reason = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
@@ -365,9 +365,9 @@ message UsedLibraryVersion {
   bool fix_data_incomplete = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Why Chainguard does not build this version. Set only when
-  // remediation_status is NOT_BUILT and a reason is recorded: customer-facing
-  // text from a fixed dictionary. Empty for a version Chainguard has not
-  // built yet, is building, or failed to build.
+  // remediation_status is NOT_BUILT or WONT_BUILD and a reason is recorded:
+  // customer-facing text from a fixed dictionary. Empty for a version
+  // Chainguard has not built yet, is building, or failed to build.
   string not_built_reason = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
@@ -994,11 +994,15 @@ enum RemediationStatus {
   // label of its own: show the CVE counts.
   REMEDIATION_STATUS_OPEN_CVES = 4;
 
+  // Deprecated: replaced by WONT_BUILD. The reads still return NOT_BUILT
+  // until they return WONT_BUILD instead. NOT_BUILT stays accepted as a
+  // status filter value, and its number is never reused.
+  //
   // Chainguard does not build the version: it will not build it, the
   // version is not found upstream, or Chainguard has no build of it and no
   // published public subversion of it exists. Its counts and CVEs are still
   // reported. not_built_reason says why, where a reason is recorded.
-  REMEDIATION_STATUS_NOT_BUILT = 5;
+  REMEDIATION_STATUS_NOT_BUILT = 5 [deprecated = true];
 
   // No status can be shown, and its counts are unset: a Patch Line whose
   // fork line binds no version of the library yet
@@ -1011,10 +1015,23 @@ enum RemediationStatus {
   // The library has no Active Patch Line. Only Library.patch_line_status
   // takes it; PatchLineLibrary rows always have one.
   REMEDIATION_STATUS_NO_PATCH_LINE = 7;
+
+  // Chainguard decided it cannot build the version. It is to replace
+  // NOT_BUILT in the reads. Its counts and CVEs are still reported.
+  // not_built_reason gives the customer-safe reason, where one is recorded.
+  //
+  // Declared ahead of use: the service does not return it yet, and returns
+  // NOT_BUILT until it does. Until then, as a status filter value it fails
+  // with INVALID_ARGUMENT, like any status the read never returns.
+  REMEDIATION_STATUS_WONT_BUILD = 8;
 }
 
 // CveState says whether one CVE is fixed in the version or subversion asked
-// about.
+// about, and, where Chainguard decided, that it will not be fixed there or
+// does not affect it.
+//
+// proto3 enums are open: treat a value this client does not know as
+// UNSPECIFIED.
 enum CveState {
   // Not computed.
   CVE_STATE_UNSPECIFIED = 0;
@@ -1034,6 +1051,20 @@ enum CveState {
 
   // The subversion's fix data is NOT_AVAILABLE through this service.
   CVE_STATE_NOT_AVAILABLE = 4;
+
+  // Chainguard decided not to fix the CVE in this version. The CVE is still
+  // listed, and still counts toward the High and Critical totals and the
+  // status.
+  //
+  // Declared ahead of use: the service does not return it yet.
+  CVE_STATE_FIX_NOT_PLANNED = 5;
+
+  // The CVE does not affect this version: a false positive, or not
+  // applicable. The CVE is still listed, but does not count toward the High
+  // and Critical totals or the status.
+  //
+  // Declared ahead of use: the service does not return it yet.
+  CVE_STATE_NOT_AFFECTED = 6;
 }
 
 // FixDataState says whether a subversion's fixes are known.
