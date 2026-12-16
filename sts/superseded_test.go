@@ -88,6 +88,54 @@ func TestAsSupersededRefreshToken(t *testing.T) {
 	}
 }
 
+// TestAsSupersededRefreshToken_Revoked pins the refusals of a token the issuer
+// will never accept again. They come back INVALID_ARGUMENT, which is also what
+// a malformed, expired or wrong-audience token gets, so the reason is what
+// decides; the code alone must never mark an error, and a revoked reason on any
+// other code is not the issuer's refusal.
+func TestAsSupersededRefreshToken_Revoked(t *testing.T) {
+	refusal := func(c codes.Code, reason string) error {
+		st, err := status.New(c, "refused").WithDetails(&errdetails.ErrorInfo{Domain: supersededTestDomain, Reason: reason})
+		if err != nil {
+			t.Fatalf("attaching ErrorInfo: %v", err)
+		}
+		return st.Err()
+	}
+
+	for _, tc := range []struct {
+		name    string
+		err     error
+		revoked bool
+	}{
+		{"replay revoked the family", refusal(codes.InvalidArgument, "REFRESH_TOKEN_FAMILY_REVOKED"), true},
+		{"unknown key", refusal(codes.InvalidArgument, "REFRESH_TOKEN_UNKNOWN_KEY"), true},
+		{"invalid argument with no details", status.Error(codes.InvalidArgument, "invalid refresh token: refresh token expired"), false},
+		{"revoked reason, wrong code", refusal(codes.Unavailable, "REFRESH_TOKEN_UNKNOWN_KEY"), false},
+		{"superseded reason on invalid argument", refusal(codes.InvalidArgument, supersededTestReason), false},
+		{"wrong domain", func() error {
+			st, _ := status.New(codes.InvalidArgument, "refused").WithDetails(&errdetails.ErrorInfo{Domain: "other.example", Reason: "REFRESH_TOKEN_UNKNOWN_KEY"})
+			return st.Err()
+		}(), false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			got := AsSupersededRefreshToken(tc.err)
+			if errors.Is(got, token.ErrPresentedTokenRevoked) != tc.revoked {
+				t.Errorf("AsSupersededRefreshToken(%v) revoked = %v, want %v", tc.err, !tc.revoked, tc.revoked)
+			}
+			if errors.Is(got, token.ErrPresentedTokenSuperseded) {
+				t.Errorf("AsSupersededRefreshToken(%v) marked superseded, want not", tc.err)
+			}
+			if !errors.Is(got, tc.err) {
+				t.Errorf("AsSupersededRefreshToken() dropped the original error: %v", got)
+			}
+			// Re-authentication keys on the code, so it must survive marking.
+			if want := status.Code(tc.err); status.Code(got) != want {
+				t.Errorf("status.Code() = %v after marking, want %v", status.Code(got), want)
+			}
+		})
+	}
+}
+
 // TestAsSupersededRefreshToken_HTTP1Downgrade covers the transport that
 // reconstructs the error instead of receiving it. doHTTP1 rebuilds a failed
 // exchange from the gateway's status body, and if it kept only the code and
