@@ -286,6 +286,21 @@ message ListLibrariesRequest {
   repeated SourceType source_types = 8
       [(google.api.field_behavior) = OPTIONAL];
 
+  // Filter the libraries the organization pulled by how Chainguard builds the
+  // versions it uses, as ListUsedLibrariesRequest.build_filter:
+  // CHAINGUARD_BUILT, Chainguard built at least one version in use; UPSTREAM,
+  // none of the versions in use is Chainguard-built; HAS_SUBVERSIONS, some
+  // version in use has a public or pulled subversion. UNSPECIFIED returns
+  // all. Applied before paging and total_count.
+  //
+  // Allowed only with used_only, where usage drives the page; otherwise a
+  // value other than UNSPECIFIED fails with INVALID_ARGUMENT, because the
+  // page is cut before usage is read. Without used_only, source_types is the
+  // catalog's own view. A value this release does not know fails with
+  // INVALID_ARGUMENT.
+  LibraryBuildFilter build_filter = 9
+      [(google.api.field_behavior) = OPTIONAL];
+
   // Maximum libraries to return. Default 50, maximum 100; a larger value is
   // read as 100.
   int32 page_size = 10 [(google.api.field_behavior) = OPTIONAL];
@@ -304,12 +319,24 @@ message ListLibrariesRequest {
   // otherwise.
   string order_by = 12 [(google.api.field_behavior) = OPTIONAL];
 
-  // Libraries to skip before the page, as v1 ListArtifacts pages by skip and
-  // page token: the page starts at the token's offset plus skip, or at skip
-  // without a token. 0 to 10000; a negative value or one over 10000 fails
-  // with INVALID_ARGUMENT. Allowed only with used_only and patch_lines_only
-  // both false, which page by offset; otherwise a non-zero value fails with
-  // INVALID_ARGUMENT.
+  // Libraries to skip before the page, for numbered pages. 0 to 10000; a
+  // negative value or one over 10000 fails with INVALID_ARGUMENT.
+  //
+  // With used_only and patch_lines_only both false, as v1 ListArtifacts pages
+  // by skip and page token: the page starts at the token's offset plus skip,
+  // or at skip without a token.
+  //
+  // With used_only (with or without patch_lines_only), the page starts at
+  // skip in the requested order. skip and page_token are then exclusive: set
+  // together, they fail with INVALID_ARGUMENT. Jump to a page with skip, then
+  // follow next_page_token. An offset counts rows in the order at the time of
+  // the request, so if the set or the order changes between two requests (a
+  // new pull moves a library in the default "last_pull_time desc" order), a
+  // library can be skipped or repeated between numbered pages. Numbered pages
+  // are most stable with "package_name" order.
+  //
+  // With patch_lines_only alone a non-zero value fails with
+  // INVALID_ARGUMENT: that list pages by token only.
   int32 skip = 13 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -327,8 +354,13 @@ message ListLibrariesResponse {
   // libraries, or used libraries with an Active Patch Line that match.
   optional int64 total_count = 3;
 
-  // The offset of the page's first library: the request token's offset plus
-  // skip. 0 with used_only or patch_lines_only.
+  // The offset of the page's first library in the requested order. With
+  // used_only and patch_lines_only both false, the request token's offset
+  // plus skip. With used_only, skip (at most total_count) on a request
+  // without a token, and on a request with one, the offset the token
+  // carries: the previous page's offset plus its number of libraries. 0 with
+  // patch_lines_only alone. A token issued before used_only paged by offset
+  // carries none, and its pages read 0.
   int32 skipped = 4;
 
   // Set when the Patch Lines could not be read for this page. The page is
