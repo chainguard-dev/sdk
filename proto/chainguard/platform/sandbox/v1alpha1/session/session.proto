@@ -4532,8 +4532,11 @@ message ClaudeVertex {
 
 // GitHubAppRef names a GitHub App by where it is registered: the host
 // (github.com, or a GitHub Enterprise Server's) and its App ID, which is
-// unique only within that host. A request that names no App means the
-// plane's default App, Chainguard Develop on Chainguard's plane.
+// unique only within that host. What a request that names no App means is
+// up to its method: the Sessions GitHub user methods, which authenticate
+// users for sandbox sessions, mean the session App (Chainguard Develop on
+// Chainguard's plane); other APIs mean the App they mark as their
+// default, such as GitHubUsers.ListApps' default_app.
 message GitHubAppRef {
   // The host the App is registered on, e.g. `github.com`.
   string host = 1;
