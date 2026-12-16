@@ -670,7 +670,8 @@ type SetFeatureEntitlementRequest struct {
 	// parent is the UIDP of the organization.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
 	// feature is the feature key: "sandbox_checks", "sandbox_workspaces",
-	// "sso_enforcement", "harness_hunts" or "mirroring".
+	// "harness_hunts" or "mirroring". "sso_enforcement" is retired and refused
+	// with InvalidArgument.
 	Feature string `protobuf:"bytes,2,opt,name=feature,proto3" json:"feature,omitempty"`
 	// source is INTERNAL (backfill, automation) or CONSOLE_ADMIN (support).
 	Source FeatureSource `protobuf:"varint,3,opt,name=source,proto3,enum=chainguard.platform.entitlements.v1alpha1.FeatureSource" json:"source,omitempty"`
@@ -816,7 +817,7 @@ type SetFeatureEntitlementRequest_SandboxWorkspaces struct {
 }
 
 type SetFeatureEntitlementRequest_SsoEnforcement struct {
-	// "sso_enforcement", which has no limits.
+	// Retired: a Set of "sso_enforcement" is refused with InvalidArgument.
 	SsoEnforcement *SsoEnforcementConfig `protobuf:"bytes,9,opt,name=sso_enforcement,json=ssoEnforcement,proto3,oneof"`
 }
 
