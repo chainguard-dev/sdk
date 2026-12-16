@@ -32,23 +32,25 @@ type GitHubAppStatus_State int32
 const (
 	// STATE_UNSPECIFIED is never returned.
 	GitHubAppStatus_STATE_UNSPECIFIED GitHubAppStatus_State = 0
-	// STATE_INSTALLED means the installation is active.
-	GitHubAppStatus_STATE_INSTALLED GitHubAppStatus_State = 1
-	// STATE_SUSPENDED means the installation is suspended.
-	GitHubAppStatus_STATE_SUSPENDED GitHubAppStatus_State = 2
+	// INSTALLED means the installation is active.
+	// buf:lint:ignore ENUM_VALUE_PREFIX
+	GitHubAppStatus_INSTALLED GitHubAppStatus_State = 1
+	// SUSPENDED means the installation is suspended.
+	// buf:lint:ignore ENUM_VALUE_PREFIX
+	GitHubAppStatus_SUSPENDED GitHubAppStatus_State = 2
 )
 
 // Enum value maps for GitHubAppStatus_State.
 var (
 	GitHubAppStatus_State_name = map[int32]string{
 		0: "STATE_UNSPECIFIED",
-		1: "STATE_INSTALLED",
-		2: "STATE_SUSPENDED",
+		1: "INSTALLED",
+		2: "SUSPENDED",
 	}
 	GitHubAppStatus_State_value = map[string]int32{
 		"STATE_UNSPECIFIED": 0,
-		"STATE_INSTALLED":   1,
-		"STATE_SUSPENDED":   2,
+		"INSTALLED":         1,
+		"SUSPENDED":         2,
 	}
 )
 
@@ -1293,17 +1295,17 @@ const file_chainguard_platform_guardener_v1alpha1_github_associations_proto_rawD
 	"\forganization\x18\x01 \x01(\tR\forganization\x12'\n" +
 	"\x0finstallation_id\x18\x02 \x01(\x03R\x0einstallationId\x12\x15\n" +
 	"\x06app_id\x18\x03 \x01(\x03R\x05appId\x12K\n" +
-	"\x04apps\x18\x04 \x03(\v27.chainguard.platform.guardener.v1alpha1.GitHubAppStatusR\x04apps\"\xa6\x02\n" +
+	"\x04apps\x18\x04 \x03(\v27.chainguard.platform.guardener.v1alpha1.GitHubAppStatusR\x04apps\"\x9a\x02\n" +
 	"\x0fGitHubAppStatus\x12\x15\n" +
 	"\x06app_id\x18\x01 \x01(\x03R\x05appId\x12\x19\n" +
 	"\bapp_slug\x18\x02 \x01(\tR\aappSlug\x12\x19\n" +
 	"\bapp_name\x18\x03 \x01(\tR\aappName\x12S\n" +
 	"\x05state\x18\x04 \x01(\x0e2=.chainguard.platform.guardener.v1alpha1.GitHubAppStatus.StateR\x05state\x12'\n" +
-	"\x0finstallation_id\x18\x05 \x01(\x03R\x0einstallationId\"H\n" +
+	"\x0finstallation_id\x18\x05 \x01(\x03R\x0einstallationId\"<\n" +
 	"\x05State\x12\x15\n" +
-	"\x11STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
-	"\x0fSTATE_INSTALLED\x10\x01\x12\x13\n" +
-	"\x0fSTATE_SUSPENDED\x10\x02\"\xb9\x02\n" +
+	"\x11STATE_UNSPECIFIED\x10\x00\x12\r\n" +
+	"\tINSTALLED\x10\x01\x12\r\n" +
+	"\tSUSPENDED\x10\x02\"\xb9\x02\n" +
 	"\x1fUnlinkGitHubOrganizationRequest\x12(\n" +
 	"\forganization\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\forganization\x12\x16\n" +
 	"\x05group\x18\x02 \x01(\tH\x00R\x05group\x12c\n" +

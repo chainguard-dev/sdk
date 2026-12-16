@@ -421,10 +421,12 @@ message GitHubAppStatus {
   enum State {
     // STATE_UNSPECIFIED is never returned.
     STATE_UNSPECIFIED = 0;
-    // STATE_INSTALLED means the installation is active.
-    STATE_INSTALLED = 1;
-    // STATE_SUSPENDED means the installation is suspended.
-    STATE_SUSPENDED = 2;
+    // INSTALLED means the installation is active.
+    // buf:lint:ignore ENUM_VALUE_PREFIX
+    INSTALLED = 1;
+    // SUSPENDED means the installation is suspended.
+    // buf:lint:ignore ENUM_VALUE_PREFIX
+    SUSPENDED = 2;
   }
 }
 
