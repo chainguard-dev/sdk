@@ -110,11 +110,12 @@ message BatchGetVulnsRequest {
 message ListOrgVulnsRequest {
   // parent is the UIDP of the organization (root group) to scope the query to.
   string parent = 1 [(chainguard.annotations.iam_scope) = true];
-  // package is replaced by ecosystem and package_name; the server never
-  // applied it.
+  // Deprecated: use filter.ecosystems and filter.package_name; the server
+  // never applied it.
   string package = 2
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.version. It is still honored when filter is unset.
+  // Deprecated: use filter.version. It is still honored when filter sets no
+  // field.
   string version = 3
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
   // page_token is the next_page_token of the previous page. Send the same
@@ -126,45 +127,46 @@ message ListOrgVulnsRequest {
   // updated_since restricts results to CGP IDs bound to documents last updated
   // at or after the given time.
   google.protobuf.Timestamp updated_since = 6;
-  // Deprecated: use filter.has_fix. It is still honored when filter is unset.
+  // Deprecated: use filter.has_fix. It is still honored when filter sets no
+  // field.
   // Field 7 was has_chainguard_fix, a narrower rule.
   optional bool has_fix = 7
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.ecosystems. It is still honored when filter is
-  // unset, as one more element of ecosystems, under the same limits: a bad
+  // Deprecated: use filter.ecosystems. It is still honored when filter sets no
+  // field, as one more element of ecosystems, under the same limits: a bad
   // value is InvalidArgument on ecosystems.
   string ecosystem = 8
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.package_name. It is still honored when filter is
-  // unset.
+  // Deprecated: use filter.package_name. It is still honored when filter sets
+  // no field.
   string package_name = 9
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.embargo_ends_after. It is still honored when
-  // filter is unset.
+  // Deprecated: use filter.embargo_ends_after. It is still honored when filter
+  // sets no field.
   google.protobuf.Timestamp embargo_ends_after = 12
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.embargo_ends_before. It is still honored when
-  // filter is unset.
+  // Deprecated: use filter.embargo_ends_before. It is still honored when filter
+  // sets no field.
   google.protobuf.Timestamp embargo_ends_before = 13
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
   // order_by orders the list; unspecified is CGP ID order. Under an order,
   // total_count counts matching records as a filtered list does, and
   // page_token must come from a page under the same order.
   VulnOrderBy order_by = 10 [(google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.cgp_id_prefix. It is still honored when filter is
-  // unset.
+  // Deprecated: use filter.cgp_id_prefix. It is still honored when filter sets
+  // no field.
   string cgp_id_prefix = 14
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.ecosystems. It is still honored when filter is
-  // unset.
+  // Deprecated: use filter.ecosystems. It is still honored when filter sets no
+  // field.
   repeated string ecosystems = 15
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
-  // Deprecated: use filter.disclosed. It is still honored when filter is
-  // unset.
+  // Deprecated: use filter.disclosed. It is still honored when filter sets no
+  // field.
   optional bool disclosed = 18
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
   // Deprecated: use filter.severity_levels. It is still honored when filter
-  // is unset.
+  // sets no field.
   repeated VulnSeverityLevel severity_levels = 16
       [deprecated = true, (google.api.field_behavior) = OPTIONAL];
   // document_uidp keeps the CGPs bound to this one document. A document
@@ -177,9 +179,10 @@ message ListOrgVulnsRequest {
   // filter keeps the records that pass every field it sets. It replaces the
   // deprecated has_fix, ecosystem, ecosystems, package_name, version,
   // embargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and
-  // severity_levels; a request that sets filter and any of them is
-  // InvalidArgument. updated_since and document_uidp are not filter fields:
-  // they narrow the org's own documents.
+  // severity_levels; a request that sets a field of filter and any of them is
+  // InvalidArgument. A filter with no field set counts as unset. updated_since
+  // and document_uidp are not filter fields: they narrow the org's own
+  // documents.
   VulnFilter filter = 19 [(google.api.field_behavior) = OPTIONAL];
 }
 
@@ -245,7 +248,9 @@ message VulnFilter {
   // events keeps records with a lifecycle event matching every condition;
   // their order doesn't matter. At most four. Events count from the day
   // event recording was turned on: an earlier change to a record has no
-  // event, so a record that changed only before then never matches.
+  // event, so a record that changed only before then never matches. An
+  // embargo or public-disclosure event type can be refused while the server
+  // does not serve that data.
   repeated EventCondition events = 12 [(google.api.field_behavior) = OPTIONAL];
 }
 
