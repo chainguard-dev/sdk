@@ -565,6 +565,11 @@ message Environment {
   repeated Service services = 9;
 
   chainguard.platform.sandbox.v1alpha1.environment.KernelModules kernel_modules = 10;
+
+  // Up to eight distinct HTTPS repositories on apk.cgr.dev for owner-scoped
+  // APK builds. Repeated and trailing path slashes are ignored. The first
+  // occurrence determines order.
+  repeated string build_repositories = 11;
 }
 
 // Service is a resolved job-owned service. The authoring loader resolves local
