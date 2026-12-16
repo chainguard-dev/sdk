@@ -14,6 +14,7 @@ import (
 	date "google.golang.org/genproto/googleapis/type/date"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	emptypb "google.golang.org/protobuf/types/known/emptypb"
 	structpb "google.golang.org/protobuf/types/known/structpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -313,6 +314,300 @@ func (Result) EnumDescriptor() ([]byte, []int) {
 	return file_policies_platform_proto_rawDescGZIP(), []int{4}
 }
 
+// The state of a waiver.
+type WaiverState int32
+
+const (
+	WaiverState_WAIVER_STATE_UNSPECIFIED WaiverState = 0
+	// Waiting for an approver.
+	WaiverState_WAIVER_STATE_PENDING WaiverState = 1
+	// Approved: every policy on the waiver has a Policy Override.
+	WaiverState_WAIVER_STATE_APPROVED WaiverState = 2
+	// Denied by an approver.
+	WaiverState_WAIVER_STATE_DENIED WaiverState = 3
+	// Cancelled by the requester.
+	WaiverState_WAIVER_STATE_CANCELLED WaiverState = 4
+	// Still Pending 7 days after it was filed. A timed-out waiver can't be
+	// decided or cancelled: the requester files a new one.
+	WaiverState_WAIVER_STATE_TIMED_OUT WaiverState = 5
+)
+
+// Enum value maps for WaiverState.
+var (
+	WaiverState_name = map[int32]string{
+		0: "WAIVER_STATE_UNSPECIFIED",
+		1: "WAIVER_STATE_PENDING",
+		2: "WAIVER_STATE_APPROVED",
+		3: "WAIVER_STATE_DENIED",
+		4: "WAIVER_STATE_CANCELLED",
+		5: "WAIVER_STATE_TIMED_OUT",
+	}
+	WaiverState_value = map[string]int32{
+		"WAIVER_STATE_UNSPECIFIED": 0,
+		"WAIVER_STATE_PENDING":     1,
+		"WAIVER_STATE_APPROVED":    2,
+		"WAIVER_STATE_DENIED":      3,
+		"WAIVER_STATE_CANCELLED":   4,
+		"WAIVER_STATE_TIMED_OUT":   5,
+	}
+)
+
+func (x WaiverState) Enum() *WaiverState {
+	p := new(WaiverState)
+	*p = x
+	return p
+}
+
+func (x WaiverState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaiverState) Descriptor() protoreflect.EnumDescriptor {
+	return file_policies_platform_proto_enumTypes[5].Descriptor()
+}
+
+func (WaiverState) Type() protoreflect.EnumType {
+	return &file_policies_platform_proto_enumTypes[5]
+}
+
+func (x WaiverState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaiverState.Descriptor instead.
+func (WaiverState) EnumDescriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{5}
+}
+
+// Why the requester wants the waiver.
+type WaiverReasonCategory int32
+
+const (
+	WaiverReasonCategory_WAIVER_REASON_CATEGORY_UNSPECIFIED WaiverReasonCategory = 0
+	// The policy denied the artifact in error.
+	WaiverReasonCategory_WAIVER_REASON_CATEGORY_FALSE_POSITIVE WaiverReasonCategory = 1
+	// Another control covers the risk the policy guards against.
+	WaiverReasonCategory_WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL WaiverReasonCategory = 2
+	// The artifact is needed for an urgent fix.
+	WaiverReasonCategory_WAIVER_REASON_CATEGORY_EMERGENCY_FIX WaiverReasonCategory = 3
+	// The risk is known and accepted.
+	WaiverReasonCategory_WAIVER_REASON_CATEGORY_ACCEPTED_RISK WaiverReasonCategory = 4
+	WaiverReasonCategory_WAIVER_REASON_CATEGORY_OTHER         WaiverReasonCategory = 5
+)
+
+// Enum value maps for WaiverReasonCategory.
+var (
+	WaiverReasonCategory_name = map[int32]string{
+		0: "WAIVER_REASON_CATEGORY_UNSPECIFIED",
+		1: "WAIVER_REASON_CATEGORY_FALSE_POSITIVE",
+		2: "WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL",
+		3: "WAIVER_REASON_CATEGORY_EMERGENCY_FIX",
+		4: "WAIVER_REASON_CATEGORY_ACCEPTED_RISK",
+		5: "WAIVER_REASON_CATEGORY_OTHER",
+	}
+	WaiverReasonCategory_value = map[string]int32{
+		"WAIVER_REASON_CATEGORY_UNSPECIFIED":          0,
+		"WAIVER_REASON_CATEGORY_FALSE_POSITIVE":       1,
+		"WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL": 2,
+		"WAIVER_REASON_CATEGORY_EMERGENCY_FIX":        3,
+		"WAIVER_REASON_CATEGORY_ACCEPTED_RISK":        4,
+		"WAIVER_REASON_CATEGORY_OTHER":                5,
+	}
+)
+
+func (x WaiverReasonCategory) Enum() *WaiverReasonCategory {
+	p := new(WaiverReasonCategory)
+	*p = x
+	return p
+}
+
+func (x WaiverReasonCategory) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaiverReasonCategory) Descriptor() protoreflect.EnumDescriptor {
+	return file_policies_platform_proto_enumTypes[6].Descriptor()
+}
+
+func (WaiverReasonCategory) Type() protoreflect.EnumType {
+	return &file_policies_platform_proto_enumTypes[6]
+}
+
+func (x WaiverReasonCategory) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaiverReasonCategory.Descriptor instead.
+func (WaiverReasonCategory) EnumDescriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{6}
+}
+
+// Where a waiver was started.
+type WaiverSource int32
+
+const (
+	WaiverSource_WAIVER_SOURCE_UNSPECIFIED WaiverSource = 0
+	// The command in a registry's block message.
+	WaiverSource_WAIVER_SOURCE_BLOCK_MESSAGE WaiverSource = 1
+	// A denied row of a decision list.
+	WaiverSource_WAIVER_SOURCE_DECISION_LIST WaiverSource = 2
+	// The Chainguard Console.
+	WaiverSource_WAIVER_SOURCE_CONSOLE WaiverSource = 3
+	WaiverSource_WAIVER_SOURCE_OTHER   WaiverSource = 4
+)
+
+// Enum value maps for WaiverSource.
+var (
+	WaiverSource_name = map[int32]string{
+		0: "WAIVER_SOURCE_UNSPECIFIED",
+		1: "WAIVER_SOURCE_BLOCK_MESSAGE",
+		2: "WAIVER_SOURCE_DECISION_LIST",
+		3: "WAIVER_SOURCE_CONSOLE",
+		4: "WAIVER_SOURCE_OTHER",
+	}
+	WaiverSource_value = map[string]int32{
+		"WAIVER_SOURCE_UNSPECIFIED":   0,
+		"WAIVER_SOURCE_BLOCK_MESSAGE": 1,
+		"WAIVER_SOURCE_DECISION_LIST": 2,
+		"WAIVER_SOURCE_CONSOLE":       3,
+		"WAIVER_SOURCE_OTHER":         4,
+	}
+)
+
+func (x WaiverSource) Enum() *WaiverSource {
+	p := new(WaiverSource)
+	*p = x
+	return p
+}
+
+func (x WaiverSource) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaiverSource) Descriptor() protoreflect.EnumDescriptor {
+	return file_policies_platform_proto_enumTypes[7].Descriptor()
+}
+
+func (WaiverSource) Type() protoreflect.EnumType {
+	return &file_policies_platform_proto_enumTypes[7]
+}
+
+func (x WaiverSource) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaiverSource.Descriptor instead.
+func (WaiverSource) EnumDescriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{7}
+}
+
+// The decision on one policy of a waiver.
+type WaiverDecision int32
+
+const (
+	WaiverDecision_WAIVER_DECISION_UNSPECIFIED WaiverDecision = 0
+	WaiverDecision_WAIVER_DECISION_PENDING     WaiverDecision = 1
+	WaiverDecision_WAIVER_DECISION_APPROVED    WaiverDecision = 2
+	WaiverDecision_WAIVER_DECISION_DENIED      WaiverDecision = 3
+)
+
+// Enum value maps for WaiverDecision.
+var (
+	WaiverDecision_name = map[int32]string{
+		0: "WAIVER_DECISION_UNSPECIFIED",
+		1: "WAIVER_DECISION_PENDING",
+		2: "WAIVER_DECISION_APPROVED",
+		3: "WAIVER_DECISION_DENIED",
+	}
+	WaiverDecision_value = map[string]int32{
+		"WAIVER_DECISION_UNSPECIFIED": 0,
+		"WAIVER_DECISION_PENDING":     1,
+		"WAIVER_DECISION_APPROVED":    2,
+		"WAIVER_DECISION_DENIED":      3,
+	}
+)
+
+func (x WaiverDecision) Enum() *WaiverDecision {
+	p := new(WaiverDecision)
+	*p = x
+	return p
+}
+
+func (x WaiverDecision) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaiverDecision) Descriptor() protoreflect.EnumDescriptor {
+	return file_policies_platform_proto_enumTypes[8].Descriptor()
+}
+
+func (WaiverDecision) Type() protoreflect.EnumType {
+	return &file_policies_platform_proto_enumTypes[8]
+}
+
+func (x WaiverDecision) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaiverDecision.Descriptor instead.
+func (WaiverDecision) EnumDescriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{8}
+}
+
+// What approving a policy did to its Policy Override.
+type WaiverOverrideAction int32
+
+const (
+	WaiverOverrideAction_WAIVER_OVERRIDE_ACTION_UNSPECIFIED WaiverOverrideAction = 0
+	// The approval created the Policy Override.
+	WaiverOverrideAction_WAIVER_OVERRIDE_ACTION_CREATED WaiverOverrideAction = 1
+	// A Policy Override already waived the policy for the artifact. The
+	// approval kept it instead of creating another, and moved its expires_at
+	// out to the granted end if it would have ended sooner.
+	WaiverOverrideAction_WAIVER_OVERRIDE_ACTION_EXTENDED WaiverOverrideAction = 2
+)
+
+// Enum value maps for WaiverOverrideAction.
+var (
+	WaiverOverrideAction_name = map[int32]string{
+		0: "WAIVER_OVERRIDE_ACTION_UNSPECIFIED",
+		1: "WAIVER_OVERRIDE_ACTION_CREATED",
+		2: "WAIVER_OVERRIDE_ACTION_EXTENDED",
+	}
+	WaiverOverrideAction_value = map[string]int32{
+		"WAIVER_OVERRIDE_ACTION_UNSPECIFIED": 0,
+		"WAIVER_OVERRIDE_ACTION_CREATED":     1,
+		"WAIVER_OVERRIDE_ACTION_EXTENDED":    2,
+	}
+)
+
+func (x WaiverOverrideAction) Enum() *WaiverOverrideAction {
+	p := new(WaiverOverrideAction)
+	*p = x
+	return p
+}
+
+func (x WaiverOverrideAction) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (WaiverOverrideAction) Descriptor() protoreflect.EnumDescriptor {
+	return file_policies_platform_proto_enumTypes[9].Descriptor()
+}
+
+func (WaiverOverrideAction) Type() protoreflect.EnumType {
+	return &file_policies_platform_proto_enumTypes[9]
+}
+
+func (x WaiverOverrideAction) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use WaiverOverrideAction.Descriptor instead.
+func (WaiverOverrideAction) EnumDescriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{9}
+}
+
 type ExpressionType int32
 
 const (
@@ -343,11 +638,11 @@ func (x ExpressionType) String() string {
 }
 
 func (ExpressionType) Descriptor() protoreflect.EnumDescriptor {
-	return file_policies_platform_proto_enumTypes[5].Descriptor()
+	return file_policies_platform_proto_enumTypes[10].Descriptor()
 }
 
 func (ExpressionType) Type() protoreflect.EnumType {
-	return &file_policies_platform_proto_enumTypes[5]
+	return &file_policies_platform_proto_enumTypes[10]
 }
 
 func (x ExpressionType) Number() protoreflect.EnumNumber {
@@ -356,7 +651,7 @@ func (x ExpressionType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use ExpressionType.Descriptor instead.
 func (ExpressionType) EnumDescriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{5}
+	return file_policies_platform_proto_rawDescGZIP(), []int{10}
 }
 
 // ParameterSchema declares a single configurable parameter on a Policy.
@@ -1987,7 +2282,14 @@ type Override struct {
 	// Once it has passed, pulls are evaluated as if the override did not exist,
 	// and ListOverrides leaves the override out unless include_expired is set.
 	// The override is kept, not deleted.
-	ExpiresAt     *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	ExpiresAt *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=expires_at,json=expiresAt,proto3" json:"expires_at,omitempty"`
+	// The id of the waiver whose approval created this override. Empty for an
+	// override created directly. An approval that extends an existing override
+	// leaves it unchanged.
+	WaiverId string `protobuf:"bytes,9,opt,name=waiver_id,json=waiverId,proto3" json:"waiver_id,omitempty"`
+	// The ticket reference given when the waiver in waiver_id was approved.
+	// Empty for an override created directly.
+	TicketRef     string `protobuf:"bytes,10,opt,name=ticket_ref,json=ticketRef,proto3" json:"ticket_ref,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2077,6 +2379,20 @@ func (x *Override) GetExpiresAt() *timestamppb.Timestamp {
 		return x.ExpiresAt
 	}
 	return nil
+}
+
+func (x *Override) GetWaiverId() string {
+	if x != nil {
+		return x.WaiverId
+	}
+	return ""
+}
+
+func (x *Override) GetTicketRef() string {
+	if x != nil {
+		return x.TicketRef
+	}
+	return ""
 }
 
 type OverrideList struct {
@@ -2514,6 +2830,804 @@ func (x *DeleteOverrideRequest) GetId() string {
 	return ""
 }
 
+// Waiver asks for one artifact to be let through one or more policies that
+// deny it. A waiver overrides nothing while it is Pending: approving it
+// creates a Policy Override for each policy. A closed waiver never reopens.
+type Waiver struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the waiver, a UIDP under the organization it is filed in.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The artifact to let through, naming one version: a manifest digest
+	// ("sha256:abc123...") or a version-pinned PURL ("pkg:npm/left-pad@1.3.0").
+	// For an image it is the digest the registry denied, which may be an
+	// index's. A PURL without a version and a tag without a digest are refused.
+	// On create, "<repo>@<digest>" and "<repo>:<tag>@<digest>" are accepted
+	// and only the digest is stored, as for an Override.
+	ArtifactId string `protobuf:"bytes,2,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	// The versioned resource type of the artifact, which every policy on the
+	// waiver supports (e.g. "registry.chainguard.dev/Repo@v1").
+	ResourceType string `protobuf:"bytes,3,opt,name=resource_type,json=resourceType,proto3" json:"resource_type,omitempty"`
+	// The waiver's state. A Pending waiver whose timeout_at has passed reads
+	// as Timed out.
+	State WaiverState `protobuf:"varint,4,opt,name=state,proto3,enum=chainguard.platform.policies.v1.WaiverState" json:"state,omitempty"`
+	// How long the requester wants the Policy Overrides to last, counted from
+	// approval: whole seconds, from 1 second to 90 days (7,776,000 seconds).
+	// Defaults to 7 days. A waiver can't ask for a Policy Override that never
+	// expires.
+	Duration *durationpb.Duration `protobuf:"bytes,5,opt,name=duration,proto3" json:"duration,omitempty"`
+	// An optional reference to the requester's ticket, such as "CHG-1234".
+	TicketRef string `protobuf:"bytes,6,opt,name=ticket_ref,json=ticketRef,proto3" json:"ticket_ref,omitempty"`
+	// Where the waiver was started. Required: UNSPECIFIED returns
+	// INVALID_ARGUMENT, and a client with no other value sends OTHER.
+	Source WaiverSource `protobuf:"varint,7,opt,name=source,proto3,enum=chainguard.platform.policies.v1.WaiverSource" json:"source,omitempty"`
+	// The identity of the requester, stamped from the authenticated caller.
+	CreatedBy string `protobuf:"bytes,8,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	// When the waiver was filed.
+	CreatedAt *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_at,json=createdAt,proto3" json:"created_at,omitempty"`
+	// Why the requester wants the waiver. Required.
+	ReasonCategory WaiverReasonCategory `protobuf:"varint,10,opt,name=reason_category,json=reasonCategory,proto3,enum=chainguard.platform.policies.v1.WaiverReasonCategory" json:"reason_category,omitempty"`
+	// The requester's justification. Required.
+	Reason string `protobuf:"bytes,11,opt,name=reason,proto3" json:"reason,omitempty"`
+	// When the waiver times out if it is still Pending: 7 days after it was
+	// filed.
+	TimeoutAt *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=timeout_at,json=timeoutAt,proto3" json:"timeout_at,omitempty"`
+	// When the waiver left Pending. Unset while it is Pending or Timed out.
+	ClosedAt *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=closed_at,json=closedAt,proto3" json:"closed_at,omitempty"`
+	// The policies the artifact should be let through, and the decision on
+	// each. Create reads only each policy_id. A library waiver must name its
+	// policies. An image waiver may leave them out, and the server fills in
+	// the policies that recently denied the image in ENFORCED mode. Each policy
+	// must apply to the organization for the artifact's resource type. The
+	// system malware policy can't be on a waiver.
+	Policies      []*WaiverPolicy `protobuf:"bytes,14,rep,name=policies,proto3" json:"policies,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Waiver) Reset() {
+	*x = Waiver{}
+	mi := &file_policies_platform_proto_msgTypes[23]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Waiver) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Waiver) ProtoMessage() {}
+
+func (x *Waiver) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[23]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Waiver.ProtoReflect.Descriptor instead.
+func (*Waiver) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{23}
+}
+
+func (x *Waiver) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Waiver) GetArtifactId() string {
+	if x != nil {
+		return x.ArtifactId
+	}
+	return ""
+}
+
+func (x *Waiver) GetResourceType() string {
+	if x != nil {
+		return x.ResourceType
+	}
+	return ""
+}
+
+func (x *Waiver) GetState() WaiverState {
+	if x != nil {
+		return x.State
+	}
+	return WaiverState_WAIVER_STATE_UNSPECIFIED
+}
+
+func (x *Waiver) GetDuration() *durationpb.Duration {
+	if x != nil {
+		return x.Duration
+	}
+	return nil
+}
+
+func (x *Waiver) GetTicketRef() string {
+	if x != nil {
+		return x.TicketRef
+	}
+	return ""
+}
+
+func (x *Waiver) GetSource() WaiverSource {
+	if x != nil {
+		return x.Source
+	}
+	return WaiverSource_WAIVER_SOURCE_UNSPECIFIED
+}
+
+func (x *Waiver) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *Waiver) GetCreatedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAt
+	}
+	return nil
+}
+
+func (x *Waiver) GetReasonCategory() WaiverReasonCategory {
+	if x != nil {
+		return x.ReasonCategory
+	}
+	return WaiverReasonCategory_WAIVER_REASON_CATEGORY_UNSPECIFIED
+}
+
+func (x *Waiver) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *Waiver) GetTimeoutAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.TimeoutAt
+	}
+	return nil
+}
+
+func (x *Waiver) GetClosedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.ClosedAt
+	}
+	return nil
+}
+
+func (x *Waiver) GetPolicies() []*WaiverPolicy {
+	if x != nil {
+		return x.Policies
+	}
+	return nil
+}
+
+// One policy on a waiver, and the decision on it.
+type WaiverPolicy struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The id of the policy.
+	PolicyId string `protobuf:"bytes,1,opt,name=policy_id,json=policyId,proto3" json:"policy_id,omitempty"`
+	// The policy's name when the waiver was filed, so the waiver still reads
+	// after the policy is renamed or deleted.
+	PolicyName string `protobuf:"bytes,2,opt,name=policy_name,json=policyName,proto3" json:"policy_name,omitempty"`
+	// The decision on this policy. Every policy on a waiver is decided
+	// together.
+	Decision WaiverDecision `protobuf:"varint,3,opt,name=decision,proto3,enum=chainguard.platform.policies.v1.WaiverDecision" json:"decision,omitempty"`
+	// The identity of the approver who decided it.
+	DecidedBy string `protobuf:"bytes,4,opt,name=decided_by,json=decidedBy,proto3" json:"decided_by,omitempty"`
+	// When it was decided.
+	DecidedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=decided_at,json=decidedAt,proto3" json:"decided_at,omitempty"`
+	// The approver's reason.
+	Reason string `protobuf:"bytes,6,opt,name=reason,proto3" json:"reason,omitempty"`
+	// The approver's ticket reference.
+	TicketRef string `protobuf:"bytes,7,opt,name=ticket_ref,json=ticketRef,proto3" json:"ticket_ref,omitempty"`
+	// How long the approver granted. Set only when approved.
+	GrantedDuration *durationpb.Duration `protobuf:"bytes,8,opt,name=granted_duration,json=grantedDuration,proto3" json:"granted_duration,omitempty"`
+	// The id of the Policy Override the approval created or extended. Set only
+	// when approved.
+	OverrideId string `protobuf:"bytes,9,opt,name=override_id,json=overrideId,proto3" json:"override_id,omitempty"`
+	// Whether the approval created that Policy Override or extended one that
+	// already existed.
+	OverrideAction WaiverOverrideAction `protobuf:"varint,10,opt,name=override_action,json=overrideAction,proto3,enum=chainguard.platform.policies.v1.WaiverOverrideAction" json:"override_action,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *WaiverPolicy) Reset() {
+	*x = WaiverPolicy{}
+	mi := &file_policies_platform_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaiverPolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaiverPolicy) ProtoMessage() {}
+
+func (x *WaiverPolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaiverPolicy.ProtoReflect.Descriptor instead.
+func (*WaiverPolicy) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{24}
+}
+
+func (x *WaiverPolicy) GetPolicyId() string {
+	if x != nil {
+		return x.PolicyId
+	}
+	return ""
+}
+
+func (x *WaiverPolicy) GetPolicyName() string {
+	if x != nil {
+		return x.PolicyName
+	}
+	return ""
+}
+
+func (x *WaiverPolicy) GetDecision() WaiverDecision {
+	if x != nil {
+		return x.Decision
+	}
+	return WaiverDecision_WAIVER_DECISION_UNSPECIFIED
+}
+
+func (x *WaiverPolicy) GetDecidedBy() string {
+	if x != nil {
+		return x.DecidedBy
+	}
+	return ""
+}
+
+func (x *WaiverPolicy) GetDecidedAt() *timestamppb.Timestamp {
+	if x != nil {
+		return x.DecidedAt
+	}
+	return nil
+}
+
+func (x *WaiverPolicy) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *WaiverPolicy) GetTicketRef() string {
+	if x != nil {
+		return x.TicketRef
+	}
+	return ""
+}
+
+func (x *WaiverPolicy) GetGrantedDuration() *durationpb.Duration {
+	if x != nil {
+		return x.GrantedDuration
+	}
+	return nil
+}
+
+func (x *WaiverPolicy) GetOverrideId() string {
+	if x != nil {
+		return x.OverrideId
+	}
+	return ""
+}
+
+func (x *WaiverPolicy) GetOverrideAction() WaiverOverrideAction {
+	if x != nil {
+		return x.OverrideAction
+	}
+	return WaiverOverrideAction_WAIVER_OVERRIDE_ACTION_UNSPECIFIED
+}
+
+type WaiverList struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The requested waivers.
+	Items []*Waiver `protobuf:"bytes,1,rep,name=items,proto3" json:"items,omitempty"`
+	// Token for retrieving the next page of results.
+	// Empty if there are no more results.
+	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
+	// Total number of results matching the filter.
+	// Optional, provided for UI pagination.
+	TotalCount int64 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3" json:"total_count,omitempty"`
+	// Number of results that were skipped.
+	// Accumulates across paginated requests.
+	Skipped       int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaiverList) Reset() {
+	*x = WaiverList{}
+	mi := &file_policies_platform_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaiverList) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaiverList) ProtoMessage() {}
+
+func (x *WaiverList) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaiverList.ProtoReflect.Descriptor instead.
+func (*WaiverList) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{25}
+}
+
+func (x *WaiverList) GetItems() []*Waiver {
+	if x != nil {
+		return x.Items
+	}
+	return nil
+}
+
+func (x *WaiverList) GetNextPageToken() string {
+	if x != nil {
+		return x.NextPageToken
+	}
+	return ""
+}
+
+func (x *WaiverList) GetTotalCount() int64 {
+	if x != nil {
+		return x.TotalCount
+	}
+	return 0
+}
+
+func (x *WaiverList) GetSkipped() int32 {
+	if x != nil {
+		return x.Skipped
+	}
+	return 0
+}
+
+type WaiverFilter struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Optional UIDP-based filter for hierarchy navigation.
+	Uidp *v1.UIDPFilter `protobuf:"bytes,1,opt,name=uidp,proto3" json:"uidp,omitempty"`
+	// Maximum number of results to return per page.
+	PageSize int32 `protobuf:"varint,2,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
+	// Page token from a previous List response for pagination.
+	PageToken string `protobuf:"bytes,3,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
+	// Order results by field. Format: "field [asc|desc]"
+	// Default: "id asc"
+	// Note: Changing order_by between pages invalidates the page token.
+	OrderBy string `protobuf:"bytes,4,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
+	// Number of results to skip before returning.
+	// Used for random-access pagination (jumping to arbitrary pages).
+	// Can be combined with page_token to skip from cursor position.
+	// Must be non-negative.
+	Skip int32 `protobuf:"varint,5,opt,name=skip,proto3" json:"skip,omitempty"`
+	// Only return waivers in one of these states, as they read: PENDING leaves
+	// out, and TIMED_OUT selects, the Pending waivers past timeout_at.
+	// Empty returns every state.
+	// Note: Changing states between pages invalidates the page token.
+	States []WaiverState `protobuf:"varint,6,rep,packed,name=states,proto3,enum=chainguard.platform.policies.v1.WaiverState" json:"states,omitempty"`
+	// Only return waivers filed by this identity. Empty returns every
+	// requester's waivers that the caller can see.
+	// Note: Changing created_by between pages invalidates the page token.
+	CreatedBy string `protobuf:"bytes,7,opt,name=created_by,json=createdBy,proto3" json:"created_by,omitempty"`
+	// Only return waivers for this artifact, given as on create.
+	// Note: Changing artifact_id between pages invalidates the page token.
+	ArtifactId string `protobuf:"bytes,8,opt,name=artifact_id,json=artifactId,proto3" json:"artifact_id,omitempty"`
+	// Only return waivers filed at or after this time.
+	// Note: Changing created_after between pages invalidates the page token.
+	CreatedAfter *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=created_after,json=createdAfter,proto3" json:"created_after,omitempty"`
+	// Only return waivers filed before this time.
+	// Note: Changing created_before between pages invalidates the page token.
+	CreatedBefore *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=created_before,json=createdBefore,proto3" json:"created_before,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaiverFilter) Reset() {
+	*x = WaiverFilter{}
+	mi := &file_policies_platform_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaiverFilter) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaiverFilter) ProtoMessage() {}
+
+func (x *WaiverFilter) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaiverFilter.ProtoReflect.Descriptor instead.
+func (*WaiverFilter) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *WaiverFilter) GetUidp() *v1.UIDPFilter {
+	if x != nil {
+		return x.Uidp
+	}
+	return nil
+}
+
+func (x *WaiverFilter) GetPageSize() int32 {
+	if x != nil {
+		return x.PageSize
+	}
+	return 0
+}
+
+func (x *WaiverFilter) GetPageToken() string {
+	if x != nil {
+		return x.PageToken
+	}
+	return ""
+}
+
+func (x *WaiverFilter) GetOrderBy() string {
+	if x != nil {
+		return x.OrderBy
+	}
+	return ""
+}
+
+func (x *WaiverFilter) GetSkip() int32 {
+	if x != nil {
+		return x.Skip
+	}
+	return 0
+}
+
+func (x *WaiverFilter) GetStates() []WaiverState {
+	if x != nil {
+		return x.States
+	}
+	return nil
+}
+
+func (x *WaiverFilter) GetCreatedBy() string {
+	if x != nil {
+		return x.CreatedBy
+	}
+	return ""
+}
+
+func (x *WaiverFilter) GetArtifactId() string {
+	if x != nil {
+		return x.ArtifactId
+	}
+	return ""
+}
+
+func (x *WaiverFilter) GetCreatedAfter() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedAfter
+	}
+	return nil
+}
+
+func (x *WaiverFilter) GetCreatedBefore() *timestamppb.Timestamp {
+	if x != nil {
+		return x.CreatedBefore
+	}
+	return nil
+}
+
+type CreateWaiverRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The organization the waiver is filed in. A folder or repository is
+	// refused with INVALID_ARGUMENT: approval writes the Policy Overrides under
+	// the organization, so the waiver, and the policies.override.create check
+	// on deciding it, must be scoped there too.
+	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	// The waiver to file.
+	Waiver        *Waiver `protobuf:"bytes,2,opt,name=waiver,proto3" json:"waiver,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CreateWaiverRequest) Reset() {
+	*x = CreateWaiverRequest{}
+	mi := &file_policies_platform_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CreateWaiverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CreateWaiverRequest) ProtoMessage() {}
+
+func (x *CreateWaiverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CreateWaiverRequest.ProtoReflect.Descriptor instead.
+func (*CreateWaiverRequest) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{27}
+}
+
+func (x *CreateWaiverRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+func (x *CreateWaiverRequest) GetWaiver() *Waiver {
+	if x != nil {
+		return x.Waiver
+	}
+	return nil
+}
+
+type GetWaiverRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetWaiverRequest) Reset() {
+	*x = GetWaiverRequest{}
+	mi := &file_policies_platform_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetWaiverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetWaiverRequest) ProtoMessage() {}
+
+func (x *GetWaiverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetWaiverRequest.ProtoReflect.Descriptor instead.
+func (*GetWaiverRequest) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{28}
+}
+
+func (x *GetWaiverRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type CancelWaiverRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CancelWaiverRequest) Reset() {
+	*x = CancelWaiverRequest{}
+	mi := &file_policies_platform_proto_msgTypes[29]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CancelWaiverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CancelWaiverRequest) ProtoMessage() {}
+
+func (x *CancelWaiverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[29]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CancelWaiverRequest.ProtoReflect.Descriptor instead.
+func (*CancelWaiverRequest) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{29}
+}
+
+func (x *CancelWaiverRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type ApproveWaiverRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The approver's reason. Required. It is also the reason on each Policy
+	// Override the approval creates.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// An optional ticket reference for the approval.
+	TicketRef string `protobuf:"bytes,3,opt,name=ticket_ref,json=ticketRef,proto3" json:"ticket_ref,omitempty"`
+	// How long to grant: whole seconds, from 1 second to 90 days (7,776,000
+	// seconds). Unset grants the duration the requester asked for.
+	Duration      *durationpb.Duration `protobuf:"bytes,4,opt,name=duration,proto3" json:"duration,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ApproveWaiverRequest) Reset() {
+	*x = ApproveWaiverRequest{}
+	mi := &file_policies_platform_proto_msgTypes[30]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ApproveWaiverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ApproveWaiverRequest) ProtoMessage() {}
+
+func (x *ApproveWaiverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[30]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ApproveWaiverRequest.ProtoReflect.Descriptor instead.
+func (*ApproveWaiverRequest) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{30}
+}
+
+func (x *ApproveWaiverRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ApproveWaiverRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *ApproveWaiverRequest) GetTicketRef() string {
+	if x != nil {
+		return x.TicketRef
+	}
+	return ""
+}
+
+func (x *ApproveWaiverRequest) GetDuration() *durationpb.Duration {
+	if x != nil {
+		return x.Duration
+	}
+	return nil
+}
+
+type DenyWaiverRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// The approver's reason. Required.
+	Reason        string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DenyWaiverRequest) Reset() {
+	*x = DenyWaiverRequest{}
+	mi := &file_policies_platform_proto_msgTypes[31]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DenyWaiverRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DenyWaiverRequest) ProtoMessage() {}
+
+func (x *DenyWaiverRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_policies_platform_proto_msgTypes[31]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DenyWaiverRequest.ProtoReflect.Descriptor instead.
+func (*DenyWaiverRequest) Descriptor() ([]byte, []int) {
+	return file_policies_platform_proto_rawDescGZIP(), []int{31}
+}
+
+func (x *DenyWaiverRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *DenyWaiverRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 // PolicyDiagnostic is a single problem reported by ValidatePolicy.
 type PolicyDiagnostic struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -2526,7 +3640,7 @@ type PolicyDiagnostic struct {
 
 func (x *PolicyDiagnostic) Reset() {
 	*x = PolicyDiagnostic{}
-	mi := &file_policies_platform_proto_msgTypes[23]
+	mi := &file_policies_platform_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2538,7 +3652,7 @@ func (x *PolicyDiagnostic) String() string {
 func (*PolicyDiagnostic) ProtoMessage() {}
 
 func (x *PolicyDiagnostic) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[23]
+	mi := &file_policies_platform_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2551,7 +3665,7 @@ func (x *PolicyDiagnostic) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PolicyDiagnostic.ProtoReflect.Descriptor instead.
 func (*PolicyDiagnostic) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{23}
+	return file_policies_platform_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PolicyDiagnostic) GetLine() int32 {
@@ -2605,7 +3719,7 @@ type ValidatePolicyRequest struct {
 
 func (x *ValidatePolicyRequest) Reset() {
 	*x = ValidatePolicyRequest{}
-	mi := &file_policies_platform_proto_msgTypes[24]
+	mi := &file_policies_platform_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2617,7 +3731,7 @@ func (x *ValidatePolicyRequest) String() string {
 func (*ValidatePolicyRequest) ProtoMessage() {}
 
 func (x *ValidatePolicyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[24]
+	mi := &file_policies_platform_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2630,7 +3744,7 @@ func (x *ValidatePolicyRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidatePolicyRequest.ProtoReflect.Descriptor instead.
 func (*ValidatePolicyRequest) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{24}
+	return file_policies_platform_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *ValidatePolicyRequest) GetExpression() string {
@@ -2676,7 +3790,7 @@ type ValidatePolicyResponse struct {
 
 func (x *ValidatePolicyResponse) Reset() {
 	*x = ValidatePolicyResponse{}
-	mi := &file_policies_platform_proto_msgTypes[25]
+	mi := &file_policies_platform_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2688,7 +3802,7 @@ func (x *ValidatePolicyResponse) String() string {
 func (*ValidatePolicyResponse) ProtoMessage() {}
 
 func (x *ValidatePolicyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[25]
+	mi := &file_policies_platform_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2701,7 +3815,7 @@ func (x *ValidatePolicyResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ValidatePolicyResponse.ProtoReflect.Descriptor instead.
 func (*ValidatePolicyResponse) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{25}
+	return file_policies_platform_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *ValidatePolicyResponse) GetValid() bool {
@@ -2728,7 +3842,7 @@ type ListResourceTypesRequest struct {
 
 func (x *ListResourceTypesRequest) Reset() {
 	*x = ListResourceTypesRequest{}
-	mi := &file_policies_platform_proto_msgTypes[26]
+	mi := &file_policies_platform_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2740,7 +3854,7 @@ func (x *ListResourceTypesRequest) String() string {
 func (*ListResourceTypesRequest) ProtoMessage() {}
 
 func (x *ListResourceTypesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[26]
+	mi := &file_policies_platform_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2753,7 +3867,7 @@ func (x *ListResourceTypesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourceTypesRequest.ProtoReflect.Descriptor instead.
 func (*ListResourceTypesRequest) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{26}
+	return file_policies_platform_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *ListResourceTypesRequest) GetParentId() string {
@@ -2776,7 +3890,7 @@ type ListResourceTypesResponse struct {
 
 func (x *ListResourceTypesResponse) Reset() {
 	*x = ListResourceTypesResponse{}
-	mi := &file_policies_platform_proto_msgTypes[27]
+	mi := &file_policies_platform_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2788,7 +3902,7 @@ func (x *ListResourceTypesResponse) String() string {
 func (*ListResourceTypesResponse) ProtoMessage() {}
 
 func (x *ListResourceTypesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[27]
+	mi := &file_policies_platform_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2801,7 +3915,7 @@ func (x *ListResourceTypesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListResourceTypesResponse.ProtoReflect.Descriptor instead.
 func (*ListResourceTypesResponse) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{27}
+	return file_policies_platform_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *ListResourceTypesResponse) GetResourceTypes() []string {
@@ -2832,7 +3946,7 @@ type CheckRequest struct {
 
 func (x *CheckRequest) Reset() {
 	*x = CheckRequest{}
-	mi := &file_policies_platform_proto_msgTypes[28]
+	mi := &file_policies_platform_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2844,7 +3958,7 @@ func (x *CheckRequest) String() string {
 func (*CheckRequest) ProtoMessage() {}
 
 func (x *CheckRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[28]
+	mi := &file_policies_platform_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2857,7 +3971,7 @@ func (x *CheckRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckRequest.ProtoReflect.Descriptor instead.
 func (*CheckRequest) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{28}
+	return file_policies_platform_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *CheckRequest) GetParentId() string {
@@ -2892,7 +4006,7 @@ type CheckResponse struct {
 
 func (x *CheckResponse) Reset() {
 	*x = CheckResponse{}
-	mi := &file_policies_platform_proto_msgTypes[29]
+	mi := &file_policies_platform_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2904,7 +4018,7 @@ func (x *CheckResponse) String() string {
 func (*CheckResponse) ProtoMessage() {}
 
 func (x *CheckResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[29]
+	mi := &file_policies_platform_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2917,7 +4031,7 @@ func (x *CheckResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResponse.ProtoReflect.Descriptor instead.
 func (*CheckResponse) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{29}
+	return file_policies_platform_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *CheckResponse) GetResults() []*CheckResult {
@@ -2968,7 +4082,7 @@ type CheckResult struct {
 
 func (x *CheckResult) Reset() {
 	*x = CheckResult{}
-	mi := &file_policies_platform_proto_msgTypes[30]
+	mi := &file_policies_platform_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2980,7 +4094,7 @@ func (x *CheckResult) String() string {
 func (*CheckResult) ProtoMessage() {}
 
 func (x *CheckResult) ProtoReflect() protoreflect.Message {
-	mi := &file_policies_platform_proto_msgTypes[30]
+	mi := &file_policies_platform_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2993,7 +4107,7 @@ func (x *CheckResult) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CheckResult.ProtoReflect.Descriptor instead.
 func (*CheckResult) Descriptor() ([]byte, []int) {
-	return file_policies_platform_proto_rawDescGZIP(), []int{30}
+	return file_policies_platform_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *CheckResult) GetArtifactId() string {
@@ -3084,7 +4198,7 @@ var File_policies_platform_proto protoreflect.FileDescriptor
 
 const file_policies_platform_proto_rawDesc = "" +
 	"\n" +
-	"\x17policies.platform.proto\x12\x1fchainguard.platform.policies.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a&platform/common/v1/uidp.platform.proto\x1a;platform/libraries/v1/entitlements.libraries.platform.proto\"\xe6\x03\n" +
+	"\x17policies.platform.proto\x12\x1fchainguard.platform.policies.v1\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x1cgoogle/protobuf/struct.proto\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x16google/type/date.proto\x1a&platform/common/v1/uidp.platform.proto\x1a;platform/libraries/v1/entitlements.libraries.platform.proto\"\xe6\x03\n" +
 	"\x0fParameterSchema\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12B\n" +
 	"\x04type\x18\x02 \x01(\x0e2..chainguard.platform.policies.v1.ParameterTypeR\x04type\x12 \n" +
@@ -3225,7 +4339,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\vartifact_id\x18\f \x01(\tR\n" +
 	"artifactId\x12#\n" +
 	"\rresource_type\x18\r \x01(\tR\fresourceType\x12%\n" +
-	"\x0eresource_types\x18\x0e \x03(\tR\rresourceTypes\"\xb5\x02\n" +
+	"\x0eresource_types\x18\x0e \x03(\tR\rresourceTypes\"\xfd\x02\n" +
 	"\bOverride\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x1b\n" +
 	"\tpolicy_id\x18\x02 \x01(\tR\bpolicyId\x12\x1a\n" +
@@ -3238,7 +4352,11 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\vartifact_id\x18\a \x01(\tR\n" +
 	"artifactId\x129\n" +
 	"\n" +
-	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\"\xb2\x01\n" +
+	"expires_at\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12!\n" +
+	"\twaiver_id\x18\t \x01(\tB\x04\xe2A\x01\x03R\bwaiverId\x12#\n" +
+	"\n" +
+	"ticket_ref\x18\n" +
+	" \x01(\tB\x04\xe2A\x01\x03R\tticketRef\"\xb2\x01\n" +
 	"\fOverrideList\x12?\n" +
 	"\x05items\x18\x01 \x03(\v2).chainguard.platform.policies.v1.OverrideR\x05items\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
@@ -3270,7 +4388,83 @@ const file_policies_platform_proto_rawDesc = "" +
 	"expires_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\texpiresAt\x12\x1c\n" +
 	"\tpermanent\x18\x04 \x01(\bR\tpermanent\"/\n" +
 	"\x15DeleteOverrideRequest\x12\x16\n" +
-	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"X\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\xfc\x05\n" +
+	"\x06Waiver\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x1f\n" +
+	"\vartifact_id\x18\x02 \x01(\tR\n" +
+	"artifactId\x12)\n" +
+	"\rresource_type\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\fresourceType\x12H\n" +
+	"\x05state\x18\x04 \x01(\x0e2,.chainguard.platform.policies.v1.WaiverStateB\x04\xe2A\x01\x03R\x05state\x125\n" +
+	"\bduration\x18\x05 \x01(\v2\x19.google.protobuf.DurationR\bduration\x12\x1d\n" +
+	"\n" +
+	"ticket_ref\x18\x06 \x01(\tR\tticketRef\x12E\n" +
+	"\x06source\x18\a \x01(\x0e2-.chainguard.platform.policies.v1.WaiverSourceR\x06source\x12#\n" +
+	"\n" +
+	"created_by\x18\b \x01(\tB\x04\xe2A\x01\x03R\tcreatedBy\x12?\n" +
+	"\n" +
+	"created_at\x18\t \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tcreatedAt\x12^\n" +
+	"\x0freason_category\x18\n" +
+	" \x01(\x0e25.chainguard.platform.policies.v1.WaiverReasonCategoryR\x0ereasonCategory\x12\x16\n" +
+	"\x06reason\x18\v \x01(\tR\x06reason\x12?\n" +
+	"\n" +
+	"timeout_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\ttimeoutAt\x12=\n" +
+	"\tclosed_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\bclosedAt\x12I\n" +
+	"\bpolicies\x18\x0e \x03(\v2-.chainguard.platform.policies.v1.WaiverPolicyR\bpolicies\"\xa7\x04\n" +
+	"\fWaiverPolicy\x12\x1b\n" +
+	"\tpolicy_id\x18\x01 \x01(\tR\bpolicyId\x12%\n" +
+	"\vpolicy_name\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"policyName\x12Q\n" +
+	"\bdecision\x18\x03 \x01(\x0e2/.chainguard.platform.policies.v1.WaiverDecisionB\x04\xe2A\x01\x03R\bdecision\x12#\n" +
+	"\n" +
+	"decided_by\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\tdecidedBy\x12?\n" +
+	"\n" +
+	"decided_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\tdecidedAt\x12\x1c\n" +
+	"\x06reason\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x06reason\x12#\n" +
+	"\n" +
+	"ticket_ref\x18\a \x01(\tB\x04\xe2A\x01\x03R\tticketRef\x12J\n" +
+	"\x10granted_duration\x18\b \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x03R\x0fgrantedDuration\x12%\n" +
+	"\voverride_id\x18\t \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"overrideId\x12d\n" +
+	"\x0foverride_action\x18\n" +
+	" \x01(\x0e25.chainguard.platform.policies.v1.WaiverOverrideActionB\x04\xe2A\x01\x03R\x0eoverrideAction\"\xae\x01\n" +
+	"\n" +
+	"WaiverList\x12=\n" +
+	"\x05items\x18\x01 \x03(\v2'.chainguard.platform.policies.v1.WaiverR\x05items\x12&\n" +
+	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12\x1f\n" +
+	"\vtotal_count\x18\x03 \x01(\x03R\n" +
+	"totalCount\x12\x18\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\"\xcb\x03\n" +
+	"\fWaiverFilter\x12:\n" +
+	"\x04uidp\x18\x01 \x01(\v2&.chainguard.platform.common.UIDPFilterR\x04uidp\x12\x1b\n" +
+	"\tpage_size\x18\x02 \x01(\x05R\bpageSize\x12\x1d\n" +
+	"\n" +
+	"page_token\x18\x03 \x01(\tR\tpageToken\x12\x1f\n" +
+	"\border_by\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\aorderBy\x12\x18\n" +
+	"\x04skip\x18\x05 \x01(\x05B\x04\xe2A\x01\x01R\x04skip\x12D\n" +
+	"\x06states\x18\x06 \x03(\x0e2,.chainguard.platform.policies.v1.WaiverStateR\x06states\x12\x1d\n" +
+	"\n" +
+	"created_by\x18\a \x01(\tR\tcreatedBy\x12\x1f\n" +
+	"\vartifact_id\x18\b \x01(\tR\n" +
+	"artifactId\x12?\n" +
+	"\rcreated_after\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\fcreatedAfter\x12A\n" +
+	"\x0ecreated_before\x18\n" +
+	" \x01(\v2\x1a.google.protobuf.TimestampR\rcreatedBefore\"{\n" +
+	"\x13CreateWaiverRequest\x12#\n" +
+	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12?\n" +
+	"\x06waiver\x18\x02 \x01(\v2'.chainguard.platform.policies.v1.WaiverR\x06waiver\"*\n" +
+	"\x10GetWaiverRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"-\n" +
+	"\x13CancelWaiverRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\"\x9c\x01\n" +
+	"\x14ApproveWaiverRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x1d\n" +
+	"\n" +
+	"ticket_ref\x18\x03 \x01(\tR\tticketRef\x125\n" +
+	"\bduration\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\bduration\"C\n" +
+	"\x11DenyWaiverRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x16\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"X\n" +
 	"\x10PolicyDiagnostic\x12\x12\n" +
 	"\x04line\x18\x01 \x01(\x05R\x04line\x12\x16\n" +
 	"\x06column\x18\x02 \x01(\x05R\x06column\x12\x18\n" +
@@ -3342,7 +4536,36 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\x0eRESULT_ALLOWED\x10\x01\x12\x11\n" +
 	"\rRESULT_DENIED\x10\x02\x12\x12\n" +
 	"\x0eRESULT_BLOCKED\x10\x02\x12\x10\n" +
-	"\fRESULT_ERROR\x10\x03\x1a\x02\x10\x01*K\n" +
+	"\fRESULT_ERROR\x10\x03\x1a\x02\x10\x01*\xb1\x01\n" +
+	"\vWaiverState\x12\x1c\n" +
+	"\x18WAIVER_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14WAIVER_STATE_PENDING\x10\x01\x12\x19\n" +
+	"\x15WAIVER_STATE_APPROVED\x10\x02\x12\x17\n" +
+	"\x13WAIVER_STATE_DENIED\x10\x03\x12\x1a\n" +
+	"\x16WAIVER_STATE_CANCELLED\x10\x04\x12\x1a\n" +
+	"\x16WAIVER_STATE_TIMED_OUT\x10\x05*\x90\x02\n" +
+	"\x14WaiverReasonCategory\x12&\n" +
+	"\"WAIVER_REASON_CATEGORY_UNSPECIFIED\x10\x00\x12)\n" +
+	"%WAIVER_REASON_CATEGORY_FALSE_POSITIVE\x10\x01\x12/\n" +
+	"+WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL\x10\x02\x12(\n" +
+	"$WAIVER_REASON_CATEGORY_EMERGENCY_FIX\x10\x03\x12(\n" +
+	"$WAIVER_REASON_CATEGORY_ACCEPTED_RISK\x10\x04\x12 \n" +
+	"\x1cWAIVER_REASON_CATEGORY_OTHER\x10\x05*\xa3\x01\n" +
+	"\fWaiverSource\x12\x1d\n" +
+	"\x19WAIVER_SOURCE_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bWAIVER_SOURCE_BLOCK_MESSAGE\x10\x01\x12\x1f\n" +
+	"\x1bWAIVER_SOURCE_DECISION_LIST\x10\x02\x12\x19\n" +
+	"\x15WAIVER_SOURCE_CONSOLE\x10\x03\x12\x17\n" +
+	"\x13WAIVER_SOURCE_OTHER\x10\x04*\x88\x01\n" +
+	"\x0eWaiverDecision\x12\x1f\n" +
+	"\x1bWAIVER_DECISION_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17WAIVER_DECISION_PENDING\x10\x01\x12\x1c\n" +
+	"\x18WAIVER_DECISION_APPROVED\x10\x02\x12\x1a\n" +
+	"\x16WAIVER_DECISION_DENIED\x10\x03*\x87\x01\n" +
+	"\x14WaiverOverrideAction\x12&\n" +
+	"\"WAIVER_OVERRIDE_ACTION_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eWAIVER_OVERRIDE_ACTION_CREATED\x10\x01\x12#\n" +
+	"\x1fWAIVER_OVERRIDE_ACTION_EXTENDED\x10\x02*K\n" +
 	"\x0eExpressionType\x12\x1f\n" +
 	"\x1bEXPRESSION_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14EXPRESSION_TYPE_REGO\x10\x012\xef\n" +
@@ -3393,7 +4616,25 @@ const file_policies_platform_proto_rawDesc = "" +
 	"0dev.chainguard.api.policies.overrides.updated.v1\x12\x05group\x18\x01\x12\xd5\x01\n" +
 	"\x0eDeleteOverride\x126.chainguard.platform.policies.v1.DeleteOverrideRequest\x1a\x16.google.protobuf.Empty\"s\x82\xd3\xe4\x93\x02 *\x1e/policies/v1/overrides/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xe2\x0f\xc2\xf0\x8e\xfc\v;\n" +
-	"0dev.chainguard.api.policies.overrides.deleted.v1\x12\x05group\x18\x01B/Z-chainguard.dev/sdk/proto/platform/policies/v1b\x06proto3"
+	"0dev.chainguard.api.policies.overrides.deleted.v1\x12\x05group\x18\x012\xed\t\n" +
+	"\aWaivers\x12\xed\x01\n" +
+	"\fCreateWaiver\x124.chainguard.platform.policies.v1.CreateWaiverRequest\x1a'.chainguard.platform.policies.v1.Waiver\"~\x82\xd3\xe4\x93\x02-:\x06waiver\"#/policies/v1/waivers/{parent_id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe5\x0f\xc2\xf0\x8e\xfc\v9\n" +
+	".dev.chainguard.api.policies.waivers.created.v1\x12\x05group\x18\x01\x12\x99\x01\n" +
+	"\tGetWaiver\x121.chainguard.platform.policies.v1.GetWaiverRequest\x1a'.chainguard.platform.policies.v1.Waiver\"0\x82\xd3\xe4\x93\x02\x1e\x12\x1c/policies/v1/waivers/{id=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe5\x0f\x12\x95\x01\n" +
+	"\vListWaivers\x12-.chainguard.platform.policies.v1.WaiverFilter\x1a+.chainguard.platform.policies.v1.WaiverList\"*\x82\xd3\xe4\x93\x02\x16\x12\x14/policies/v1/waivers\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
+	"\x02\xe5\x0f\x10\x01\x12\xea\x01\n" +
+	"\fCancelWaiver\x124.chainguard.platform.policies.v1.CancelWaiverRequest\x1a'.chainguard.platform.policies.v1.Waiver\"{\x82\xd3\xe4\x93\x02(:\x01*\"#/policies/v1/waivers/{id=**}:cancel\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe5\x0f\xc2\xf0\x8e\xfc\v;\n" +
+	"0dev.chainguard.api.policies.waivers.cancelled.v1\x12\x05group\x18\x01\x12\xec\x01\n" +
+	"\rApproveWaiver\x125.chainguard.platform.policies.v1.ApproveWaiverRequest\x1a'.chainguard.platform.policies.v1.Waiver\"{\x82\xd3\xe4\x93\x02):\x01*\"$/policies/v1/waivers/{id=**}:approve\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe0\x0f\xc2\xf0\x8e\xfc\v:\n" +
+	"/dev.chainguard.api.policies.waivers.approved.v1\x12\x05group\x18\x01\x12\xe1\x01\n" +
+	"\n" +
+	"DenyWaiver\x122.chainguard.platform.policies.v1.DenyWaiverRequest\x1a'.chainguard.platform.policies.v1.Waiver\"v\x82\xd3\xe4\x93\x02&:\x01*\"!/policies/v1/waivers/{id=**}:deny\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xe0\x0f\xc2\xf0\x8e\xfc\v8\n" +
+	"-dev.chainguard.api.policies.waivers.denied.v1\x12\x05group\x18\x01B/Z-chainguard.dev/sdk/proto/platform/policies/v1b\x06proto3"
 
 var (
 	file_policies_platform_proto_rawDescOnce sync.Once
@@ -3407,147 +4648,193 @@ func file_policies_platform_proto_rawDescGZIP() []byte {
 	return file_policies_platform_proto_rawDescData
 }
 
-var file_policies_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_policies_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_policies_platform_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_policies_platform_proto_msgTypes = make([]protoimpl.MessageInfo, 42)
 var file_policies_platform_proto_goTypes = []any{
 	(PolicyMode)(0),                   // 0: chainguard.platform.policies.v1.PolicyMode
 	(PolicyType)(0),                   // 1: chainguard.platform.policies.v1.PolicyType
 	(ParameterType)(0),                // 2: chainguard.platform.policies.v1.ParameterType
 	(ParameterFormat)(0),              // 3: chainguard.platform.policies.v1.ParameterFormat
 	(Result)(0),                       // 4: chainguard.platform.policies.v1.Result
-	(ExpressionType)(0),               // 5: chainguard.platform.policies.v1.ExpressionType
-	(*ParameterSchema)(nil),           // 6: chainguard.platform.policies.v1.ParameterSchema
-	(*Policy)(nil),                    // 7: chainguard.platform.policies.v1.Policy
-	(*PolicyList)(nil),                // 8: chainguard.platform.policies.v1.PolicyList
-	(*PolicyFilter)(nil),              // 9: chainguard.platform.policies.v1.PolicyFilter
-	(*CreatePolicyRequest)(nil),       // 10: chainguard.platform.policies.v1.CreatePolicyRequest
-	(*DeletePolicyRequest)(nil),       // 11: chainguard.platform.policies.v1.DeletePolicyRequest
-	(*Binding)(nil),                   // 12: chainguard.platform.policies.v1.Binding
-	(*BindingList)(nil),               // 13: chainguard.platform.policies.v1.BindingList
-	(*BindingFilter)(nil),             // 14: chainguard.platform.policies.v1.BindingFilter
-	(*BindingCountFilter)(nil),        // 15: chainguard.platform.policies.v1.BindingCountFilter
-	(*BindingCount)(nil),              // 16: chainguard.platform.policies.v1.BindingCount
-	(*BindingCountList)(nil),          // 17: chainguard.platform.policies.v1.BindingCountList
-	(*CreateBindingRequest)(nil),      // 18: chainguard.platform.policies.v1.CreateBindingRequest
-	(*DeleteBindingRequest)(nil),      // 19: chainguard.platform.policies.v1.DeleteBindingRequest
-	(*Decision)(nil),                  // 20: chainguard.platform.policies.v1.Decision
-	(*DecisionList)(nil),              // 21: chainguard.platform.policies.v1.DecisionList
-	(*DecisionFilter)(nil),            // 22: chainguard.platform.policies.v1.DecisionFilter
-	(*Override)(nil),                  // 23: chainguard.platform.policies.v1.Override
-	(*OverrideList)(nil),              // 24: chainguard.platform.policies.v1.OverrideList
-	(*OverrideFilter)(nil),            // 25: chainguard.platform.policies.v1.OverrideFilter
-	(*CreateOverrideRequest)(nil),     // 26: chainguard.platform.policies.v1.CreateOverrideRequest
-	(*UpdateOverrideRequest)(nil),     // 27: chainguard.platform.policies.v1.UpdateOverrideRequest
-	(*DeleteOverrideRequest)(nil),     // 28: chainguard.platform.policies.v1.DeleteOverrideRequest
-	(*PolicyDiagnostic)(nil),          // 29: chainguard.platform.policies.v1.PolicyDiagnostic
-	(*ValidatePolicyRequest)(nil),     // 30: chainguard.platform.policies.v1.ValidatePolicyRequest
-	(*ValidatePolicyResponse)(nil),    // 31: chainguard.platform.policies.v1.ValidatePolicyResponse
-	(*ListResourceTypesRequest)(nil),  // 32: chainguard.platform.policies.v1.ListResourceTypesRequest
-	(*ListResourceTypesResponse)(nil), // 33: chainguard.platform.policies.v1.ListResourceTypesResponse
-	(*CheckRequest)(nil),              // 34: chainguard.platform.policies.v1.CheckRequest
-	(*CheckResponse)(nil),             // 35: chainguard.platform.policies.v1.CheckResponse
-	(*CheckResult)(nil),               // 36: chainguard.platform.policies.v1.CheckResult
-	nil,                               // 37: chainguard.platform.policies.v1.Binding.ParametersEntry
-	nil,                               // 38: chainguard.platform.policies.v1.CheckResult.ParametersEntry
-	(*structpb.Value)(nil),            // 39: google.protobuf.Value
-	(*timestamppb.Timestamp)(nil),     // 40: google.protobuf.Timestamp
-	(*v1.UIDPFilter)(nil),             // 41: chainguard.platform.common.UIDPFilter
-	(*date.Date)(nil),                 // 42: google.type.Date
-	(v11.Tier)(0),                     // 43: chainguard.platform.libraries.Tier
-	(*emptypb.Empty)(nil),             // 44: google.protobuf.Empty
+	(WaiverState)(0),                  // 5: chainguard.platform.policies.v1.WaiverState
+	(WaiverReasonCategory)(0),         // 6: chainguard.platform.policies.v1.WaiverReasonCategory
+	(WaiverSource)(0),                 // 7: chainguard.platform.policies.v1.WaiverSource
+	(WaiverDecision)(0),               // 8: chainguard.platform.policies.v1.WaiverDecision
+	(WaiverOverrideAction)(0),         // 9: chainguard.platform.policies.v1.WaiverOverrideAction
+	(ExpressionType)(0),               // 10: chainguard.platform.policies.v1.ExpressionType
+	(*ParameterSchema)(nil),           // 11: chainguard.platform.policies.v1.ParameterSchema
+	(*Policy)(nil),                    // 12: chainguard.platform.policies.v1.Policy
+	(*PolicyList)(nil),                // 13: chainguard.platform.policies.v1.PolicyList
+	(*PolicyFilter)(nil),              // 14: chainguard.platform.policies.v1.PolicyFilter
+	(*CreatePolicyRequest)(nil),       // 15: chainguard.platform.policies.v1.CreatePolicyRequest
+	(*DeletePolicyRequest)(nil),       // 16: chainguard.platform.policies.v1.DeletePolicyRequest
+	(*Binding)(nil),                   // 17: chainguard.platform.policies.v1.Binding
+	(*BindingList)(nil),               // 18: chainguard.platform.policies.v1.BindingList
+	(*BindingFilter)(nil),             // 19: chainguard.platform.policies.v1.BindingFilter
+	(*BindingCountFilter)(nil),        // 20: chainguard.platform.policies.v1.BindingCountFilter
+	(*BindingCount)(nil),              // 21: chainguard.platform.policies.v1.BindingCount
+	(*BindingCountList)(nil),          // 22: chainguard.platform.policies.v1.BindingCountList
+	(*CreateBindingRequest)(nil),      // 23: chainguard.platform.policies.v1.CreateBindingRequest
+	(*DeleteBindingRequest)(nil),      // 24: chainguard.platform.policies.v1.DeleteBindingRequest
+	(*Decision)(nil),                  // 25: chainguard.platform.policies.v1.Decision
+	(*DecisionList)(nil),              // 26: chainguard.platform.policies.v1.DecisionList
+	(*DecisionFilter)(nil),            // 27: chainguard.platform.policies.v1.DecisionFilter
+	(*Override)(nil),                  // 28: chainguard.platform.policies.v1.Override
+	(*OverrideList)(nil),              // 29: chainguard.platform.policies.v1.OverrideList
+	(*OverrideFilter)(nil),            // 30: chainguard.platform.policies.v1.OverrideFilter
+	(*CreateOverrideRequest)(nil),     // 31: chainguard.platform.policies.v1.CreateOverrideRequest
+	(*UpdateOverrideRequest)(nil),     // 32: chainguard.platform.policies.v1.UpdateOverrideRequest
+	(*DeleteOverrideRequest)(nil),     // 33: chainguard.platform.policies.v1.DeleteOverrideRequest
+	(*Waiver)(nil),                    // 34: chainguard.platform.policies.v1.Waiver
+	(*WaiverPolicy)(nil),              // 35: chainguard.platform.policies.v1.WaiverPolicy
+	(*WaiverList)(nil),                // 36: chainguard.platform.policies.v1.WaiverList
+	(*WaiverFilter)(nil),              // 37: chainguard.platform.policies.v1.WaiverFilter
+	(*CreateWaiverRequest)(nil),       // 38: chainguard.platform.policies.v1.CreateWaiverRequest
+	(*GetWaiverRequest)(nil),          // 39: chainguard.platform.policies.v1.GetWaiverRequest
+	(*CancelWaiverRequest)(nil),       // 40: chainguard.platform.policies.v1.CancelWaiverRequest
+	(*ApproveWaiverRequest)(nil),      // 41: chainguard.platform.policies.v1.ApproveWaiverRequest
+	(*DenyWaiverRequest)(nil),         // 42: chainguard.platform.policies.v1.DenyWaiverRequest
+	(*PolicyDiagnostic)(nil),          // 43: chainguard.platform.policies.v1.PolicyDiagnostic
+	(*ValidatePolicyRequest)(nil),     // 44: chainguard.platform.policies.v1.ValidatePolicyRequest
+	(*ValidatePolicyResponse)(nil),    // 45: chainguard.platform.policies.v1.ValidatePolicyResponse
+	(*ListResourceTypesRequest)(nil),  // 46: chainguard.platform.policies.v1.ListResourceTypesRequest
+	(*ListResourceTypesResponse)(nil), // 47: chainguard.platform.policies.v1.ListResourceTypesResponse
+	(*CheckRequest)(nil),              // 48: chainguard.platform.policies.v1.CheckRequest
+	(*CheckResponse)(nil),             // 49: chainguard.platform.policies.v1.CheckResponse
+	(*CheckResult)(nil),               // 50: chainguard.platform.policies.v1.CheckResult
+	nil,                               // 51: chainguard.platform.policies.v1.Binding.ParametersEntry
+	nil,                               // 52: chainguard.platform.policies.v1.CheckResult.ParametersEntry
+	(*structpb.Value)(nil),            // 53: google.protobuf.Value
+	(*timestamppb.Timestamp)(nil),     // 54: google.protobuf.Timestamp
+	(*v1.UIDPFilter)(nil),             // 55: chainguard.platform.common.UIDPFilter
+	(*date.Date)(nil),                 // 56: google.type.Date
+	(*durationpb.Duration)(nil),       // 57: google.protobuf.Duration
+	(v11.Tier)(0),                     // 58: chainguard.platform.libraries.Tier
+	(*emptypb.Empty)(nil),             // 59: google.protobuf.Empty
 }
 var file_policies_platform_proto_depIdxs = []int32{
 	2,  // 0: chainguard.platform.policies.v1.ParameterSchema.type:type_name -> chainguard.platform.policies.v1.ParameterType
-	39, // 1: chainguard.platform.policies.v1.ParameterSchema.default:type_name -> google.protobuf.Value
-	39, // 2: chainguard.platform.policies.v1.ParameterSchema.minimum:type_name -> google.protobuf.Value
-	39, // 3: chainguard.platform.policies.v1.ParameterSchema.maximum:type_name -> google.protobuf.Value
-	39, // 4: chainguard.platform.policies.v1.ParameterSchema.allowed_values:type_name -> google.protobuf.Value
+	53, // 1: chainguard.platform.policies.v1.ParameterSchema.default:type_name -> google.protobuf.Value
+	53, // 2: chainguard.platform.policies.v1.ParameterSchema.minimum:type_name -> google.protobuf.Value
+	53, // 3: chainguard.platform.policies.v1.ParameterSchema.maximum:type_name -> google.protobuf.Value
+	53, // 4: chainguard.platform.policies.v1.ParameterSchema.allowed_values:type_name -> google.protobuf.Value
 	3,  // 5: chainguard.platform.policies.v1.ParameterSchema.format:type_name -> chainguard.platform.policies.v1.ParameterFormat
 	1,  // 6: chainguard.platform.policies.v1.Policy.policy_type:type_name -> chainguard.platform.policies.v1.PolicyType
-	40, // 7: chainguard.platform.policies.v1.Policy.created_at:type_name -> google.protobuf.Timestamp
-	40, // 8: chainguard.platform.policies.v1.Policy.updated_at:type_name -> google.protobuf.Timestamp
-	6,  // 9: chainguard.platform.policies.v1.Policy.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
-	7,  // 10: chainguard.platform.policies.v1.PolicyList.items:type_name -> chainguard.platform.policies.v1.Policy
-	41, // 11: chainguard.platform.policies.v1.PolicyFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	54, // 7: chainguard.platform.policies.v1.Policy.created_at:type_name -> google.protobuf.Timestamp
+	54, // 8: chainguard.platform.policies.v1.Policy.updated_at:type_name -> google.protobuf.Timestamp
+	11, // 9: chainguard.platform.policies.v1.Policy.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
+	12, // 10: chainguard.platform.policies.v1.PolicyList.items:type_name -> chainguard.platform.policies.v1.Policy
+	55, // 11: chainguard.platform.policies.v1.PolicyFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	1,  // 12: chainguard.platform.policies.v1.PolicyFilter.policy_type:type_name -> chainguard.platform.policies.v1.PolicyType
-	7,  // 13: chainguard.platform.policies.v1.CreatePolicyRequest.policy:type_name -> chainguard.platform.policies.v1.Policy
+	12, // 13: chainguard.platform.policies.v1.CreatePolicyRequest.policy:type_name -> chainguard.platform.policies.v1.Policy
 	0,  // 14: chainguard.platform.policies.v1.Binding.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
-	37, // 15: chainguard.platform.policies.v1.Binding.parameters:type_name -> chainguard.platform.policies.v1.Binding.ParametersEntry
-	40, // 16: chainguard.platform.policies.v1.Binding.created_at:type_name -> google.protobuf.Timestamp
-	40, // 17: chainguard.platform.policies.v1.Binding.updated_at:type_name -> google.protobuf.Timestamp
-	12, // 18: chainguard.platform.policies.v1.BindingList.items:type_name -> chainguard.platform.policies.v1.Binding
-	41, // 19: chainguard.platform.policies.v1.BindingFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	41, // 20: chainguard.platform.policies.v1.BindingCountFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	51, // 15: chainguard.platform.policies.v1.Binding.parameters:type_name -> chainguard.platform.policies.v1.Binding.ParametersEntry
+	54, // 16: chainguard.platform.policies.v1.Binding.created_at:type_name -> google.protobuf.Timestamp
+	54, // 17: chainguard.platform.policies.v1.Binding.updated_at:type_name -> google.protobuf.Timestamp
+	17, // 18: chainguard.platform.policies.v1.BindingList.items:type_name -> chainguard.platform.policies.v1.Binding
+	55, // 19: chainguard.platform.policies.v1.BindingFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	55, // 20: chainguard.platform.policies.v1.BindingCountFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	0,  // 21: chainguard.platform.policies.v1.BindingCount.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
-	16, // 22: chainguard.platform.policies.v1.BindingCountList.items:type_name -> chainguard.platform.policies.v1.BindingCount
-	12, // 23: chainguard.platform.policies.v1.CreateBindingRequest.binding:type_name -> chainguard.platform.policies.v1.Binding
+	21, // 22: chainguard.platform.policies.v1.BindingCountList.items:type_name -> chainguard.platform.policies.v1.BindingCount
+	17, // 23: chainguard.platform.policies.v1.CreateBindingRequest.binding:type_name -> chainguard.platform.policies.v1.Binding
 	0,  // 24: chainguard.platform.policies.v1.Decision.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
 	4,  // 25: chainguard.platform.policies.v1.Decision.result:type_name -> chainguard.platform.policies.v1.Result
-	42, // 26: chainguard.platform.policies.v1.Decision.pulled_on:type_name -> google.type.Date
-	20, // 27: chainguard.platform.policies.v1.DecisionList.items:type_name -> chainguard.platform.policies.v1.Decision
-	41, // 28: chainguard.platform.policies.v1.DecisionFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	56, // 26: chainguard.platform.policies.v1.Decision.pulled_on:type_name -> google.type.Date
+	25, // 27: chainguard.platform.policies.v1.DecisionList.items:type_name -> chainguard.platform.policies.v1.Decision
+	55, // 28: chainguard.platform.policies.v1.DecisionFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
 	0,  // 29: chainguard.platform.policies.v1.DecisionFilter.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
 	4,  // 30: chainguard.platform.policies.v1.DecisionFilter.result:type_name -> chainguard.platform.policies.v1.Result
-	42, // 31: chainguard.platform.policies.v1.DecisionFilter.since:type_name -> google.type.Date
-	42, // 32: chainguard.platform.policies.v1.DecisionFilter.until:type_name -> google.type.Date
-	40, // 33: chainguard.platform.policies.v1.Override.created_at:type_name -> google.protobuf.Timestamp
-	40, // 34: chainguard.platform.policies.v1.Override.expires_at:type_name -> google.protobuf.Timestamp
-	23, // 35: chainguard.platform.policies.v1.OverrideList.items:type_name -> chainguard.platform.policies.v1.Override
-	41, // 36: chainguard.platform.policies.v1.OverrideFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
-	40, // 37: chainguard.platform.policies.v1.OverrideFilter.expires_before:type_name -> google.protobuf.Timestamp
-	23, // 38: chainguard.platform.policies.v1.CreateOverrideRequest.override:type_name -> chainguard.platform.policies.v1.Override
-	40, // 39: chainguard.platform.policies.v1.UpdateOverrideRequest.expires_at:type_name -> google.protobuf.Timestamp
-	5,  // 40: chainguard.platform.policies.v1.ValidatePolicyRequest.type:type_name -> chainguard.platform.policies.v1.ExpressionType
-	6,  // 41: chainguard.platform.policies.v1.ValidatePolicyRequest.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
-	29, // 42: chainguard.platform.policies.v1.ValidatePolicyResponse.errors:type_name -> chainguard.platform.policies.v1.PolicyDiagnostic
-	43, // 43: chainguard.platform.policies.v1.CheckRequest.tier:type_name -> chainguard.platform.libraries.Tier
-	36, // 44: chainguard.platform.policies.v1.CheckResponse.results:type_name -> chainguard.platform.policies.v1.CheckResult
-	43, // 45: chainguard.platform.policies.v1.CheckResult.tier:type_name -> chainguard.platform.libraries.Tier
-	0,  // 46: chainguard.platform.policies.v1.CheckResult.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
-	4,  // 47: chainguard.platform.policies.v1.CheckResult.result:type_name -> chainguard.platform.policies.v1.Result
-	38, // 48: chainguard.platform.policies.v1.CheckResult.parameters:type_name -> chainguard.platform.policies.v1.CheckResult.ParametersEntry
-	4,  // 49: chainguard.platform.policies.v1.CheckResult.evaluated_result:type_name -> chainguard.platform.policies.v1.Result
-	39, // 50: chainguard.platform.policies.v1.Binding.ParametersEntry.value:type_name -> google.protobuf.Value
-	39, // 51: chainguard.platform.policies.v1.CheckResult.ParametersEntry.value:type_name -> google.protobuf.Value
-	10, // 52: chainguard.platform.policies.v1.Policies.CreatePolicy:input_type -> chainguard.platform.policies.v1.CreatePolicyRequest
-	7,  // 53: chainguard.platform.policies.v1.Policies.UpdatePolicy:input_type -> chainguard.platform.policies.v1.Policy
-	9,  // 54: chainguard.platform.policies.v1.Policies.ListPolicies:input_type -> chainguard.platform.policies.v1.PolicyFilter
-	11, // 55: chainguard.platform.policies.v1.Policies.DeletePolicy:input_type -> chainguard.platform.policies.v1.DeletePolicyRequest
-	30, // 56: chainguard.platform.policies.v1.Policies.ValidatePolicy:input_type -> chainguard.platform.policies.v1.ValidatePolicyRequest
-	34, // 57: chainguard.platform.policies.v1.Policies.Check:input_type -> chainguard.platform.policies.v1.CheckRequest
-	32, // 58: chainguard.platform.policies.v1.Policies.ListResourceTypes:input_type -> chainguard.platform.policies.v1.ListResourceTypesRequest
-	18, // 59: chainguard.platform.policies.v1.Bindings.CreateBinding:input_type -> chainguard.platform.policies.v1.CreateBindingRequest
-	12, // 60: chainguard.platform.policies.v1.Bindings.UpdateBinding:input_type -> chainguard.platform.policies.v1.Binding
-	14, // 61: chainguard.platform.policies.v1.Bindings.ListBindings:input_type -> chainguard.platform.policies.v1.BindingFilter
-	15, // 62: chainguard.platform.policies.v1.Bindings.CountBindings:input_type -> chainguard.platform.policies.v1.BindingCountFilter
-	19, // 63: chainguard.platform.policies.v1.Bindings.DeleteBinding:input_type -> chainguard.platform.policies.v1.DeleteBindingRequest
-	22, // 64: chainguard.platform.policies.v1.Decisions.ListDecisions:input_type -> chainguard.platform.policies.v1.DecisionFilter
-	26, // 65: chainguard.platform.policies.v1.Overrides.CreateOverride:input_type -> chainguard.platform.policies.v1.CreateOverrideRequest
-	25, // 66: chainguard.platform.policies.v1.Overrides.ListOverrides:input_type -> chainguard.platform.policies.v1.OverrideFilter
-	27, // 67: chainguard.platform.policies.v1.Overrides.UpdateOverride:input_type -> chainguard.platform.policies.v1.UpdateOverrideRequest
-	28, // 68: chainguard.platform.policies.v1.Overrides.DeleteOverride:input_type -> chainguard.platform.policies.v1.DeleteOverrideRequest
-	7,  // 69: chainguard.platform.policies.v1.Policies.CreatePolicy:output_type -> chainguard.platform.policies.v1.Policy
-	7,  // 70: chainguard.platform.policies.v1.Policies.UpdatePolicy:output_type -> chainguard.platform.policies.v1.Policy
-	8,  // 71: chainguard.platform.policies.v1.Policies.ListPolicies:output_type -> chainguard.platform.policies.v1.PolicyList
-	44, // 72: chainguard.platform.policies.v1.Policies.DeletePolicy:output_type -> google.protobuf.Empty
-	31, // 73: chainguard.platform.policies.v1.Policies.ValidatePolicy:output_type -> chainguard.platform.policies.v1.ValidatePolicyResponse
-	35, // 74: chainguard.platform.policies.v1.Policies.Check:output_type -> chainguard.platform.policies.v1.CheckResponse
-	33, // 75: chainguard.platform.policies.v1.Policies.ListResourceTypes:output_type -> chainguard.platform.policies.v1.ListResourceTypesResponse
-	12, // 76: chainguard.platform.policies.v1.Bindings.CreateBinding:output_type -> chainguard.platform.policies.v1.Binding
-	12, // 77: chainguard.platform.policies.v1.Bindings.UpdateBinding:output_type -> chainguard.platform.policies.v1.Binding
-	13, // 78: chainguard.platform.policies.v1.Bindings.ListBindings:output_type -> chainguard.platform.policies.v1.BindingList
-	17, // 79: chainguard.platform.policies.v1.Bindings.CountBindings:output_type -> chainguard.platform.policies.v1.BindingCountList
-	44, // 80: chainguard.platform.policies.v1.Bindings.DeleteBinding:output_type -> google.protobuf.Empty
-	21, // 81: chainguard.platform.policies.v1.Decisions.ListDecisions:output_type -> chainguard.platform.policies.v1.DecisionList
-	23, // 82: chainguard.platform.policies.v1.Overrides.CreateOverride:output_type -> chainguard.platform.policies.v1.Override
-	24, // 83: chainguard.platform.policies.v1.Overrides.ListOverrides:output_type -> chainguard.platform.policies.v1.OverrideList
-	23, // 84: chainguard.platform.policies.v1.Overrides.UpdateOverride:output_type -> chainguard.platform.policies.v1.Override
-	44, // 85: chainguard.platform.policies.v1.Overrides.DeleteOverride:output_type -> google.protobuf.Empty
-	69, // [69:86] is the sub-list for method output_type
-	52, // [52:69] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	56, // 31: chainguard.platform.policies.v1.DecisionFilter.since:type_name -> google.type.Date
+	56, // 32: chainguard.platform.policies.v1.DecisionFilter.until:type_name -> google.type.Date
+	54, // 33: chainguard.platform.policies.v1.Override.created_at:type_name -> google.protobuf.Timestamp
+	54, // 34: chainguard.platform.policies.v1.Override.expires_at:type_name -> google.protobuf.Timestamp
+	28, // 35: chainguard.platform.policies.v1.OverrideList.items:type_name -> chainguard.platform.policies.v1.Override
+	55, // 36: chainguard.platform.policies.v1.OverrideFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	54, // 37: chainguard.platform.policies.v1.OverrideFilter.expires_before:type_name -> google.protobuf.Timestamp
+	28, // 38: chainguard.platform.policies.v1.CreateOverrideRequest.override:type_name -> chainguard.platform.policies.v1.Override
+	54, // 39: chainguard.platform.policies.v1.UpdateOverrideRequest.expires_at:type_name -> google.protobuf.Timestamp
+	5,  // 40: chainguard.platform.policies.v1.Waiver.state:type_name -> chainguard.platform.policies.v1.WaiverState
+	57, // 41: chainguard.platform.policies.v1.Waiver.duration:type_name -> google.protobuf.Duration
+	7,  // 42: chainguard.platform.policies.v1.Waiver.source:type_name -> chainguard.platform.policies.v1.WaiverSource
+	54, // 43: chainguard.platform.policies.v1.Waiver.created_at:type_name -> google.protobuf.Timestamp
+	6,  // 44: chainguard.platform.policies.v1.Waiver.reason_category:type_name -> chainguard.platform.policies.v1.WaiverReasonCategory
+	54, // 45: chainguard.platform.policies.v1.Waiver.timeout_at:type_name -> google.protobuf.Timestamp
+	54, // 46: chainguard.platform.policies.v1.Waiver.closed_at:type_name -> google.protobuf.Timestamp
+	35, // 47: chainguard.platform.policies.v1.Waiver.policies:type_name -> chainguard.platform.policies.v1.WaiverPolicy
+	8,  // 48: chainguard.platform.policies.v1.WaiverPolicy.decision:type_name -> chainguard.platform.policies.v1.WaiverDecision
+	54, // 49: chainguard.platform.policies.v1.WaiverPolicy.decided_at:type_name -> google.protobuf.Timestamp
+	57, // 50: chainguard.platform.policies.v1.WaiverPolicy.granted_duration:type_name -> google.protobuf.Duration
+	9,  // 51: chainguard.platform.policies.v1.WaiverPolicy.override_action:type_name -> chainguard.platform.policies.v1.WaiverOverrideAction
+	34, // 52: chainguard.platform.policies.v1.WaiverList.items:type_name -> chainguard.platform.policies.v1.Waiver
+	55, // 53: chainguard.platform.policies.v1.WaiverFilter.uidp:type_name -> chainguard.platform.common.UIDPFilter
+	5,  // 54: chainguard.platform.policies.v1.WaiverFilter.states:type_name -> chainguard.platform.policies.v1.WaiverState
+	54, // 55: chainguard.platform.policies.v1.WaiverFilter.created_after:type_name -> google.protobuf.Timestamp
+	54, // 56: chainguard.platform.policies.v1.WaiverFilter.created_before:type_name -> google.protobuf.Timestamp
+	34, // 57: chainguard.platform.policies.v1.CreateWaiverRequest.waiver:type_name -> chainguard.platform.policies.v1.Waiver
+	57, // 58: chainguard.platform.policies.v1.ApproveWaiverRequest.duration:type_name -> google.protobuf.Duration
+	10, // 59: chainguard.platform.policies.v1.ValidatePolicyRequest.type:type_name -> chainguard.platform.policies.v1.ExpressionType
+	11, // 60: chainguard.platform.policies.v1.ValidatePolicyRequest.parameter_schemas:type_name -> chainguard.platform.policies.v1.ParameterSchema
+	43, // 61: chainguard.platform.policies.v1.ValidatePolicyResponse.errors:type_name -> chainguard.platform.policies.v1.PolicyDiagnostic
+	58, // 62: chainguard.platform.policies.v1.CheckRequest.tier:type_name -> chainguard.platform.libraries.Tier
+	50, // 63: chainguard.platform.policies.v1.CheckResponse.results:type_name -> chainguard.platform.policies.v1.CheckResult
+	58, // 64: chainguard.platform.policies.v1.CheckResult.tier:type_name -> chainguard.platform.libraries.Tier
+	0,  // 65: chainguard.platform.policies.v1.CheckResult.mode:type_name -> chainguard.platform.policies.v1.PolicyMode
+	4,  // 66: chainguard.platform.policies.v1.CheckResult.result:type_name -> chainguard.platform.policies.v1.Result
+	52, // 67: chainguard.platform.policies.v1.CheckResult.parameters:type_name -> chainguard.platform.policies.v1.CheckResult.ParametersEntry
+	4,  // 68: chainguard.platform.policies.v1.CheckResult.evaluated_result:type_name -> chainguard.platform.policies.v1.Result
+	53, // 69: chainguard.platform.policies.v1.Binding.ParametersEntry.value:type_name -> google.protobuf.Value
+	53, // 70: chainguard.platform.policies.v1.CheckResult.ParametersEntry.value:type_name -> google.protobuf.Value
+	15, // 71: chainguard.platform.policies.v1.Policies.CreatePolicy:input_type -> chainguard.platform.policies.v1.CreatePolicyRequest
+	12, // 72: chainguard.platform.policies.v1.Policies.UpdatePolicy:input_type -> chainguard.platform.policies.v1.Policy
+	14, // 73: chainguard.platform.policies.v1.Policies.ListPolicies:input_type -> chainguard.platform.policies.v1.PolicyFilter
+	16, // 74: chainguard.platform.policies.v1.Policies.DeletePolicy:input_type -> chainguard.platform.policies.v1.DeletePolicyRequest
+	44, // 75: chainguard.platform.policies.v1.Policies.ValidatePolicy:input_type -> chainguard.platform.policies.v1.ValidatePolicyRequest
+	48, // 76: chainguard.platform.policies.v1.Policies.Check:input_type -> chainguard.platform.policies.v1.CheckRequest
+	46, // 77: chainguard.platform.policies.v1.Policies.ListResourceTypes:input_type -> chainguard.platform.policies.v1.ListResourceTypesRequest
+	23, // 78: chainguard.platform.policies.v1.Bindings.CreateBinding:input_type -> chainguard.platform.policies.v1.CreateBindingRequest
+	17, // 79: chainguard.platform.policies.v1.Bindings.UpdateBinding:input_type -> chainguard.platform.policies.v1.Binding
+	19, // 80: chainguard.platform.policies.v1.Bindings.ListBindings:input_type -> chainguard.platform.policies.v1.BindingFilter
+	20, // 81: chainguard.platform.policies.v1.Bindings.CountBindings:input_type -> chainguard.platform.policies.v1.BindingCountFilter
+	24, // 82: chainguard.platform.policies.v1.Bindings.DeleteBinding:input_type -> chainguard.platform.policies.v1.DeleteBindingRequest
+	27, // 83: chainguard.platform.policies.v1.Decisions.ListDecisions:input_type -> chainguard.platform.policies.v1.DecisionFilter
+	31, // 84: chainguard.platform.policies.v1.Overrides.CreateOverride:input_type -> chainguard.platform.policies.v1.CreateOverrideRequest
+	30, // 85: chainguard.platform.policies.v1.Overrides.ListOverrides:input_type -> chainguard.platform.policies.v1.OverrideFilter
+	32, // 86: chainguard.platform.policies.v1.Overrides.UpdateOverride:input_type -> chainguard.platform.policies.v1.UpdateOverrideRequest
+	33, // 87: chainguard.platform.policies.v1.Overrides.DeleteOverride:input_type -> chainguard.platform.policies.v1.DeleteOverrideRequest
+	38, // 88: chainguard.platform.policies.v1.Waivers.CreateWaiver:input_type -> chainguard.platform.policies.v1.CreateWaiverRequest
+	39, // 89: chainguard.platform.policies.v1.Waivers.GetWaiver:input_type -> chainguard.platform.policies.v1.GetWaiverRequest
+	37, // 90: chainguard.platform.policies.v1.Waivers.ListWaivers:input_type -> chainguard.platform.policies.v1.WaiverFilter
+	40, // 91: chainguard.platform.policies.v1.Waivers.CancelWaiver:input_type -> chainguard.platform.policies.v1.CancelWaiverRequest
+	41, // 92: chainguard.platform.policies.v1.Waivers.ApproveWaiver:input_type -> chainguard.platform.policies.v1.ApproveWaiverRequest
+	42, // 93: chainguard.platform.policies.v1.Waivers.DenyWaiver:input_type -> chainguard.platform.policies.v1.DenyWaiverRequest
+	12, // 94: chainguard.platform.policies.v1.Policies.CreatePolicy:output_type -> chainguard.platform.policies.v1.Policy
+	12, // 95: chainguard.platform.policies.v1.Policies.UpdatePolicy:output_type -> chainguard.platform.policies.v1.Policy
+	13, // 96: chainguard.platform.policies.v1.Policies.ListPolicies:output_type -> chainguard.platform.policies.v1.PolicyList
+	59, // 97: chainguard.platform.policies.v1.Policies.DeletePolicy:output_type -> google.protobuf.Empty
+	45, // 98: chainguard.platform.policies.v1.Policies.ValidatePolicy:output_type -> chainguard.platform.policies.v1.ValidatePolicyResponse
+	49, // 99: chainguard.platform.policies.v1.Policies.Check:output_type -> chainguard.platform.policies.v1.CheckResponse
+	47, // 100: chainguard.platform.policies.v1.Policies.ListResourceTypes:output_type -> chainguard.platform.policies.v1.ListResourceTypesResponse
+	17, // 101: chainguard.platform.policies.v1.Bindings.CreateBinding:output_type -> chainguard.platform.policies.v1.Binding
+	17, // 102: chainguard.platform.policies.v1.Bindings.UpdateBinding:output_type -> chainguard.platform.policies.v1.Binding
+	18, // 103: chainguard.platform.policies.v1.Bindings.ListBindings:output_type -> chainguard.platform.policies.v1.BindingList
+	22, // 104: chainguard.platform.policies.v1.Bindings.CountBindings:output_type -> chainguard.platform.policies.v1.BindingCountList
+	59, // 105: chainguard.platform.policies.v1.Bindings.DeleteBinding:output_type -> google.protobuf.Empty
+	26, // 106: chainguard.platform.policies.v1.Decisions.ListDecisions:output_type -> chainguard.platform.policies.v1.DecisionList
+	28, // 107: chainguard.platform.policies.v1.Overrides.CreateOverride:output_type -> chainguard.platform.policies.v1.Override
+	29, // 108: chainguard.platform.policies.v1.Overrides.ListOverrides:output_type -> chainguard.platform.policies.v1.OverrideList
+	28, // 109: chainguard.platform.policies.v1.Overrides.UpdateOverride:output_type -> chainguard.platform.policies.v1.Override
+	59, // 110: chainguard.platform.policies.v1.Overrides.DeleteOverride:output_type -> google.protobuf.Empty
+	34, // 111: chainguard.platform.policies.v1.Waivers.CreateWaiver:output_type -> chainguard.platform.policies.v1.Waiver
+	34, // 112: chainguard.platform.policies.v1.Waivers.GetWaiver:output_type -> chainguard.platform.policies.v1.Waiver
+	36, // 113: chainguard.platform.policies.v1.Waivers.ListWaivers:output_type -> chainguard.platform.policies.v1.WaiverList
+	34, // 114: chainguard.platform.policies.v1.Waivers.CancelWaiver:output_type -> chainguard.platform.policies.v1.Waiver
+	34, // 115: chainguard.platform.policies.v1.Waivers.ApproveWaiver:output_type -> chainguard.platform.policies.v1.Waiver
+	34, // 116: chainguard.platform.policies.v1.Waivers.DenyWaiver:output_type -> chainguard.platform.policies.v1.Waiver
+	94, // [94:117] is the sub-list for method output_type
+	71, // [71:94] is the sub-list for method input_type
+	71, // [71:71] is the sub-list for extension type_name
+	71, // [71:71] is the sub-list for extension extendee
+	0,  // [0:71] is the sub-list for field type_name
 }
 
 func init() { file_policies_platform_proto_init() }
@@ -3561,10 +4848,10 @@ func file_policies_platform_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_policies_platform_proto_rawDesc), len(file_policies_platform_proto_rawDesc)),
-			NumEnums:      6,
-			NumMessages:   33,
+			NumEnums:      11,
+			NumMessages:   42,
 			NumExtensions: 0,
-			NumServices:   4,
+			NumServices:   5,
 		},
 		GoTypes:           file_policies_platform_proto_goTypes,
 		DependencyIndexes: file_policies_platform_proto_depIdxs,

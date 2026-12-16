@@ -944,3 +944,419 @@ var Overrides_ServiceDesc = grpc.ServiceDesc{
 	Streams:  []grpc.StreamDesc{},
 	Metadata: "policies.platform.proto",
 }
+
+const (
+	Waivers_CreateWaiver_FullMethodName  = "/chainguard.platform.policies.v1.Waivers/CreateWaiver"
+	Waivers_GetWaiver_FullMethodName     = "/chainguard.platform.policies.v1.Waivers/GetWaiver"
+	Waivers_ListWaivers_FullMethodName   = "/chainguard.platform.policies.v1.Waivers/ListWaivers"
+	Waivers_CancelWaiver_FullMethodName  = "/chainguard.platform.policies.v1.Waivers/CancelWaiver"
+	Waivers_ApproveWaiver_FullMethodName = "/chainguard.platform.policies.v1.Waivers/ApproveWaiver"
+	Waivers_DenyWaiver_FullMethodName    = "/chainguard.platform.policies.v1.Waivers/DenyWaiver"
+)
+
+// WaiversClient is the client API for Waivers service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+//
+// Waivers is where a developer asks for one artifact to be let through
+// the policies that deny it, and where an approver decides. Approving a
+// waiver creates its Policy Overrides in the same step, so an approval never
+// half-applies.
+type WaiversClient interface {
+	// CreateWaiver files a Pending waiver under an organization. At most one
+	// open waiver exists per (organization, artifact).
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a
+	//     field the Waiver message refuses.
+	//   - ALREADY_EXISTS when the organization already has an open waiver for
+	//     the artifact, whoever filed it. A google.rpc.ResourceInfo detail's
+	//     resource_name is that waiver's id, which the caller may not be able
+	//     to read.
+	//   - RESOURCE_EXHAUSTED when the caller already has 20 Pending waivers in
+	//     the organization.
+	//   - FAILED_PRECONDITION when waivers, or library waivers, aren't on for
+	//     the organization, when its plan doesn't include policy exceptions, or
+	//     when an image waiver names no policies and none denied the image in
+	//     the last 7 days.
+	CreateWaiver(ctx context.Context, in *CreateWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
+	// GetWaiver returns one waiver. Reading takes policies.waiver.create: with
+	// it, the requester can read their own waivers, and a caller who also holds
+	// policies.waiver.list in the organization can read any. A waiver the
+	// caller can't read returns NOT_FOUND.
+	GetWaiver(ctx context.Context, in *GetWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
+	// ListWaivers returns the caller's own waivers, and every waiver in the
+	// organizations where the caller also holds policies.waiver.list. As for
+	// GetWaiver, policies.waiver.list without policies.waiver.create isn't
+	// enough.
+	ListWaivers(ctx context.Context, in *WaiverFilter, opts ...grpc.CallOption) (*WaiverList, error)
+	// CancelWaiver closes the caller's own Pending waiver as Cancelled.
+	//
+	// Errors:
+	//   - NOT_FOUND for a waiver the caller can't read.
+	//   - PERMISSION_DENIED when the caller isn't the requester.
+	//   - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or
+	//     was already closed.
+	CancelWaiver(ctx context.Context, in *CancelWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
+	// ApproveWaiver approves every policy on a Pending waiver, creating a
+	// Policy Override for each, or extending one that already waives the
+	// policy for the artifact. The overrides are written under the waiver's
+	// organization, so each lets the artifact through its policy across the
+	// organization, not only in the repository where it was denied.
+	//
+	// Deciding takes policies.override.create, not policies.waiver.list, and
+	// returns the whole waiver, including its requester, reasons and ticket.
+	//
+	// Errors:
+	//   - PERMISSION_DENIED when the caller is the requester.
+	//   - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or
+	//     another caller closed it first.
+	//   - FAILED_PRECONDITION when a policy on the waiver was deleted while it
+	//     was Pending. Nothing is written and the waiver stays Pending, so it
+	//     can still be denied or cancelled. The waiver's state tells this case
+	//     from the one above.
+	//   - FAILED_PRECONDITION when the organization's plan doesn't include
+	//     policy exceptions.
+	ApproveWaiver(ctx context.Context, in *ApproveWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
+	// DenyWaiver denies every policy on a Pending waiver. As for ApproveWaiver,
+	// deciding takes policies.override.create and returns the whole waiver.
+	//
+	// Errors:
+	//   - PERMISSION_DENIED when the caller is the requester.
+	//   - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or
+	//     another caller closed it first.
+	DenyWaiver(ctx context.Context, in *DenyWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
+}
+
+type waiversClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewWaiversClient(cc grpc.ClientConnInterface) WaiversClient {
+	return &waiversClient{cc}
+}
+
+func (c *waiversClient) CreateWaiver(ctx context.Context, in *CreateWaiverRequest, opts ...grpc.CallOption) (*Waiver, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Waiver)
+	err := c.cc.Invoke(ctx, Waivers_CreateWaiver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *waiversClient) GetWaiver(ctx context.Context, in *GetWaiverRequest, opts ...grpc.CallOption) (*Waiver, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Waiver)
+	err := c.cc.Invoke(ctx, Waivers_GetWaiver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *waiversClient) ListWaivers(ctx context.Context, in *WaiverFilter, opts ...grpc.CallOption) (*WaiverList, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(WaiverList)
+	err := c.cc.Invoke(ctx, Waivers_ListWaivers_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *waiversClient) CancelWaiver(ctx context.Context, in *CancelWaiverRequest, opts ...grpc.CallOption) (*Waiver, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Waiver)
+	err := c.cc.Invoke(ctx, Waivers_CancelWaiver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *waiversClient) ApproveWaiver(ctx context.Context, in *ApproveWaiverRequest, opts ...grpc.CallOption) (*Waiver, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Waiver)
+	err := c.cc.Invoke(ctx, Waivers_ApproveWaiver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *waiversClient) DenyWaiver(ctx context.Context, in *DenyWaiverRequest, opts ...grpc.CallOption) (*Waiver, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Waiver)
+	err := c.cc.Invoke(ctx, Waivers_DenyWaiver_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// WaiversServer is the server API for Waivers service.
+// All implementations must embed UnimplementedWaiversServer
+// for forward compatibility.
+//
+// Waivers is where a developer asks for one artifact to be let through
+// the policies that deny it, and where an approver decides. Approving a
+// waiver creates its Policy Overrides in the same step, so an approval never
+// half-applies.
+type WaiversServer interface {
+	// CreateWaiver files a Pending waiver under an organization. At most one
+	// open waiver exists per (organization, artifact).
+	//
+	// Errors:
+	//   - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a
+	//     field the Waiver message refuses.
+	//   - ALREADY_EXISTS when the organization already has an open waiver for
+	//     the artifact, whoever filed it. A google.rpc.ResourceInfo detail's
+	//     resource_name is that waiver's id, which the caller may not be able
+	//     to read.
+	//   - RESOURCE_EXHAUSTED when the caller already has 20 Pending waivers in
+	//     the organization.
+	//   - FAILED_PRECONDITION when waivers, or library waivers, aren't on for
+	//     the organization, when its plan doesn't include policy exceptions, or
+	//     when an image waiver names no policies and none denied the image in
+	//     the last 7 days.
+	CreateWaiver(context.Context, *CreateWaiverRequest) (*Waiver, error)
+	// GetWaiver returns one waiver. Reading takes policies.waiver.create: with
+	// it, the requester can read their own waivers, and a caller who also holds
+	// policies.waiver.list in the organization can read any. A waiver the
+	// caller can't read returns NOT_FOUND.
+	GetWaiver(context.Context, *GetWaiverRequest) (*Waiver, error)
+	// ListWaivers returns the caller's own waivers, and every waiver in the
+	// organizations where the caller also holds policies.waiver.list. As for
+	// GetWaiver, policies.waiver.list without policies.waiver.create isn't
+	// enough.
+	ListWaivers(context.Context, *WaiverFilter) (*WaiverList, error)
+	// CancelWaiver closes the caller's own Pending waiver as Cancelled.
+	//
+	// Errors:
+	//   - NOT_FOUND for a waiver the caller can't read.
+	//   - PERMISSION_DENIED when the caller isn't the requester.
+	//   - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or
+	//     was already closed.
+	CancelWaiver(context.Context, *CancelWaiverRequest) (*Waiver, error)
+	// ApproveWaiver approves every policy on a Pending waiver, creating a
+	// Policy Override for each, or extending one that already waives the
+	// policy for the artifact. The overrides are written under the waiver's
+	// organization, so each lets the artifact through its policy across the
+	// organization, not only in the repository where it was denied.
+	//
+	// Deciding takes policies.override.create, not policies.waiver.list, and
+	// returns the whole waiver, including its requester, reasons and ticket.
+	//
+	// Errors:
+	//   - PERMISSION_DENIED when the caller is the requester.
+	//   - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or
+	//     another caller closed it first.
+	//   - FAILED_PRECONDITION when a policy on the waiver was deleted while it
+	//     was Pending. Nothing is written and the waiver stays Pending, so it
+	//     can still be denied or cancelled. The waiver's state tells this case
+	//     from the one above.
+	//   - FAILED_PRECONDITION when the organization's plan doesn't include
+	//     policy exceptions.
+	ApproveWaiver(context.Context, *ApproveWaiverRequest) (*Waiver, error)
+	// DenyWaiver denies every policy on a Pending waiver. As for ApproveWaiver,
+	// deciding takes policies.override.create and returns the whole waiver.
+	//
+	// Errors:
+	//   - PERMISSION_DENIED when the caller is the requester.
+	//   - FAILED_PRECONDITION when the waiver isn't Pending: it timed out, or
+	//     another caller closed it first.
+	DenyWaiver(context.Context, *DenyWaiverRequest) (*Waiver, error)
+	mustEmbedUnimplementedWaiversServer()
+}
+
+// UnimplementedWaiversServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedWaiversServer struct{}
+
+func (UnimplementedWaiversServer) CreateWaiver(context.Context, *CreateWaiverRequest) (*Waiver, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateWaiver not implemented")
+}
+func (UnimplementedWaiversServer) GetWaiver(context.Context, *GetWaiverRequest) (*Waiver, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetWaiver not implemented")
+}
+func (UnimplementedWaiversServer) ListWaivers(context.Context, *WaiverFilter) (*WaiverList, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListWaivers not implemented")
+}
+func (UnimplementedWaiversServer) CancelWaiver(context.Context, *CancelWaiverRequest) (*Waiver, error) {
+	return nil, status.Error(codes.Unimplemented, "method CancelWaiver not implemented")
+}
+func (UnimplementedWaiversServer) ApproveWaiver(context.Context, *ApproveWaiverRequest) (*Waiver, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApproveWaiver not implemented")
+}
+func (UnimplementedWaiversServer) DenyWaiver(context.Context, *DenyWaiverRequest) (*Waiver, error) {
+	return nil, status.Error(codes.Unimplemented, "method DenyWaiver not implemented")
+}
+func (UnimplementedWaiversServer) mustEmbedUnimplementedWaiversServer() {}
+func (UnimplementedWaiversServer) testEmbeddedByValue()                 {}
+
+// UnsafeWaiversServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to WaiversServer will
+// result in compilation errors.
+type UnsafeWaiversServer interface {
+	mustEmbedUnimplementedWaiversServer()
+}
+
+func RegisterWaiversServer(s grpc.ServiceRegistrar, srv WaiversServer) {
+	// If the following call panics, it indicates UnimplementedWaiversServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&Waivers_ServiceDesc, srv)
+}
+
+func _Waivers_CreateWaiver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateWaiverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WaiversServer).CreateWaiver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Waivers_CreateWaiver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WaiversServer).CreateWaiver(ctx, req.(*CreateWaiverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Waivers_GetWaiver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetWaiverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WaiversServer).GetWaiver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Waivers_GetWaiver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WaiversServer).GetWaiver(ctx, req.(*GetWaiverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Waivers_ListWaivers_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WaiverFilter)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WaiversServer).ListWaivers(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Waivers_ListWaivers_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WaiversServer).ListWaivers(ctx, req.(*WaiverFilter))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Waivers_CancelWaiver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CancelWaiverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WaiversServer).CancelWaiver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Waivers_CancelWaiver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WaiversServer).CancelWaiver(ctx, req.(*CancelWaiverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Waivers_ApproveWaiver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApproveWaiverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WaiversServer).ApproveWaiver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Waivers_ApproveWaiver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WaiversServer).ApproveWaiver(ctx, req.(*ApproveWaiverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Waivers_DenyWaiver_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DenyWaiverRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WaiversServer).DenyWaiver(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Waivers_DenyWaiver_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WaiversServer).DenyWaiver(ctx, req.(*DenyWaiverRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// Waivers_ServiceDesc is the grpc.ServiceDesc for Waivers service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var Waivers_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "chainguard.platform.policies.v1.Waivers",
+	HandlerType: (*WaiversServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "CreateWaiver",
+			Handler:    _Waivers_CreateWaiver_Handler,
+		},
+		{
+			MethodName: "GetWaiver",
+			Handler:    _Waivers_GetWaiver_Handler,
+		},
+		{
+			MethodName: "ListWaivers",
+			Handler:    _Waivers_ListWaivers_Handler,
+		},
+		{
+			MethodName: "CancelWaiver",
+			Handler:    _Waivers_CancelWaiver_Handler,
+		},
+		{
+			MethodName: "ApproveWaiver",
+			Handler:    _Waivers_ApproveWaiver_Handler,
+		},
+		{
+			MethodName: "DenyWaiver",
+			Handler:    _Waivers_DenyWaiver_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "policies.platform.proto",
+}
