@@ -332,9 +332,9 @@ type HuntMetadata struct {
 	UploadIds []string `protobuf:"bytes,3,rep,name=upload_ids,json=uploadIds,proto3" json:"upload_ids,omitempty"`
 	// bundle_size is the total Upload.bundle_size of the hunt's uploads.
 	BundleSize int64 `protobuf:"varint,4,opt,name=bundle_size,json=bundleSize,proto3" json:"bundle_size,omitempty"`
-	// file_count is the total Upload.file_count of the hunt's uploads. It's
-	// zero until the hunt opens them.
-	FileCount int64 `protobuf:"varint,5,opt,name=file_count,json=fileCount,proto3" json:"file_count,omitempty"`
+	// file_count is the total number of files the harness has counted in the
+	// hunt's uploads. Unset until it has counted any, and while the total is 0.
+	FileCount *int64 `protobuf:"varint,5,opt,name=file_count,json=fileCount,proto3,oneof" json:"file_count,omitempty"`
 	// create_time is when the hunt was requested.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// update_time is when the hunt last changed.
@@ -418,8 +418,8 @@ func (x *HuntMetadata) GetBundleSize() int64 {
 }
 
 func (x *HuntMetadata) GetFileCount() int64 {
-	if x != nil {
-		return x.FileCount
+	if x != nil && x.FileCount != nil {
+		return *x.FileCount
 	}
 	return 0
 }
@@ -990,16 +990,16 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\x06models\"0\n" +
 	"\tUploadSet\x12#\n" +
 	"\n" +
-	"upload_ids\x18\x01 \x03(\tB\x04\xe2A\x01\x02R\tuploadIds\"\xed\x03\n" +
+	"upload_ids\x18\x01 \x03(\tB\x04\xe2A\x01\x02R\tuploadIds\"\x81\x04\n" +
 	"\fHuntMetadata\x12\x17\n" +
 	"\ahunt_id\x18\x01 \x01(\tR\x06huntId\x12E\n" +
 	"\x05phase\x18\x02 \x01(\x0e2/.chainguard.platform.harness.v1alpha2.HuntPhaseR\x05phase\x12\x1d\n" +
 	"\n" +
 	"upload_ids\x18\x03 \x03(\tR\tuploadIds\x12\x1f\n" +
 	"\vbundle_size\x18\x04 \x01(\x03R\n" +
-	"bundleSize\x12\x1d\n" +
+	"bundleSize\x12\"\n" +
 	"\n" +
-	"file_count\x18\x05 \x01(\x03R\tfileCount\x12;\n" +
+	"file_count\x18\x05 \x01(\x03H\x00R\tfileCount\x88\x01\x01\x12;\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"createTime\x12;\n" +
 	"\vupdate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -1009,7 +1009,8 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\vexpire_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"expireTime\x12.\n" +
-	"\x13customer_key_sha256\x18\r \x01(\tR\x11customerKeySha256\"\xb8\x01\n" +
+	"\x13customer_key_sha256\x18\r \x01(\tR\x11customerKeySha256B\r\n" +
+	"\v_file_count\"\xb8\x01\n" +
 	"\n" +
 	"HuntResult\x12=\n" +
 	"\frelease_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vreleaseTime\x12;\n" +
@@ -1143,6 +1144,7 @@ func file_chainguard_platform_harness_v1alpha2_hunts_proto_init() {
 		(*CreateHuntRequest_Uploads)(nil),
 		(*CreateHuntRequest_Model)(nil),
 	}
+	file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

@@ -262,9 +262,9 @@ message HuntMetadata {
   // bundle_size is the total Upload.bundle_size of the hunt's uploads.
   int64 bundle_size = 4;
 
-  // file_count is the total Upload.file_count of the hunt's uploads. It's
-  // zero until the hunt opens them.
-  int64 file_count = 5;
+  // file_count is the total number of files the harness has counted in the
+  // hunt's uploads. Unset until it has counted any, and while the total is 0.
+  optional int64 file_count = 5;
 
   // create_time is when the hunt was requested.
   google.protobuf.Timestamp create_time = 6;

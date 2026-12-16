@@ -298,13 +298,15 @@ message Upload {
   // decrypted bytes.
   string bundle_sha256 = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // file_count is the number of regular files the bundle's manifest declares.
-  // Zero until a hunt has opened the bundle.
-  int64 file_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // file_count is the number of regular files in the bundle. Until a hunt
+  // opens the bundle, it's the count the client declared at CreateUpload, and
+  // after, the count in the bundle's manifest. Unset while neither is known.
+  // A declared count of 0 also reads as unset until a hunt opens the bundle.
+  optional int64 file_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // content_bytes is the total content size of those files. Zero until a hunt
-  // has opened the bundle.
-  int64 content_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // content_bytes is the total content size of those files, known when
+  // file_count is.
+  optional int64 content_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // dropped_entry_count is the number of candidate source entries omitted
   // during packaging because the bundle format could not represent them.
@@ -427,6 +429,20 @@ message CreateUploadRequest {
   // names, a non-empty display_name fails with UNIMPLEMENTED and creates
   // nothing.
   string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // file_count is the number of regular files the bundle's manifest declares.
+  // Upload.file_count reports it until a hunt opens the bundle and counts the
+  // files itself. A count below 0 or above 250,000 fails with
+  // INVALID_ARGUMENT. Omit it to leave Upload.file_count unset until then.
+  // Until the harness records declared counts, it ignores file_count and
+  // content_bytes: it neither checks nor reports them.
+  optional int64 file_count = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // content_bytes is the total content size of those files, as the manifest
+  // declares it. A size below 0 or above 5 GiB, or a content_bytes sent
+  // without file_count, fails with INVALID_ARGUMENT. A file_count sent
+  // without it means 0 bytes.
+  optional int64 content_bytes = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.
