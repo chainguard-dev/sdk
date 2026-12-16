@@ -134,9 +134,23 @@ type CreateHuntRequest struct {
 	// Left empty, a hunt over one named upload takes that upload's
 	// display_name. Otherwise it's "hunt-" and the create time, e.g.
 	// "hunt-20261203-1542". The label doesn't change after the hunt is created.
-	DisplayName   string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	DisplayName string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	// report_public_key is the DER SubjectPublicKeyInfo of the organization's
+	// RSA-OAEP-3072 report key, the key the hunt's report is sealed to for
+	// delivery. The customer holds the private half. Uploads without a key take
+	// this one, and uploads with a key must carry this one. Unset, the hunt
+	// takes its uploads' key, as UploadSet.upload_ids describes.
+	//
+	// The organization has one report key, as
+	// CreateUploadRequest.report_public_key describes, and a different one
+	// fails with FAILED_PRECONDITION naming the active key's SHA-256. A key
+	// that harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or
+	// unusable with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Until the
+	// harness serves it, a non-empty report_public_key fails with
+	// UNIMPLEMENTED and creates nothing.
+	ReportPublicKey []byte `protobuf:"bytes,7,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *CreateHuntRequest) Reset() {
@@ -215,6 +229,13 @@ func (x *CreateHuntRequest) GetDisplayName() string {
 	return ""
 }
 
+func (x *CreateHuntRequest) GetReportPublicKey() []byte {
+	if x != nil {
+		return x.ReportPublicKey
+	}
+	return nil
+}
+
 type isCreateHuntRequest_Target interface {
 	isCreateHuntRequest_Target()
 }
@@ -246,9 +267,14 @@ type UploadSet struct {
 	// upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any
 	// order. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id
 	// named twice, NOT_FOUND for an id not in the organization, and
-	// FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY or for
-	// uploads that don't all share one report key
-	// (CreateUploadRequest.report_public_key) or all have none.
+	// FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY.
+	//
+	// With CreateHuntRequest.report_public_key set, an upload carrying a
+	// different key (CreateUploadRequest.report_public_key) fails with
+	// FAILED_PRECONDITION. Until the harness serves report_public_key, setting
+	// it fails with UNIMPLEMENTED instead. Unset, the uploads must all share
+	// one key, which the hunt takes, or all have none, or it fails with
+	// FAILED_PRECONDITION.
 	UploadIds     []string `protobuf:"bytes,1,rep,name=upload_ids,json=uploadIds,proto3" json:"upload_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -322,9 +348,15 @@ type HuntMetadata struct {
 	// the hunt reaches HUNT_PHASE_IN_REVIEW, or after it fails or is cancelled
 	// without a review. Unset until then. Releasing the report doesn't change
 	// it.
-	ExpireTime    *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
+	// customer_key_sha256 is the lowercase hex SHA-256 of the DER
+	// SubjectPublicKeyInfo of the hunt's report key, the key its report is
+	// sealed to for delivery. It identifies the private key that will open the
+	// report. Empty when the hunt has no report key, and its report is
+	// delivered by hand.
+	CustomerKeySha256 string `protobuf:"bytes,13,opt,name=customer_key_sha256,json=customerKeySha256,proto3" json:"customer_key_sha256,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *HuntMetadata) Reset() {
@@ -427,6 +459,13 @@ func (x *HuntMetadata) GetExpireTime() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *HuntMetadata) GetCustomerKeySha256() string {
+	if x != nil {
+		return x.CustomerKeySha256
+	}
+	return ""
+}
+
 // HuntResult is Operation.response once a hunt's report is released.
 type HuntResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -438,7 +477,7 @@ type HuntResult struct {
 	// customer_key_sha256 is the lowercase hex SHA-256 of the DER
 	// SubjectPublicKeyInfo of the key the report is sealed to, as in
 	// Report.customer_key_sha256. It identifies the private key that opens the
-	// report. Empty when the hunt's uploads carry no report key.
+	// report. Empty when the hunt has no report key.
 	CustomerKeySha256 string `protobuf:"bytes,3,opt,name=customer_key_sha256,json=customerKeySha256,proto3" json:"customer_key_sha256,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -822,18 +861,19 @@ var File_chainguard_platform_harness_v1alpha2_hunts_proto protoreflect.FileDescr
 
 const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\n" +
-	"0chainguard/platform/harness/v1alpha2/hunts.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a#google/longrunning/operations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xde\x01\n" +
+	"0chainguard/platform/harness/v1alpha2/hunts.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a#google/longrunning/operations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x90\x02\n" +
 	"\x11CreateHuntRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12K\n" +
 	"\auploads\x18\x02 \x01(\v2/.chainguard.platform.harness.v1alpha2.UploadSetH\x00R\auploads\x12\x16\n" +
 	"\x05model\x18\x04 \x01(\tH\x01R\x05model\x12'\n" +
-	"\fdisplay_name\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdisplayNameB\b\n" +
+	"\fdisplay_name\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x120\n" +
+	"\x11report_public_key\x18\a \x01(\fB\x04\xe2A\x01\x01R\x0freportPublicKeyB\b\n" +
 	"\x06targetB\b\n" +
 	"\x06models\"0\n" +
 	"\tUploadSet\x12#\n" +
 	"\n" +
-	"upload_ids\x18\x01 \x03(\tB\x04\xe2A\x01\x02R\tuploadIds\"\xbd\x03\n" +
+	"upload_ids\x18\x01 \x03(\tB\x04\xe2A\x01\x02R\tuploadIds\"\xed\x03\n" +
 	"\fHuntMetadata\x12\x17\n" +
 	"\ahunt_id\x18\x01 \x01(\tR\x06huntId\x12E\n" +
 	"\x05phase\x18\x02 \x01(\x0e2/.chainguard.platform.harness.v1alpha2.HuntPhaseR\x05phase\x12\x1d\n" +
@@ -851,7 +891,8 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\fdisplay_name\x18\t \x01(\tR\vdisplayName\x12;\n" +
 	"\vexpire_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expireTime\"\xb8\x01\n" +
+	"expireTime\x12.\n" +
+	"\x13customer_key_sha256\x18\r \x01(\tR\x11customerKeySha256\"\xb8\x01\n" +
 	"\n" +
 	"HuntResult\x12=\n" +
 	"\frelease_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\vreleaseTime\x12;\n" +

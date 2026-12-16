@@ -58,9 +58,13 @@ type HuntsClient interface {
 	// starts it.
 	//
 	// A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-	// While it does, the same request (the same uploads in any order, and the
-	// same model) returns that hunt rather than starting another, and
-	// Uploads.DeleteUpload refuses those uploads.
+	// While it does, the same request (the same uploads in any order, the same
+	// model, and no report_public_key or the hunt's own) returns that hunt
+	// rather than starting another, and Uploads.DeleteUpload refuses those
+	// uploads. The same request with a different report_public_key, including
+	// a key for a hunt that has none, fails with FAILED_PRECONDITION. Until the
+	// harness serves report_public_key, a request carrying one fails with
+	// UNIMPLEMENTED instead, whatever key the hunt holds.
 	//
 	// It fails with PERMISSION_DENIED for an organization not enabled for the
 	// harness. Each field's comment lists the errors for that field.
@@ -166,9 +170,13 @@ type HuntsServer interface {
 	// starts it.
 	//
 	// A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-	// While it does, the same request (the same uploads in any order, and the
-	// same model) returns that hunt rather than starting another, and
-	// Uploads.DeleteUpload refuses those uploads.
+	// While it does, the same request (the same uploads in any order, the same
+	// model, and no report_public_key or the hunt's own) returns that hunt
+	// rather than starting another, and Uploads.DeleteUpload refuses those
+	// uploads. The same request with a different report_public_key, including
+	// a key for a hunt that has none, fails with FAILED_PRECONDITION. Until the
+	// harness serves report_public_key, a request carrying one fails with
+	// UNIMPLEMENTED instead, whatever key the hunt holds.
 	//
 	// It fails with PERMISSION_DENIED for an organization not enabled for the
 	// harness. Each field's comment lists the errors for that field.
