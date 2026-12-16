@@ -419,6 +419,13 @@ enum Capability {
     (bit) = 287
   ];
 
+  // Allows enabling, disabling, or detaching overlays that contain only
+  // guarded_components. It grants no other overlay or repository edits.
+  CAP_REGISTRY_GUARDED_COMPONENTS_EDIT = 1695 [
+    (name) = "registry.guarded_components.edit",
+    (bit) = 290
+  ];
+
   // Sigstore-aas
 
   CAP_SIGSTORE_CREATE   = 1701 [(name) = "sigstore.create", (bit) = 42, deprecated = true];
@@ -845,5 +852,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 290
+  // next bit: 291
 }

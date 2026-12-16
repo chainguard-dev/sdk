@@ -297,6 +297,9 @@ const (
 	// Registry, creating/deleting repositories, and pushing/deleting OCI
 	// content on cgruser.dev) without granting write access to cgr.dev.
 	Capability_CAP_REGISTRY_WRITE Capability = 1694
+	// Allows enabling, disabling, or detaching overlays that contain only
+	// guarded_components. It grants no other overlay or repository edits.
+	Capability_CAP_REGISTRY_GUARDED_COMPONENTS_EDIT Capability = 1695
 	// Deprecated: Marked as deprecated in capabilities.proto.
 	Capability_CAP_SIGSTORE_CREATE Capability = 1701
 	// Deprecated: Marked as deprecated in capabilities.proto.
@@ -764,6 +767,7 @@ var (
 		1692:  "CAP_REGISTRY_LIST",
 		1693:  "CAP_REGISTRY_MANAGE",
 		1694:  "CAP_REGISTRY_WRITE",
+		1695:  "CAP_REGISTRY_GUARDED_COMPONENTS_EDIT",
 		1701:  "CAP_SIGSTORE_CREATE",
 		1702:  "CAP_SIGSTORE_UPDATE",
 		1703:  "CAP_SIGSTORE_LIST",
@@ -1044,6 +1048,7 @@ var (
 		"CAP_REGISTRY_LIST":                                  1692,
 		"CAP_REGISTRY_MANAGE":                                1693,
 		"CAP_REGISTRY_WRITE":                                 1694,
+		"CAP_REGISTRY_GUARDED_COMPONENTS_EDIT":               1695,
 		"CAP_SIGSTORE_CREATE":                                1701,
 		"CAP_SIGSTORE_UPDATE":                                1702,
 		"CAP_SIGSTORE_LIST":                                  1703,
@@ -1243,7 +1248,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\u0097\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\x9b\x98\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1425,7 +1430,8 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x10CAP_REGISTRY_USE\x10\x9b\r\x1a\x18\xa8ˑM\x86\x02\x9a\xaf\xa8\xd2\x05\fregistry.use\x121\n" +
 	"\x11CAP_REGISTRY_LIST\x10\x9c\r\x1a\x19\xa8ˑM\x87\x02\x9a\xaf\xa8\xd2\x05\rregistry.list\x12;\n" +
 	"\x13CAP_REGISTRY_MANAGE\x10\x9d\r\x1a!\xa8ˑM\x8c\x02\x9a\xaf\xa8\xd2\x05\x0fregistry.manage\xa0\xaf\xa8\xd2\x05\x01\x123\n" +
-	"\x12CAP_REGISTRY_WRITE\x10\x9e\r\x1a\x1a\xa8ˑM\x9f\x02\x9a\xaf\xa8\xd2\x05\x0eregistry.write\x126\n" +
+	"\x12CAP_REGISTRY_WRITE\x10\x9e\r\x1a\x1a\xa8ˑM\x9f\x02\x9a\xaf\xa8\xd2\x05\x0eregistry.write\x12W\n" +
+	"$CAP_REGISTRY_GUARDED_COMPONENTS_EDIT\x10\x9f\r\x1a,\xa8ˑM\xa2\x02\x9a\xaf\xa8\xd2\x05 registry.guarded_components.edit\x126\n" +
 	"\x13CAP_SIGSTORE_CREATE\x10\xa5\r\x1a\x1c\xa8ˑM*\x9a\xaf\xa8\xd2\x05\x0fsigstore.create\b\x01\x126\n" +
 	"\x13CAP_SIGSTORE_UPDATE\x10\xa6\r\x1a\x1c\xa8ˑM+\x9a\xaf\xa8\xd2\x05\x0fsigstore.update\b\x01\x122\n" +
 	"\x11CAP_SIGSTORE_LIST\x10\xa7\r\x1a\x1a\xa8ˑM,\x9a\xaf\xa8\xd2\x05\rsigstore.list\b\x01\x126\n" +
