@@ -6,6 +6,7 @@ syntax = "proto3";
 package chainguard.platform.libraries.v2beta1;
 
 import "annotations/auth.proto";
+import "annotations/mcp.proto";
 // Ecosystem and SourceType are shared with the artifacts service rather than
 // redeclared, so a library and an artifact name the same values.
 import "chainguard/platform/libraries/v2beta1/artifacts.proto";
@@ -64,6 +65,16 @@ service LibrariesService {
     option (chainguard.annotations.iam) = {
       enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
     };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the libraries of one ecosystem for an organization, with the "
+        "organization's usage and Active Patch Lines. Supports used_only, "
+        "patch_lines_only, query, and pagination."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
   }
 
   // ListLibraryVersions returns one row per version of one library: the
@@ -81,6 +92,16 @@ service LibrariesService {
     };
     option (chainguard.annotations.iam) = {
       enabled: {capabilities: [CAP_LIBRARIES_REQUEST_GROUPS_LIST]}
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "List the versions of one library for an organization, in the "
+        "ecosystem's version order, with usage and patch line status. "
+        "Supports used_only, query, and pagination."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
     };
   }
 }

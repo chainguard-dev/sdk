@@ -829,7 +829,7 @@ var File_chainguard_platform_libraries_v2beta1_libraries_proto protoreflect.File
 
 const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\n" +
-	"5chainguard/platform/libraries/v2beta1/libraries.proto\x12%chainguard.platform.libraries.v2beta1\x1a\x16annotations/auth.proto\x1a5chainguard/platform/libraries/v2beta1/artifacts.proto\x1a;chainguard/platform/libraries/v2beta1/libraries_usage.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x05\n" +
+	"5chainguard/platform/libraries/v2beta1/libraries.proto\x12%chainguard.platform.libraries.v2beta1\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a5chainguard/platform/libraries/v2beta1/artifacts.proto\x1a;chainguard/platform/libraries/v2beta1/libraries_usage.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x05\n" +
 	"\aLibrary\x12'\n" +
 	"\fpackage_name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\vpackageName\x12T\n" +
 	"\tecosystem\x18\x02 \x01(\x0e20.chainguard.platform.libraries.v2beta1.EcosystemB\x04\xe2A\x01\x03R\tecosystem\x12&\n" +
@@ -901,12 +901,14 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01B\x0e\n" +
-	"\f_total_count2\xb6\x03\n" +
-	"\x10LibrariesService\x12\xbc\x01\n" +
-	"\rListLibraries\x12;.chainguard.platform.libraries.v2beta1.ListLibrariesRequest\x1a<.chainguard.platform.libraries.v2beta1.ListLibrariesResponse\"0\x82\xd3\xe4\x93\x02\x1e\x12\x1c/libraries/v2beta1/libraries\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xd3\x0e\x12\xe2\x01\n" +
-	"\x13ListLibraryVersions\x12A.chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest\x1aB.chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse\"D\x82\xd3\xe4\x93\x022\x120/libraries/v2beta1/libraries:listLibraryVersions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xd3\x0eB}\n" +
+	"\f_total_count2\xab\x06\n" +
+	"\x10LibrariesService\x12\xfa\x02\n" +
+	"\rListLibraries\x12;.chainguard.platform.libraries.v2beta1.ListLibrariesRequest\x1a<.chainguard.platform.libraries.v2beta1.ListLibrariesResponse\"\xed\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/libraries/v2beta1/libraries\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xd3\x0e\x9a\xaf\xa8\xd2\x05\xb6\x01\n" +
+	"\xab\x01List the libraries of one ecosystem for an organization, with the organization's usage and Active Patch Lines. Supports used_only, patch_lines_only, query, and pagination.\x18\x01 \x00(\x010\x00\x12\x99\x03\n" +
+	"\x13ListLibraryVersions\x12A.chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest\x1aB.chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse\"\xfa\x01\x82\xd3\xe4\x93\x022\x120/libraries/v2beta1/libraries:listLibraryVersions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xd3\x0e\x9a\xaf\xa8\xd2\x05\xaf\x01\n" +
+	"\xa4\x01List the versions of one library for an organization, in the ecosystem's version order, with usage and patch line status. Supports used_only, query, and pagination.\x18\x01 \x00(\x010\x00B}\n" +
 	")com.chainguard.platform.libraries.v2beta1B\x0eLibrariesProtoP\x01Z>chainguard.dev/sdk/proto/chainguard/platform/libraries/v2beta1b\x06proto3"
 
 var (
