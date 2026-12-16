@@ -38,7 +38,8 @@ type ShieldsServiceClient interface {
 	ListShields(ctx context.Context, in *ListShieldsRequest, opts ...grpc.CallOption) (*ListShieldsResponse, error)
 	// GetShield returns one published Shield record by ID (case-insensitive).
 	// When version is omitted, returns the newest published version of that
-	// Shield.
+	// Shield that is not superseded, or the newest superseded one when every
+	// version is superseded.
 	// (-- api-linter: core::0127::resource-name-extraction=disabled
 	//     aip.dev/not-precedent: Addressed by Shield ID, not AIP name. --)
 	GetShield(ctx context.Context, in *GetShieldRequest, opts ...grpc.CallOption) (*Shield, error)
@@ -84,7 +85,8 @@ type ShieldsServiceServer interface {
 	ListShields(context.Context, *ListShieldsRequest) (*ListShieldsResponse, error)
 	// GetShield returns one published Shield record by ID (case-insensitive).
 	// When version is omitted, returns the newest published version of that
-	// Shield.
+	// Shield that is not superseded, or the newest superseded one when every
+	// version is superseded.
 	// (-- api-linter: core::0127::resource-name-extraction=disabled
 	//     aip.dev/not-precedent: Addressed by Shield ID, not AIP name. --)
 	GetShield(context.Context, *GetShieldRequest) (*Shield, error)

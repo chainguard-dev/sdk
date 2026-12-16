@@ -41,7 +41,8 @@ service ShieldsService {
 
   // GetShield returns one published Shield record by ID (case-insensitive).
   // When version is omitted, returns the newest published version of that
-  // Shield.
+  // Shield that is not superseded, or the newest superseded one when every
+  // version is superseded.
   // (-- api-linter: core::0127::resource-name-extraction=disabled
   //     aip.dev/not-precedent: Addressed by Shield ID, not AIP name. --)
   rpc GetShield(GetShieldRequest) returns (Shield) {
@@ -107,7 +108,9 @@ message GetShieldRequest {
   // Shield ID (case-insensitive, e.g. "CVE-2026-114938").
   string id = 1 [(google.api.field_behavior) = REQUIRED];
 
-  // Optional MAJOR.MINOR.PATCH version. Empty returns the newest version.
+  // Optional MAJOR.MINOR.PATCH version. Empty returns the newest version
+  // that is not superseded, or the newest superseded one when every version
+  // is superseded.
   string version = 2 [(google.api.field_behavior) = OPTIONAL];
 }
 

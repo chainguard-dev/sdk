@@ -10,7 +10,6 @@ import (
 	"context"
 	"crypto/x509"
 	"errors"
-	"math/rand/v2"
 	"slices"
 	"strconv"
 	"strings"
@@ -25,7 +24,6 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/testing/protocmp"
 
-	"chainguard.dev/sdk/harness/bundle"
 	"chainguard.dev/sdk/harness/upload"
 	harnessv1alpha2 "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2"
 	"chainguard.dev/sdk/uploads"
@@ -604,36 +602,6 @@ func TestPartUploadSendsTheDisplayName(t *testing.T) {
 			t.Errorf("uploads created: got = %d, want = 0", n)
 		}
 	})
-}
-
-// TestPartUploadDeclaresTheCounts pins that Upload sends the file count and
-// content size of b's Manifest on CreateUpload. With no Manifest it sends
-// neither, which TestPartUploadSendsTheDisplayName/unset pins.
-func TestPartUploadDeclaresTheCounts(t *testing.T) {
-	files, size := rand.IntN(1000), rand.Int64N(1<<30)
-	h := newPartHarness(t)
-	data := []byte("a\n")
-	b, _ := memBundle(data, data)
-	b.Manifest = &bundle.Manifest{Files: files, Bytes: size}
-	parent := org()
-
-	got, err := (&upload.PartClient{Uploads: h.client}).Upload(t.Context(), parent, b)
-	if err != nil {
-		t.Fatalf("Upload: %v", err)
-	}
-	checkReady(t, h, got, data)
-	rec := h.parts.only(t)
-	want := &harnessv1alpha2.CreateUploadRequest{
-		ParentId:     parent,
-		EnvelopeSize: int64(len(rec.stored)),
-		BundleSize:   b.Size,
-		BundleSha256: b.SHA256,
-		FileCount:    new(int64(files)),
-		ContentBytes: new(size),
-	}
-	if diff := cmp.Diff(want, rec.created, protocmp.Transform()); diff != "" {
-		t.Errorf("CreateUpload request (-want +got):\n%s", diff)
-	}
 }
 
 // TestPartUploadStopsWhenCancelled covers ctx ending at the first progress

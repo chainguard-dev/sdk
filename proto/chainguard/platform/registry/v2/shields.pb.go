@@ -240,7 +240,9 @@ type GetShieldRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Shield ID (case-insensitive, e.g. "CVE-2026-114938").
 	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	// Optional MAJOR.MINOR.PATCH version. Empty returns the newest version.
+	// Optional MAJOR.MINOR.PATCH version. Empty returns the newest version
+	// that is not superseded, or the newest superseded one when every version
+	// is superseded.
 	Version       string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
