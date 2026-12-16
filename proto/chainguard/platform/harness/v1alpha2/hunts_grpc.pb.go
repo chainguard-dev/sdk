@@ -27,6 +27,7 @@ const (
 	Hunts_GetHuntOperation_FullMethodName    = "/chainguard.platform.harness.v1alpha2.Hunts/GetHuntOperation"
 	Hunts_ListHuntOperations_FullMethodName  = "/chainguard.platform.harness.v1alpha2.Hunts/ListHuntOperations"
 	Hunts_CancelHuntOperation_FullMethodName = "/chainguard.platform.harness.v1alpha2.Hunts/CancelHuntOperation"
+	Hunts_GetReportPublicKey_FullMethodName  = "/chainguard.platform.harness.v1alpha2.Hunts/GetReportPublicKey"
 )
 
 // HuntsClient is the client API for Hunts service.
@@ -91,6 +92,12 @@ type HuntsClient interface {
 	// (-- api-linter: core::0151::operation-info=disabled
 	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(ctx context.Context, in *CancelHuntOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
+	// GetReportPublicKey returns the organization's active report key, the one
+	// a keyed CreateHunt must carry. An upload that carries a key must match it
+	// too. It fails with NOT_FOUND when the organization has none yet, and with
+	// PERMISSION_DENIED for an organization not enabled for the harness. Until
+	// the harness serves it, it fails with UNIMPLEMENTED.
+	GetReportPublicKey(ctx context.Context, in *GetReportPublicKeyRequest, opts ...grpc.CallOption) (*ReportPublicKey, error)
 }
 
 type huntsClient struct {
@@ -135,6 +142,16 @@ func (c *huntsClient) CancelHuntOperation(ctx context.Context, in *CancelHuntOpe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(longrunningpb.Operation)
 	err := c.cc.Invoke(ctx, Hunts_CancelHuntOperation_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *huntsClient) GetReportPublicKey(ctx context.Context, in *GetReportPublicKeyRequest, opts ...grpc.CallOption) (*ReportPublicKey, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReportPublicKey)
+	err := c.cc.Invoke(ctx, Hunts_GetReportPublicKey_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -203,6 +220,12 @@ type HuntsServer interface {
 	// (-- api-linter: core::0151::operation-info=disabled
 	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(context.Context, *CancelHuntOperationRequest) (*longrunningpb.Operation, error)
+	// GetReportPublicKey returns the organization's active report key, the one
+	// a keyed CreateHunt must carry. An upload that carries a key must match it
+	// too. It fails with NOT_FOUND when the organization has none yet, and with
+	// PERMISSION_DENIED for an organization not enabled for the harness. Until
+	// the harness serves it, it fails with UNIMPLEMENTED.
+	GetReportPublicKey(context.Context, *GetReportPublicKeyRequest) (*ReportPublicKey, error)
 	mustEmbedUnimplementedHuntsServer()
 }
 
@@ -224,6 +247,9 @@ func (UnimplementedHuntsServer) ListHuntOperations(context.Context, *ListHuntOpe
 }
 func (UnimplementedHuntsServer) CancelHuntOperation(context.Context, *CancelHuntOperationRequest) (*longrunningpb.Operation, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelHuntOperation not implemented")
+}
+func (UnimplementedHuntsServer) GetReportPublicKey(context.Context, *GetReportPublicKeyRequest) (*ReportPublicKey, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetReportPublicKey not implemented")
 }
 func (UnimplementedHuntsServer) mustEmbedUnimplementedHuntsServer() {}
 func (UnimplementedHuntsServer) testEmbeddedByValue()               {}
@@ -318,6 +344,24 @@ func _Hunts_CancelHuntOperation_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Hunts_GetReportPublicKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetReportPublicKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HuntsServer).GetReportPublicKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Hunts_GetReportPublicKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HuntsServer).GetReportPublicKey(ctx, req.(*GetReportPublicKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Hunts_ServiceDesc is the grpc.ServiceDesc for Hunts service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -340,6 +384,10 @@ var Hunts_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelHuntOperation",
 			Handler:    _Hunts_CancelHuntOperation_Handler,
+		},
+		{
+			MethodName: "GetReportPublicKey",
+			Handler:    _Hunts_GetReportPublicKey_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

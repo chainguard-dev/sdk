@@ -147,6 +147,31 @@ service Hunts {
     // the request first.
     option (chainguard.annotations.mcp) = {hidden: true};
   }
+
+  // GetReportPublicKey returns the organization's active report key, the one
+  // a keyed CreateHunt must carry. An upload that carries a key must match it
+  // too. It fails with NOT_FOUND when the organization has none yet, and with
+  // PERMISSION_DENIED for an organization not enabled for the harness. Until
+  // the harness serves it, it fails with UNIMPLEMENTED.
+  rpc GetReportPublicKey(GetReportPublicKeyRequest) returns (ReportPublicKey) {
+    option (google.api.http) = {
+      get: "/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_HUNTS_CREATE]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description:
+        "Get the public report key an organization's harness hunt reports are "
+        "sealed to, and its SHA-256 fingerprint. Returns a public key only."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
 }
 
 // CreateHuntRequest names what to hunt and the model to hunt it with.
@@ -353,6 +378,34 @@ message ListHuntOperationsResponse {
 
   // next_page_token fetches the next page. Empty on the last page.
   string next_page_token = 2;
+}
+
+// GetReportPublicKeyRequest names the organization whose report key to
+// return.
+message GetReportPublicKeyRequest {
+  // parent_id is the UIDP of the organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+}
+
+// ReportPublicKey is the public half of an organization's report key, the
+// customer key its hunts' reports are sealed to for delivery. The customer
+// holds the private half.
+message ReportPublicKey {
+  // report_public_key is the key's DER SubjectPublicKeyInfo, in the form
+  // CreateUploadRequest.report_public_key takes it.
+  bytes report_public_key = 1;
+
+  // customer_key_sha256 is the lowercase hex SHA-256 of report_public_key,
+  // the fingerprint HuntResult.customer_key_sha256 and Report show.
+  string customer_key_sha256 = 2;
+
+  // algorithm names the key's algorithm, "RSA_DECRYPT_OAEP_3072_SHA256",
+  // spelled as the Cloud KMS CryptoKeyVersionAlgorithm enum spells it, like
+  // OrgPublicKey.algorithm. Show an unknown value as is.
+  string algorithm = 3;
 }
 
 // HuntSummary is a hunt as an upload lists it.
