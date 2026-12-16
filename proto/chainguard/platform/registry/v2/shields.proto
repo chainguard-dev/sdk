@@ -157,12 +157,16 @@ message Shield {
   ShieldArtifact artifact = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Source repository and commit revision this Shield was built from.
+  // The API does not return it: ListShields and GetShield take no
+  // credentials, and the repository is private.
   ShieldSource source = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Reference to the signed test results attestation, when present.
   string results = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Person who approved publishing this Shield version.
+  // The API does not return it: ListShields and GetShield take no
+  // credentials.
   string approver = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // When the vulnerability became public.

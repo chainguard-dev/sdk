@@ -325,10 +325,14 @@ type Shield struct {
 	// Published OCI artifact location and jar digest.
 	Artifact *ShieldArtifact `protobuf:"bytes,12,opt,name=artifact,proto3" json:"artifact,omitempty"`
 	// Source repository and commit revision this Shield was built from.
+	// The API does not return it: ListShields and GetShield take no
+	// credentials, and the repository is private.
 	Source *ShieldSource `protobuf:"bytes,13,opt,name=source,proto3" json:"source,omitempty"`
 	// Reference to the signed test results attestation, when present.
 	Results string `protobuf:"bytes,14,opt,name=results,proto3" json:"results,omitempty"`
 	// Person who approved publishing this Shield version.
+	// The API does not return it: ListShields and GetShield take no
+	// credentials.
 	Approver string `protobuf:"bytes,15,opt,name=approver,proto3" json:"approver,omitempty"`
 	// When the vulnerability became public.
 	// (-- api-linter: core::0142::time-field-names=disabled
