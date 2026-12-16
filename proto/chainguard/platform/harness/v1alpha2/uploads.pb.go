@@ -530,8 +530,6 @@ type CreateUploadRequest struct {
 	// Upload.file_count reports it until a hunt opens the bundle and counts the
 	// files itself. A count below 0 or above 250,000 fails with
 	// INVALID_ARGUMENT. Omit it to leave Upload.file_count unset until then.
-	// Until the harness records declared counts, it ignores file_count and
-	// content_bytes: it neither checks nor reports them.
 	FileCount *int64 `protobuf:"varint,7,opt,name=file_count,json=fileCount,proto3,oneof" json:"file_count,omitempty"`
 	// content_bytes is the total content size of those files, as the manifest
 	// declares it. A size below 0 or above 5 GiB, or a content_bytes sent

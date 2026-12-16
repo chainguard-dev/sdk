@@ -434,8 +434,6 @@ message CreateUploadRequest {
   // Upload.file_count reports it until a hunt opens the bundle and counts the
   // files itself. A count below 0 or above 250,000 fails with
   // INVALID_ARGUMENT. Omit it to leave Upload.file_count unset until then.
-  // Until the harness records declared counts, it ignores file_count and
-  // content_bytes: it neither checks nor reports them.
   optional int64 file_count = 7 [(google.api.field_behavior) = OPTIONAL];
 
   // content_bytes is the total content size of those files, as the manifest
