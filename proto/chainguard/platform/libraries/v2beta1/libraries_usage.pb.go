@@ -35,14 +35,16 @@ const (
 // its Active Patch Line versions instead of the versions in use.
 //
 // A version takes the first of these that holds:
-// NOT_BUILT, PENDING (not checked yet), REMEDIATION_AVAILABLE, OPEN_CVES,
-// PENDING (a CVE with no severity), NO_HIGH_CRITICAL_CVES.
+// WONT_BUILD, PENDING (not checked yet), REMEDIATION_AVAILABLE, OPEN_CVES,
+// PENDING (a CVE with no severity), NO_HIGH_CRITICAL_CVES. Only a version
+// Chainguard decided not to build reads WONT_BUILD; a version Chainguard has
+// not built yet takes the CVE rules like any other.
 //
 // A library takes the first of these that any of its versions in use has:
 // REMEDIATION_AVAILABLE, OPEN_CVES, PENDING, NO_HIGH_CRITICAL_CVES. A
-// NOT_BUILT version with High or Critical CVEs counts as OPEN_CVES there; a
-// NOT_BUILT version without takes no part. The library is NOT_BUILT only
-// when every version in use is NOT_BUILT with no High or Critical CVE.
+// WONT_BUILD version with High or Critical CVEs counts as OPEN_CVES there; a
+// WONT_BUILD version without takes no part. The library is WONT_BUILD only
+// when every version in use is WONT_BUILD with no High or Critical CVE.
 // For a library's Patch Line status, a Patch Line that names no version
 // (NOT_ASSESSED) takes no part; the library is NOT_ASSESSED only when none of
 // its Active Patch Lines names a version.
@@ -72,14 +74,9 @@ const (
 	// Chainguard subversion of it is known to fix any of them. It carries no
 	// label of its own: show the CVE counts.
 	RemediationStatus_REMEDIATION_STATUS_OPEN_CVES RemediationStatus = 4
-	// Deprecated: replaced by WONT_BUILD. The reads still return NOT_BUILT
-	// until they return WONT_BUILD instead. NOT_BUILT stays accepted as a
-	// status filter value, and its number is never reused.
-	//
-	// Chainguard does not build the version: it will not build it, the
-	// version is not found upstream, or Chainguard has no build of it and no
-	// published public subversion of it exists. Its counts and CVEs are still
-	// reported. not_built_reason says why, where a reason is recorded.
+	// Deprecated: replaced by WONT_BUILD. The reads never return NOT_BUILT.
+	// As a status filter value it is accepted as an alias of WONT_BUILD, and
+	// its number is never reused.
 	//
 	// Deprecated: Marked as deprecated in chainguard/platform/libraries/v2beta1/libraries_usage.proto.
 	RemediationStatus_REMEDIATION_STATUS_NOT_BUILT RemediationStatus = 5
@@ -93,13 +90,11 @@ const (
 	// The library has no Active Patch Line. Only Library.patch_line_status
 	// takes it; PatchLineLibrary rows always have one.
 	RemediationStatus_REMEDIATION_STATUS_NO_PATCH_LINE RemediationStatus = 7
-	// Chainguard decided it cannot build the version. It is to replace
-	// NOT_BUILT in the reads. Its counts and CVEs are still reported.
+	// Chainguard will not build the version: it decided not to, no upstream
+	// source was found for the version, or the version was flagged as malware
+	// or greyware. A version that is only not built yet, or not scanned yet,
+	// never reads WONT_BUILD. Its counts and CVEs are still reported.
 	// not_built_reason gives the customer-safe reason, where one is recorded.
-	//
-	// Declared ahead of use: the service does not return it yet, and returns
-	// NOT_BUILT until it does. Until then, as a status filter value it fails
-	// with INVALID_ARGUMENT, like any status the read never returns.
 	RemediationStatus_REMEDIATION_STATUS_WONT_BUILD RemediationStatus = 8
 )
 
@@ -590,9 +585,9 @@ type UsedLibrary struct {
 	// True when fix_data_incomplete is true on any version in use. The status
 	// can then miss a fix.
 	FixDataIncomplete bool `protobuf:"varint,11,opt,name=fix_data_incomplete,json=fixDataIncomplete,proto3" json:"fix_data_incomplete,omitempty"`
-	// Why Chainguard does not build this library. Set only when
-	// remediation_status is NOT_BUILT or WONT_BUILD and every version in use
-	// gives the same reason. Customer-facing text from a fixed dictionary.
+	// Why Chainguard will not build this library. Set only when
+	// remediation_status is WONT_BUILD and every version in use gives the same
+	// reason. Customer-facing text from a fixed dictionary.
 	NotBuiltReason string `protobuf:"bytes,12,opt,name=not_built_reason,json=notBuiltReason,proto3" json:"not_built_reason,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -774,8 +769,8 @@ type UsedLibraryVersion struct {
 	// True when any listed subversion of this version has fix data UNKNOWN or
 	// NOT_AVAILABLE. The status can then miss a fix.
 	FixDataIncomplete bool `protobuf:"varint,14,opt,name=fix_data_incomplete,json=fixDataIncomplete,proto3" json:"fix_data_incomplete,omitempty"`
-	// Why Chainguard does not build this version. Set only when
-	// remediation_status is NOT_BUILT or WONT_BUILD and a reason is recorded:
+	// Why Chainguard will not build this version. Set only when
+	// remediation_status is WONT_BUILD and a reason is recorded:
 	// customer-facing text from a fixed dictionary. Empty for a version
 	// Chainguard has not built yet, is building, or failed to build.
 	NotBuiltReason string `protobuf:"bytes,15,opt,name=not_built_reason,json=notBuiltReason,proto3" json:"not_built_reason,omitempty"`
@@ -1254,7 +1249,10 @@ type ListUsedLibrariesRequest struct {
 	BuildFilter LibraryBuildFilter `protobuf:"varint,5,opt,name=build_filter,json=buildFilter,proto3,enum=chainguard.platform.libraries.v2beta1.LibraryBuildFilter" json:"build_filter,omitempty"`
 	// Return only libraries with one of these statuses. Empty returns all.
 	// A library in use always has a status, so UNSPECIFIED, NOT_ASSESSED and
-	// NO_PATCH_LINE fail with INVALID_ARGUMENT.
+	// NO_PATCH_LINE fail with INVALID_ARGUMENT. WONT_BUILD returns the
+	// libraries whose remediation_status is WONT_BUILD. The deprecated
+	// NOT_BUILT is accepted as an alias of WONT_BUILD and returns the same
+	// libraries.
 	RemediationStatuses []RemediationStatus `protobuf:"varint,6,rep,packed,name=remediation_statuses,json=remediationStatuses,proto3,enum=chainguard.platform.libraries.v2beta1.RemediationStatus" json:"remediation_statuses,omitempty"`
 	// Exact match on UsedLibrary.package_name for each of 1 to 100 names, to
 	// read the usage of one page of libraries listed elsewhere. Python names
@@ -2273,7 +2271,10 @@ type ListPatchLineLibrariesRequest struct {
 	// Return only libraries whose patch_line_status is one of these. Empty
 	// returns all. Every listed library has an Active Patch Line, so
 	// UNSPECIFIED and NO_PATCH_LINE fail with INVALID_ARGUMENT; NOT_ASSESSED
-	// is allowed.
+	// is allowed. WONT_BUILD is allowed and returns the libraries whose
+	// patch_line_status is WONT_BUILD; a Patch Line version is not expected to
+	// read WONT_BUILD, so this normally returns none. The deprecated NOT_BUILT
+	// is accepted as an alias of WONT_BUILD.
 	RemediationStatuses []RemediationStatus `protobuf:"varint,4,rep,packed,name=remediation_statuses,json=remediationStatuses,proto3,enum=chainguard.platform.libraries.v2beta1.RemediationStatus" json:"remediation_statuses,omitempty"`
 	// Maximum libraries to return. Default 50, maximum 1000.
 	PageSize int32 `protobuf:"varint,10,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
