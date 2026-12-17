@@ -32,10 +32,8 @@ const (
 // ecosystem: the canonical upstream registries Chainguard seeded when the
 // repository was created, in the order they are tried. Each entry can be
 // turned on or off and the entries reordered; none can be added, removed or
-// pointed at another URL. The default repository's list is read-only: List
-// returns the upstreams it serves, each enabled exactly when the
-// organization's entitlement includes upstream packages, and Update and
-// Reorder refuse it.
+// pointed at another URL. The default repository has no list: its upstream
+// fallback follows the organization's entitlement alone.
 type RemoteRegistriesClient interface {
 	// List returns the repository's entries for the ecosystem in the order they
 	// are tried, and the two parts of its effective upstream fallback.
@@ -94,10 +92,8 @@ func (c *remoteRegistriesClient) Reorder(ctx context.Context, in *ReorderRemoteR
 // ecosystem: the canonical upstream registries Chainguard seeded when the
 // repository was created, in the order they are tried. Each entry can be
 // turned on or off and the entries reordered; none can be added, removed or
-// pointed at another URL. The default repository's list is read-only: List
-// returns the upstreams it serves, each enabled exactly when the
-// organization's entitlement includes upstream packages, and Update and
-// Reorder refuse it.
+// pointed at another URL. The default repository has no list: its upstream
+// fallback follows the organization's entitlement alone.
 type RemoteRegistriesServer interface {
 	// List returns the repository's entries for the ecosystem in the order they
 	// are tried, and the two parts of its effective upstream fallback.

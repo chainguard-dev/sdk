@@ -524,13 +524,12 @@ type ListOrgVulnsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// parent is the UIDP of the organization (root group) to scope the query to.
 	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// Deprecated: use filter.ecosystems and filter.package_name; the server
-	// never applied it.
+	// package is replaced by ecosystem and package_name; the server never
+	// applied it.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Package string `protobuf:"bytes,2,opt,name=package,proto3" json:"package,omitempty"`
-	// Deprecated: use filter.version. It is still honored when filter sets no
-	// field.
+	// Deprecated: use filter.version. It is still honored when filter is unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
@@ -543,30 +542,29 @@ type ListOrgVulnsRequest struct {
 	// updated_since restricts results to CGP IDs bound to documents last updated
 	// at or after the given time.
 	UpdatedSince *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=updated_since,json=updatedSince,proto3" json:"updated_since,omitempty"`
-	// Deprecated: use filter.has_fix. It is still honored when filter sets no
-	// field.
+	// Deprecated: use filter.has_fix. It is still honored when filter is unset.
 	// Field 7 was has_chainguard_fix, a narrower rule.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	HasFix *bool `protobuf:"varint,7,opt,name=has_fix,json=hasFix,proto3,oneof" json:"has_fix,omitempty"`
-	// Deprecated: use filter.ecosystems. It is still honored when filter sets no
-	// field, as one more element of ecosystems, under the same limits: a bad
+	// Deprecated: use filter.ecosystems. It is still honored when filter is
+	// unset, as one more element of ecosystems, under the same limits: a bad
 	// value is InvalidArgument on ecosystems.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Ecosystem string `protobuf:"bytes,8,opt,name=ecosystem,proto3" json:"ecosystem,omitempty"`
-	// Deprecated: use filter.package_name. It is still honored when filter sets
-	// no field.
+	// Deprecated: use filter.package_name. It is still honored when filter is
+	// unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	PackageName string `protobuf:"bytes,9,opt,name=package_name,json=packageName,proto3" json:"package_name,omitempty"`
-	// Deprecated: use filter.embargo_ends_after. It is still honored when filter
-	// sets no field.
+	// Deprecated: use filter.embargo_ends_after. It is still honored when
+	// filter is unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	EmbargoEndsAfter *timestamppb.Timestamp `protobuf:"bytes,12,opt,name=embargo_ends_after,json=embargoEndsAfter,proto3" json:"embargo_ends_after,omitempty"`
-	// Deprecated: use filter.embargo_ends_before. It is still honored when filter
-	// sets no field.
+	// Deprecated: use filter.embargo_ends_before. It is still honored when
+	// filter is unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	EmbargoEndsBefore *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=embargo_ends_before,json=embargoEndsBefore,proto3" json:"embargo_ends_before,omitempty"`
@@ -574,23 +572,23 @@ type ListOrgVulnsRequest struct {
 	// total_count counts matching records as a filtered list does, and
 	// page_token must come from a page under the same order.
 	OrderBy VulnOrderBy `protobuf:"varint,10,opt,name=order_by,json=orderBy,proto3,enum=chainguard.platform.argos.VulnOrderBy" json:"order_by,omitempty"`
-	// Deprecated: use filter.cgp_id_prefix. It is still honored when filter sets
-	// no field.
+	// Deprecated: use filter.cgp_id_prefix. It is still honored when filter is
+	// unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	CgpIdPrefix string `protobuf:"bytes,14,opt,name=cgp_id_prefix,json=cgpIdPrefix,proto3" json:"cgp_id_prefix,omitempty"`
-	// Deprecated: use filter.ecosystems. It is still honored when filter sets no
-	// field.
+	// Deprecated: use filter.ecosystems. It is still honored when filter is
+	// unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Ecosystems []string `protobuf:"bytes,15,rep,name=ecosystems,proto3" json:"ecosystems,omitempty"`
-	// Deprecated: use filter.disclosed. It is still honored when filter sets no
-	// field.
+	// Deprecated: use filter.disclosed. It is still honored when filter is
+	// unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	Disclosed *bool `protobuf:"varint,18,opt,name=disclosed,proto3,oneof" json:"disclosed,omitempty"`
 	// Deprecated: use filter.severity_levels. It is still honored when filter
-	// sets no field.
+	// is unset.
 	//
 	// Deprecated: Marked as deprecated in argos_vulns.platform.proto.
 	SeverityLevels []VulnSeverityLevel `protobuf:"varint,16,rep,packed,name=severity_levels,json=severityLevels,proto3,enum=chainguard.platform.argos.VulnSeverityLevel" json:"severity_levels,omitempty"`
@@ -604,10 +602,9 @@ type ListOrgVulnsRequest struct {
 	// filter keeps the records that pass every field it sets. It replaces the
 	// deprecated has_fix, ecosystem, ecosystems, package_name, version,
 	// embargo_ends_after, embargo_ends_before, cgp_id_prefix, disclosed and
-	// severity_levels; a request that sets a field of filter and any of them is
-	// InvalidArgument. A filter with no field set counts as unset. updated_since
-	// and document_uidp are not filter fields: they narrow the org's own
-	// documents.
+	// severity_levels; a request that sets filter and any of them is
+	// InvalidArgument. updated_since and document_uidp are not filter fields:
+	// they narrow the org's own documents.
 	Filter        *VulnFilter `protobuf:"bytes,19,opt,name=filter,proto3" json:"filter,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -838,22 +835,10 @@ type VulnFilter struct {
 	// events keeps records with a lifecycle event matching every condition;
 	// their order doesn't matter. At most four. Events count from the day
 	// event recording was turned on: an earlier change to a record has no
-	// event, so a record that changed only before then never matches. An
-	// embargo or public-disclosure event type can be refused while the server
-	// does not serve that data.
-	Events []*EventCondition `protobuf:"bytes,12,rep,name=events,proto3" json:"events,omitempty"`
-	// include_false_positives also returns the org's records rejected as false
-	// positives, served as GetVuln serves one: withdrawn, the summary prefixed
-	// "Withdrawn, false positive determined. ", no affected entry, and
-	// database_specific.assessment. Other withdrawn records are returned
-	// either way. A false positive has no embargo or disclosure, so it
-	// matches only the filters that hold for that. Severity filters and
-	// ordering ignore any score it shows: no severity_levels value matches
-	// it, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered
-	// by severity. Default false.
-	IncludeFalsePositives bool `protobuf:"varint,13,opt,name=include_false_positives,json=includeFalsePositives,proto3" json:"include_false_positives,omitempty"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	// event, so a record that changed only before then never matches.
+	Events        []*EventCondition `protobuf:"bytes,12,rep,name=events,proto3" json:"events,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *VulnFilter) Reset() {
@@ -968,13 +953,6 @@ func (x *VulnFilter) GetEvents() []*EventCondition {
 		return x.Events
 	}
 	return nil
-}
-
-func (x *VulnFilter) GetIncludeFalsePositives() bool {
-	if x != nil {
-		return x.IncludeFalsePositives
-	}
-	return false
 }
 
 // EventCondition matches a record with at least one event of event_type whose
@@ -1161,7 +1139,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +
-	"_disclosed\"\xa6\x06\n" +
+	"_disclosed\"\xe8\x05\n" +
 	"\n" +
 	"VulnFilter\x12$\n" +
 	"\n" +
@@ -1178,8 +1156,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x0fmodified_before\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x0emodifiedBefore\x12[\n" +
 	"\x0fseverity_levels\x18\v \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevels\x12G\n" +
-	"\x06events\x18\f \x03(\v2).chainguard.platform.argos.EventConditionB\x04\xe2A\x01\x01R\x06events\x12<\n" +
-	"\x17include_false_positives\x18\r \x01(\bB\x04\xe2A\x01\x01R\x15includeFalsePositivesB\n" +
+	"\x06events\x18\f \x03(\v2).chainguard.platform.argos.EventConditionB\x04\xe2A\x01\x01R\x06eventsB\n" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +

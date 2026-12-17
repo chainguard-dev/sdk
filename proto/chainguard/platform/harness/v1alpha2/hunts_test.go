@@ -94,11 +94,6 @@ func TestHuntsMethods(t *testing.T) {
 		// A cancelled hunt can't be resumed, and nothing confirms the
 		// request before it applies.
 		wantMCP: &cgannotations.MCP{Hidden: true},
-	}, {
-		method:    "GetReportPublicKey",
-		wantCap:   create,
-		wantRoute: &annotations.HttpRule{Pattern: &annotations.HttpRule_Get{Get: "/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey"}},
-		wantMCP:   readOnly,
 	}}
 	if got, want := huntsService().Methods().Len(), len(tests); got != want {
 		t.Errorf("Hunts methods: got = %d, want = %d", got, want)
@@ -192,11 +187,6 @@ func (r *huntsRecorder) ListHuntOperations(_ context.Context, req *ListHuntOpera
 	return &ListHuntOperationsResponse{}, nil
 }
 
-func (r *huntsRecorder) GetReportPublicKey(_ context.Context, req *GetReportPublicKeyRequest) (*ReportPublicKey, error) {
-	r.req = req
-	return &ReportPublicKey{}, nil
-}
-
 // TestHuntsHTTPRoutesReachTheirRPC pins which RPC answers each route, and what
 // it decodes. The get route sits under the list route's path, so a looser
 // pattern would take the list route's requests.
@@ -237,15 +227,6 @@ func TestHuntsHTTPRoutesReachTheirRPC(t *testing.T) {
 		name:   "a trailing slash reaches get with a malformed name",
 		method: http.MethodGet, target: "/harness/v1alpha2/hunts/?parent_id=" + org,
 		wantReq: &GetHuntOperationRequest{ParentId: org, Name: "hunts//"},
-	}, {
-		name:   "report public key",
-		method: http.MethodGet, target: "/harness/v1alpha2/orgs/" + org + "/reportPublicKey",
-		wantReq: &GetReportPublicKeyRequest{ParentId: org},
-	}, {
-		// Uploads.GetOrgPublicKey's route, which only the Uploads handlers
-		// answer.
-		name:   "no route for the org key",
-		method: http.MethodGet, target: "/harness/v1alpha2/orgs/" + org + "/publicKey",
 	}, {
 		name:   "no route for the bare prefix",
 		method: http.MethodGet, target: "/harness/v1alpha2/?parent_id=" + org,

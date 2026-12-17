@@ -43,13 +43,9 @@ service Hunts {
   // starts it.
   //
   // A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-  // While it does, the same request (the same uploads in any order, the same
-  // model, and no report_public_key or the hunt's own) returns that hunt
-  // rather than starting another, and Uploads.DeleteUpload refuses those
-  // uploads. The same request with a different report_public_key, including
-  // a key for a hunt that has none, fails with FAILED_PRECONDITION. Until the
-  // harness serves report_public_key, a request carrying one fails with
-  // UNIMPLEMENTED instead, whatever key the hunt holds.
+  // While it does, the same request (the same uploads in any order, and the
+  // same model) returns that hunt rather than starting another, and
+  // Uploads.DeleteUpload refuses those uploads.
   //
   // It fails with PERMISSION_DENIED for an organization not enabled for the
   // harness. Each field's comment lists the errors for that field.
@@ -147,31 +143,6 @@ service Hunts {
     // the request first.
     option (chainguard.annotations.mcp) = {hidden: true};
   }
-
-  // GetReportPublicKey returns the organization's active report key, the one
-  // a keyed CreateHunt must carry. An upload that carries a key must match it
-  // too. It fails with NOT_FOUND when the organization has none yet, and with
-  // PERMISSION_DENIED for an organization not enabled for the harness. Until
-  // the harness serves it, it fails with UNIMPLEMENTED.
-  rpc GetReportPublicKey(GetReportPublicKeyRequest) returns (ReportPublicKey) {
-    option (google.api.http) = {
-      get: "/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey"
-    };
-    option (chainguard.annotations.iam) = {
-      enabled: {
-        capabilities: [CAP_HARNESS_HUNTS_CREATE]
-      }
-    };
-    option (chainguard.annotations.mcp) = {
-      description:
-        "Get the public report key an organization's harness hunt reports are "
-        "sealed to, and its SHA-256 fingerprint. Returns a public key only."
-      read_only: true
-      destructive: false
-      idempotent: true
-      open_world: false
-    };
-  }
 }
 
 // CreateHuntRequest names what to hunt and the model to hunt it with.
@@ -211,21 +182,6 @@ message CreateHuntRequest {
   // display_name. Otherwise it's "hunt-" and the create time, e.g.
   // "hunt-20261203-1542". The label doesn't change after the hunt is created.
   string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
-
-  // report_public_key is the DER SubjectPublicKeyInfo of the organization's
-  // RSA-OAEP-3072 report key, the key the hunt's report is sealed to for
-  // delivery. The customer holds the private half. Uploads without a key take
-  // this one, and uploads with a key must carry this one. Unset, the hunt
-  // takes its uploads' key, as UploadSet.upload_ids describes.
-  //
-  // The organization has one report key, as
-  // CreateUploadRequest.report_public_key describes, and a different one
-  // fails with FAILED_PRECONDITION naming the active key's SHA-256. A key
-  // that harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or
-  // unusable with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Until the
-  // harness serves it, a non-empty report_public_key fails with
-  // UNIMPLEMENTED and creates nothing.
-  bytes report_public_key = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UploadSet is the uploads a hunt reads.
@@ -233,14 +189,9 @@ message UploadSet {
   // upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any
   // order. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id
   // named twice, NOT_FOUND for an id not in the organization, and
-  // FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY.
-  //
-  // With CreateHuntRequest.report_public_key set, an upload carrying a
-  // different key (CreateUploadRequest.report_public_key) fails with
-  // FAILED_PRECONDITION. Until the harness serves report_public_key, setting
-  // it fails with UNIMPLEMENTED instead. Unset, the uploads must all share
-  // one key, which the hunt takes, or all have none, or it fails with
-  // FAILED_PRECONDITION.
+  // FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY or for
+  // uploads that don't all share one report key
+  // (CreateUploadRequest.report_public_key) or all have none.
   repeated string upload_ids = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
@@ -262,9 +213,9 @@ message HuntMetadata {
   // bundle_size is the total Upload.bundle_size of the hunt's uploads.
   int64 bundle_size = 4;
 
-  // file_count is the total number of files the harness has counted in the
-  // hunt's uploads. Unset until it has counted any, and while the total is 0.
-  optional int64 file_count = 5;
+  // file_count is the total Upload.file_count of the hunt's uploads. It's
+  // zero until the hunt opens them.
+  int64 file_count = 5;
 
   // create_time is when the hunt was requested.
   google.protobuf.Timestamp create_time = 6;
@@ -285,13 +236,6 @@ message HuntMetadata {
   // it.
   google.protobuf.Timestamp expire_time = 10;
 
-  // customer_key_sha256 is the lowercase hex SHA-256 of the DER
-  // SubjectPublicKeyInfo of the hunt's report key, the key its report is
-  // sealed to for delivery. It identifies the private key that will open the
-  // report. Empty when the hunt has no report key, and its report is
-  // delivered by hand.
-  string customer_key_sha256 = 13;
-
   // Fields 11 and 12 are reserved for the application a hunt was created
   // from, and its version.
 }
@@ -308,7 +252,7 @@ message HuntResult {
   // customer_key_sha256 is the lowercase hex SHA-256 of the DER
   // SubjectPublicKeyInfo of the key the report is sealed to, as in
   // Report.customer_key_sha256. It identifies the private key that opens the
-  // report. Empty when the hunt has no report key.
+  // report. Empty when the hunt's uploads carry no report key.
   string customer_key_sha256 = 3;
 
   // Field 4 is reserved for a count of the report's findings.
@@ -378,34 +322,6 @@ message ListHuntOperationsResponse {
 
   // next_page_token fetches the next page. Empty on the last page.
   string next_page_token = 2;
-}
-
-// GetReportPublicKeyRequest names the organization whose report key to
-// return.
-message GetReportPublicKeyRequest {
-  // parent_id is the UIDP of the organization, and the IAM scope.
-  string parent_id = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (chainguard.annotations.iam_scope) = true
-  ];
-}
-
-// ReportPublicKey is the public half of an organization's report key, the
-// customer key its hunts' reports are sealed to for delivery. The customer
-// holds the private half.
-message ReportPublicKey {
-  // report_public_key is the key's DER SubjectPublicKeyInfo, in the form
-  // CreateUploadRequest.report_public_key takes it.
-  bytes report_public_key = 1;
-
-  // customer_key_sha256 is the lowercase hex SHA-256 of report_public_key,
-  // the fingerprint HuntResult.customer_key_sha256 and Report show.
-  string customer_key_sha256 = 2;
-
-  // algorithm names the key's algorithm, "RSA_DECRYPT_OAEP_3072_SHA256",
-  // spelled as the Cloud KMS CryptoKeyVersionAlgorithm enum spells it, like
-  // OrgPublicKey.algorithm. Show an unknown value as is.
-  string algorithm = 3;
 }
 
 // HuntSummary is a hunt as an upload lists it.

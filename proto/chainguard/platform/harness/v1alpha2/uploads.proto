@@ -298,15 +298,13 @@ message Upload {
   // decrypted bytes.
   string bundle_sha256 = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // file_count is the number of regular files in the bundle. Until a hunt
-  // opens the bundle, it's the count the client declared at CreateUpload, and
-  // after, the count in the bundle's manifest. Unset while neither is known.
-  // A declared count of 0 also reads as unset until a hunt opens the bundle.
-  optional int64 file_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // file_count is the number of regular files the bundle's manifest declares.
+  // Zero until a hunt has opened the bundle.
+  int64 file_count = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // content_bytes is the total content size of those files, known when
-  // file_count is.
-  optional int64 content_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // content_bytes is the total content size of those files. Zero until a hunt
+  // has opened the bundle.
+  int64 content_bytes = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // dropped_entry_count is the number of candidate source entries omitted
   // during packaging because the bundle format could not represent them.
@@ -318,8 +316,7 @@ message Upload {
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
 
-  // update_time is when the upload last changed, such as its display_name or
-  // status.
+  // update_time is when the upload last changed status.
   google.protobuf.Timestamp update_time = 11 [
     (google.api.field_behavior) = OUTPUT_ONLY
   ];
@@ -404,24 +401,17 @@ message CreateUploadRequest {
   string bundle_sha256 = 4 [(google.api.field_behavior) = REQUIRED];
 
   // report_public_key is the DER SubjectPublicKeyInfo of the organization's
-  // RSA-OAEP-3072 report key. A hunt over the upload takes it, unless
-  // CreateHuntRequest.report_public_key gives one, and the hunt's report key
-  // is wrapped to it for delivery. The customer holds the private half.
-  // Chainguard keeps its own wrapped copy of the report key for audited
-  // review, as the Reports service describes.
+  // RSA-OAEP-3072 report key. Each hunt's report key is wrapped to it for
+  // delivery, and the customer holds the private half. Chainguard keeps its
+  // own wrapped copy of the report key for audited review, as the Reports
+  // service describes.
   //
-  // An organization has one report key at a time: the first keyed upload or
-  // hunt sets it, and an upload or hunt carrying a different key fails with
-  // FAILED_PRECONDITION naming the active key's SHA-256. The key stays
-  // active while the organization has a keyed upload that retention hasn't
-  // purged, or a keyed hunt that can still deliver a report. Until the
-  // harness serves CreateHuntRequest.report_public_key, only keyed uploads
-  // keep it active. A key that harness.ParseReportPublicKey refuses (not DER,
-  // not RSA-3072, or unusable with RSA-OAEP-SHA256) fails with
-  // INVALID_ARGUMENT. Omit it to leave the key to the hunt, or for an upload
+  // An organization has one report key, sent on every keyed upload: the first
+  // keyed upload sets it, and a later one carrying a different key fails with
+  // FAILED_PRECONDITION naming the active key's SHA-256. A key that
+  // harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+  // with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload
   // whose report is delivered by hand.
-  // Until the harness serves CreateHuntRequest.report_public_key, a hunt
-  // can't supply the key, so a keyless upload's report is delivered by hand.
   bytes report_public_key = 5 [(google.api.field_behavior) = OPTIONAL];
 
   // display_name is the upload's label, Upload.display_name. Outside that
@@ -429,18 +419,6 @@ message CreateUploadRequest {
   // names, a non-empty display_name fails with UNIMPLEMENTED and creates
   // nothing.
   string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
-
-  // file_count is the number of regular files the bundle's manifest declares.
-  // Upload.file_count reports it until a hunt opens the bundle and counts the
-  // files itself. A count below 0 or above 250,000 fails with
-  // INVALID_ARGUMENT. Omit it to leave Upload.file_count unset until then.
-  optional int64 file_count = 7 [(google.api.field_behavior) = OPTIONAL];
-
-  // content_bytes is the total content size of those files, as the manifest
-  // declares it. A size below 0 or above 5 GiB, or a content_bytes sent
-  // without file_count, fails with INVALID_ARGUMENT. A file_count sent
-  // without it means 0 bytes.
-  optional int64 content_bytes = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.

@@ -107,12 +107,6 @@ message Environment {
   // `packages` and `lock` are empty: nothing is layered onto the image, so
   // the reference alone is the rootfs identity. A tag MUST NOT appear here.
   string image = 9;
-
-  // Up to eight distinct HTTPS repositories on apk.cgr.dev for owner-scoped
-  // APK builds. Repeated and trailing path slashes are ignored. The first
-  // occurrence determines order.
-  // The environment fingerprint preserves repository declaration order.
-  repeated string build_repositories = 10;
 }
 
 // A single environment variable (a sorted repeated field rather than a map,

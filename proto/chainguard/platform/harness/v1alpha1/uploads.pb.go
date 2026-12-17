@@ -211,7 +211,7 @@ type Upload struct {
 	DroppedEntryCount int64 `protobuf:"varint,9,opt,name=dropped_entry_count,json=droppedEntryCount,proto3" json:"dropped_entry_count,omitempty"`
 	// create_time is when the upload was recorded.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	// update_time is when the upload last changed.
+	// update_time is when the upload last changed status.
 	UpdateTime    *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache

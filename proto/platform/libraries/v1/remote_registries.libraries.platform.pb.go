@@ -118,10 +118,7 @@ type RemoteRegistryList struct {
 	// entitlement includes upstream packages for the ecosystem.
 	EntitledToUpstream bool `protobuf:"varint,2,opt,name=entitled_to_upstream,json=entitledToUpstream,proto3" json:"entitled_to_upstream,omitempty"`
 	// any_enabled reports whether at least one entry is enabled.
-	AnyEnabled bool `protobuf:"varint,3,opt,name=any_enabled,json=anyEnabled,proto3" json:"any_enabled,omitempty"`
-	// read_only reports a list that cannot be changed: the default
-	// repository's, whose entries follow entitled_to_upstream.
-	ReadOnly      bool `protobuf:"varint,4,opt,name=read_only,json=readOnly,proto3" json:"read_only,omitempty"`
+	AnyEnabled    bool `protobuf:"varint,3,opt,name=any_enabled,json=anyEnabled,proto3" json:"any_enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -177,21 +174,11 @@ func (x *RemoteRegistryList) GetAnyEnabled() bool {
 	return false
 }
 
-func (x *RemoteRegistryList) GetReadOnly() bool {
-	if x != nil {
-		return x.ReadOnly
-	}
-	return false
-}
-
 type RemoteRegistryFilter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// parent_id is the UIDP of the organization.
 	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	// repository is the name of a repository of the organization. "default"
-	// names the default repository, whose list is read-only. A gRPC caller may
-	// also leave it empty for the default; an HTTP caller passes "default",
-	// because the {repository} path segment cannot be empty.
+	// repository is the name of a named repository of the organization.
 	Repository string `protobuf:"bytes,2,opt,name=repository,proto3" json:"repository,omitempty"`
 	// ecosystem is the language ecosystem whose entries to list.
 	Ecosystem     Ecosystem `protobuf:"varint,3,opt,name=ecosystem,proto3,enum=chainguard.platform.libraries.Ecosystem" json:"ecosystem,omitempty"`
@@ -416,13 +403,12 @@ const file_remote_registries_libraries_platform_proto_rawDesc = "" +
 	"\aenabled\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\aenabled\x12$\n" +
 	"\n" +
 	"precedence\x18\x05 \x01(\x05B\x04\xe2A\x01\x03R\n" +
-	"precedence\"\xe1\x01\n" +
+	"precedence\"\xbe\x01\n" +
 	"\x12RemoteRegistryList\x12I\n" +
 	"\x05items\x18\x01 \x03(\v2-.chainguard.platform.libraries.RemoteRegistryB\x04\xe2A\x01\x03R\x05items\x126\n" +
 	"\x14entitled_to_upstream\x18\x02 \x01(\bB\x04\xe2A\x01\x03R\x12entitledToUpstream\x12%\n" +
 	"\vany_enabled\x18\x03 \x01(\bB\x04\xe2A\x01\x03R\n" +
-	"anyEnabled\x12!\n" +
-	"\tread_only\x18\x04 \x01(\bB\x04\xe2A\x01\x03R\breadOnly\"\xb3\x01\n" +
+	"anyEnabled\"\xb3\x01\n" +
 	"\x14RemoteRegistryFilter\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12$\n" +

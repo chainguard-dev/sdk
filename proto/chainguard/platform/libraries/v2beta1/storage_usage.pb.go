@@ -14,7 +14,6 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
-	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
 	unsafe "unsafe"
@@ -151,427 +150,6 @@ func (x *GetStorageUsageRequest) GetEcosystems() []StorageUsageEcosystem {
 	return nil
 }
 
-// ListUploadedPackagesRequest is the request message for
-// ListUploadedPackages.
-type ListUploadedPackagesRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The organization that uploaded the packages. It must be an
-	// organization, not a folder.
-	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// The ecosystem to list. Required, so that a page token covers one
-	// ecosystem; UNSPECIFIED fails with INVALID_ARGUMENT.
-	Ecosystem StorageUsageEcosystem `protobuf:"varint,2,opt,name=ecosystem,proto3,enum=chainguard.platform.libraries.v2beta1.StorageUsageEcosystem" json:"ecosystem,omitempty"`
-	// Maximum packages to return. Default 50, maximum 500; a larger value
-	// returns 500. A negative value fails with INVALID_ARGUMENT.
-	PageSize int32 `protobuf:"varint,3,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	// Opaque page token from a previous response. It is bound to the parent
-	// and ecosystem it was issued for; reused with others it fails with
-	// INVALID_ARGUMENT.
-	PageToken     string `protobuf:"bytes,4,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUploadedPackagesRequest) Reset() {
-	*x = ListUploadedPackagesRequest{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUploadedPackagesRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUploadedPackagesRequest) ProtoMessage() {}
-
-func (x *ListUploadedPackagesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUploadedPackagesRequest.ProtoReflect.Descriptor instead.
-func (*ListUploadedPackagesRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *ListUploadedPackagesRequest) GetParent() string {
-	if x != nil {
-		return x.Parent
-	}
-	return ""
-}
-
-func (x *ListUploadedPackagesRequest) GetEcosystem() StorageUsageEcosystem {
-	if x != nil {
-		return x.Ecosystem
-	}
-	return StorageUsageEcosystem_STORAGE_USAGE_ECOSYSTEM_UNSPECIFIED
-}
-
-func (x *ListUploadedPackagesRequest) GetPageSize() int32 {
-	if x != nil {
-		return x.PageSize
-	}
-	return 0
-}
-
-func (x *ListUploadedPackagesRequest) GetPageToken() string {
-	if x != nil {
-		return x.PageToken
-	}
-	return ""
-}
-
-// ListUploadedPackagesResponse returns a page of uploaded packages.
-type ListUploadedPackagesResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The packages on this page.
-	UploadedPackages []*UploadedPackage `protobuf:"bytes,1,rep,name=uploaded_packages,json=uploadedPackages,proto3" json:"uploaded_packages,omitempty"`
-	// Token for the next page; empty when there are no more.
-	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUploadedPackagesResponse) Reset() {
-	*x = ListUploadedPackagesResponse{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUploadedPackagesResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUploadedPackagesResponse) ProtoMessage() {}
-
-func (x *ListUploadedPackagesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUploadedPackagesResponse.ProtoReflect.Descriptor instead.
-func (*ListUploadedPackagesResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *ListUploadedPackagesResponse) GetUploadedPackages() []*UploadedPackage {
-	if x != nil {
-		return x.UploadedPackages
-	}
-	return nil
-}
-
-func (x *ListUploadedPackagesResponse) GetNextPageToken() string {
-	if x != nil {
-		return x.NextPageToken
-	}
-	return ""
-}
-
-// UploadedPackage is a package an organization uploaded in one ecosystem.
-// (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: An uploaded package is not an addressable
-//	resource: it has no resource name, and name with ecosystem identifies
-//	it in the other calls. --)
-type UploadedPackage struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The package name, in the form DeleteUploadedVersion takes it.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Number of live uploaded versions of the package.
-	VersionCount  int64 `protobuf:"varint,2,opt,name=version_count,json=versionCount,proto3" json:"version_count,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UploadedPackage) Reset() {
-	*x = UploadedPackage{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UploadedPackage) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UploadedPackage) ProtoMessage() {}
-
-func (x *UploadedPackage) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UploadedPackage.ProtoReflect.Descriptor instead.
-func (*UploadedPackage) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{3}
-}
-
-func (x *UploadedPackage) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *UploadedPackage) GetVersionCount() int64 {
-	if x != nil {
-		return x.VersionCount
-	}
-	return 0
-}
-
-// ListUploadedVersionsRequest is the request message for
-// ListUploadedVersions.
-type ListUploadedVersionsRequest struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The organization that uploaded the package. It must be an organization,
-	// not a folder.
-	Parent string `protobuf:"bytes,1,opt,name=parent,proto3" json:"parent,omitempty"`
-	// The ecosystem of the package. UNSPECIFIED fails with INVALID_ARGUMENT.
-	Ecosystem StorageUsageEcosystem `protobuf:"varint,2,opt,name=ecosystem,proto3,enum=chainguard.platform.libraries.v2beta1.StorageUsageEcosystem" json:"ecosystem,omitempty"`
-	// The package name as the ecosystem spells it, as in
-	// DeleteUploadedVersionRequest.name. It is normalised as the ecosystem's
-	// registry normalises it, so a Python or NuGet name matches whatever its
-	// case. In the REST query, percent-encode it: an unencoded "+" reads as a
-	// space.
-	Name string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
-	// Maximum versions to return. Default 50, maximum 500; a larger value
-	// returns 500. A negative value fails with INVALID_ARGUMENT.
-	PageSize int32 `protobuf:"varint,4,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
-	// Opaque page token from a previous response. It is bound to the parent,
-	// ecosystem and normalised name it was issued for; reused with others it
-	// fails with INVALID_ARGUMENT.
-	PageToken     string `protobuf:"bytes,5,opt,name=page_token,json=pageToken,proto3" json:"page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUploadedVersionsRequest) Reset() {
-	*x = ListUploadedVersionsRequest{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUploadedVersionsRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUploadedVersionsRequest) ProtoMessage() {}
-
-func (x *ListUploadedVersionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUploadedVersionsRequest.ProtoReflect.Descriptor instead.
-func (*ListUploadedVersionsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{4}
-}
-
-func (x *ListUploadedVersionsRequest) GetParent() string {
-	if x != nil {
-		return x.Parent
-	}
-	return ""
-}
-
-func (x *ListUploadedVersionsRequest) GetEcosystem() StorageUsageEcosystem {
-	if x != nil {
-		return x.Ecosystem
-	}
-	return StorageUsageEcosystem_STORAGE_USAGE_ECOSYSTEM_UNSPECIFIED
-}
-
-func (x *ListUploadedVersionsRequest) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *ListUploadedVersionsRequest) GetPageSize() int32 {
-	if x != nil {
-		return x.PageSize
-	}
-	return 0
-}
-
-func (x *ListUploadedVersionsRequest) GetPageToken() string {
-	if x != nil {
-		return x.PageToken
-	}
-	return ""
-}
-
-// ListUploadedVersionsResponse returns a page of uploaded versions.
-type ListUploadedVersionsResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The versions on this page.
-	UploadedVersions []*UploadedVersion `protobuf:"bytes,1,rep,name=uploaded_versions,json=uploadedVersions,proto3" json:"uploaded_versions,omitempty"`
-	// Token for the next page; empty when there are no more.
-	NextPageToken string `protobuf:"bytes,2,opt,name=next_page_token,json=nextPageToken,proto3" json:"next_page_token,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ListUploadedVersionsResponse) Reset() {
-	*x = ListUploadedVersionsResponse{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ListUploadedVersionsResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ListUploadedVersionsResponse) ProtoMessage() {}
-
-func (x *ListUploadedVersionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ListUploadedVersionsResponse.ProtoReflect.Descriptor instead.
-func (*ListUploadedVersionsResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *ListUploadedVersionsResponse) GetUploadedVersions() []*UploadedVersion {
-	if x != nil {
-		return x.UploadedVersions
-	}
-	return nil
-}
-
-func (x *ListUploadedVersionsResponse) GetNextPageToken() string {
-	if x != nil {
-		return x.NextPageToken
-	}
-	return ""
-}
-
-// UploadedVersion is one live version of a package an organization uploaded.
-// (-- api-linter: core::0123::resource-annotation=disabled
-//
-//	aip.dev/not-precedent: An uploaded version is not an addressable
-//	resource: it has no resource name, and name with version and ecosystem
-//	identifies it in DeleteUploadedVersion. --)
-type UploadedVersion struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The package name, in the form DeleteUploadedVersion takes it.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The version, in the form DeleteUploadedVersion takes it.
-	Version string `protobuf:"bytes,2,opt,name=version,proto3" json:"version,omitempty"`
-	// The UIDP of the identity that pushed the version.
-	// (-- api-linter: core::0140::prepositions=disabled
-	//     aip.dev/not-precedent: "pushed_by" is the name the tenant store
-	//     keeps the pushing identity under. --)
-	PushedBy string `protobuf:"bytes,3,opt,name=pushed_by,json=pushedBy,proto3" json:"pushed_by,omitempty"`
-	// When the version was pushed.
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *UploadedVersion) Reset() {
-	*x = UploadedVersion{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *UploadedVersion) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*UploadedVersion) ProtoMessage() {}
-
-func (x *UploadedVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use UploadedVersion.ProtoReflect.Descriptor instead.
-func (*UploadedVersion) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *UploadedVersion) GetName() string {
-	if x != nil {
-		return x.Name
-	}
-	return ""
-}
-
-func (x *UploadedVersion) GetVersion() string {
-	if x != nil {
-		return x.Version
-	}
-	return ""
-}
-
-func (x *UploadedVersion) GetPushedBy() string {
-	if x != nil {
-		return x.PushedBy
-	}
-	return ""
-}
-
-func (x *UploadedVersion) GetCreateTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.CreateTime
-	}
-	return nil
-}
-
 // DeleteUploadedVersionRequest is the request message for
 // DeleteUploadedVersion.
 type DeleteUploadedVersionRequest struct {
@@ -601,7 +179,7 @@ type DeleteUploadedVersionRequest struct {
 
 func (x *DeleteUploadedVersionRequest) Reset() {
 	*x = DeleteUploadedVersionRequest{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[7]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -613,7 +191,7 @@ func (x *DeleteUploadedVersionRequest) String() string {
 func (*DeleteUploadedVersionRequest) ProtoMessage() {}
 
 func (x *DeleteUploadedVersionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[7]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -626,7 +204,7 @@ func (x *DeleteUploadedVersionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUploadedVersionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteUploadedVersionRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{7}
+	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *DeleteUploadedVersionRequest) GetParent() string {
@@ -679,7 +257,7 @@ type DeleteUploadedVersionResponse struct {
 
 func (x *DeleteUploadedVersionResponse) Reset() {
 	*x = DeleteUploadedVersionResponse{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[8]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -691,7 +269,7 @@ func (x *DeleteUploadedVersionResponse) String() string {
 func (*DeleteUploadedVersionResponse) ProtoMessage() {}
 
 func (x *DeleteUploadedVersionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[8]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -704,7 +282,7 @@ func (x *DeleteUploadedVersionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteUploadedVersionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteUploadedVersionResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{8}
+	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *DeleteUploadedVersionResponse) GetName() string {
@@ -746,7 +324,7 @@ type StorageUsage struct {
 
 func (x *StorageUsage) Reset() {
 	*x = StorageUsage{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[9]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +336,7 @@ func (x *StorageUsage) String() string {
 func (*StorageUsage) ProtoMessage() {}
 
 func (x *StorageUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[9]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +349,7 @@ func (x *StorageUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StorageUsage.ProtoReflect.Descriptor instead.
 func (*StorageUsage) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{9}
+	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *StorageUsage) GetEcosystemUsages() []*EcosystemStorageUsage {
@@ -801,7 +379,7 @@ type EcosystemStorageUsage struct {
 
 func (x *EcosystemStorageUsage) Reset() {
 	*x = EcosystemStorageUsage{}
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[10]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -813,7 +391,7 @@ func (x *EcosystemStorageUsage) String() string {
 func (*EcosystemStorageUsage) ProtoMessage() {}
 
 func (x *EcosystemStorageUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[10]
+	mi := &file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -826,7 +404,7 @@ func (x *EcosystemStorageUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EcosystemStorageUsage.ProtoReflect.Descriptor instead.
 func (*EcosystemStorageUsage) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *EcosystemStorageUsage) GetEcosystem() StorageUsageEcosystem {
@@ -854,43 +432,13 @@ var File_chainguard_platform_libraries_v2beta1_storage_usage_proto protoreflect.
 
 const file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDesc = "" +
 	"\n" +
-	"9chainguard/platform/libraries/v2beta1/storage_usage.proto\x12%chainguard.platform.libraries.v2beta1\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa0\x01\n" +
+	"9chainguard/platform/libraries/v2beta1/storage_usage.proto\x12%chainguard.platform.libraries.v2beta1\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xa0\x01\n" +
 	"\x16GetStorageUsageRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12b\n" +
 	"\n" +
 	"ecosystems\x18\x02 \x03(\x0e2<.chainguard.platform.libraries.v2beta1.StorageUsageEcosystemB\x04\xe2A\x01\x01R\n" +
-	"ecosystems\"\xeb\x01\n" +
-	"\x1bListUploadedPackagesRequest\x12\"\n" +
-	"\x06parent\x18\x01 \x01(\tB\n" +
-	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12`\n" +
-	"\tecosystem\x18\x02 \x01(\x0e2<.chainguard.platform.libraries.v2beta1.StorageUsageEcosystemB\x04\xe2A\x01\x02R\tecosystem\x12!\n" +
-	"\tpage_size\x18\x03 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
-	"\n" +
-	"page_token\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xab\x01\n" +
-	"\x1cListUploadedPackagesResponse\x12c\n" +
-	"\x11uploaded_packages\x18\x01 \x03(\v26.chainguard.platform.libraries.v2beta1.UploadedPackageR\x10uploadedPackages\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"J\n" +
-	"\x0fUploadedPackage\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12#\n" +
-	"\rversion_count\x18\x02 \x01(\x03R\fversionCount\"\x85\x02\n" +
-	"\x1bListUploadedVersionsRequest\x12\"\n" +
-	"\x06parent\x18\x01 \x01(\tB\n" +
-	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12`\n" +
-	"\tecosystem\x18\x02 \x01(\x0e2<.chainguard.platform.libraries.v2beta1.StorageUsageEcosystemB\x04\xe2A\x01\x02R\tecosystem\x12\x18\n" +
-	"\x04name\x18\x03 \x01(\tB\x04\xe2A\x01\x02R\x04name\x12!\n" +
-	"\tpage_size\x18\x04 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
-	"\n" +
-	"page_token\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\"\xab\x01\n" +
-	"\x1cListUploadedVersionsResponse\x12c\n" +
-	"\x11uploaded_versions\x18\x01 \x03(\v26.chainguard.platform.libraries.v2beta1.UploadedVersionR\x10uploadedVersions\x12&\n" +
-	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\"\xb1\x01\n" +
-	"\x0fUploadedVersion\x12\x18\n" +
-	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12\x1e\n" +
-	"\aversion\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\aversion\x12!\n" +
-	"\tpushed_by\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\bpushedBy\x12A\n" +
-	"\vcreate_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"createTime\"\xde\x01\n" +
+	"ecosystems\"\xde\x01\n" +
 	"\x1cDeleteUploadedVersionRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12`\n" +
@@ -914,15 +462,11 @@ const file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDesc = "
 	"\x1cSTORAGE_USAGE_ECOSYSTEM_JAVA\x10\x02\x12\"\n" +
 	"\x1eSTORAGE_USAGE_ECOSYSTEM_PYTHON\x10\x03\x12&\n" +
 	"\"STORAGE_USAGE_ECOSYSTEM_JAVASCRIPT\x10\x04\x12\"\n" +
-	"\x1eSTORAGE_USAGE_ECOSYSTEM_DOTNET\x10\x052\x91\f\n" +
+	"\x1eSTORAGE_USAGE_ECOSYSTEM_DOTNET\x10\x052\xc3\x06\n" +
 	"\x13StorageUsageService\x12\xdd\x02\n" +
 	"\x0fGetStorageUsage\x12=.chainguard.platform.libraries.v2beta1.GetStorageUsageRequest\x1a3.chainguard.platform.libraries.v2beta1.StorageUsage\"\xd5\x01\x82\xd3\xe4\x93\x02!\x12\x1f/libraries/v2beta1/storageUsage\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xdd\x0e\x9a\xaf\xa8\xd2\x05\x9b\x01\n" +
-	"\x90\x01Get an organization's Chainguard Libraries storage usage (bytes and version count) per ecosystem for artifacts the organization uploaded itself.\x18\x01 \x00(\x010\x00\x12\xe4\x02\n" +
-	"\x14ListUploadedPackages\x12B.chainguard.platform.libraries.v2beta1.ListUploadedPackagesRequest\x1aC.chainguard.platform.libraries.v2beta1.ListUploadedPackagesResponse\"\xc2\x01\x82\xd3\xe4\x93\x02%\x12#/libraries/v2beta1/uploadedPackages\x8a\xaf\xa8\xd2\x05\x02\x12\x00\x9a\xaf\xa8\xd2\x05\x88\x01\n" +
-	"~List the packages an organization uploaded to Chainguard Libraries in one ecosystem, with the number of live versions of each.\x18\x01 \x00(\x010\x00\x12\xe4\x02\n" +
-	"\x14ListUploadedVersions\x12B.chainguard.platform.libraries.v2beta1.ListUploadedVersionsRequest\x1aC.chainguard.platform.libraries.v2beta1.ListUploadedVersionsResponse\"\xc2\x01\x82\xd3\xe4\x93\x02%\x12#/libraries/v2beta1/uploadedVersions\x8a\xaf\xa8\xd2\x05\x02\x12\x00\x9a\xaf\xa8\xd2\x05\x88\x01\n" +
-	"~List the live versions of one package an organization uploaded to Chainguard Libraries, with who pushed each version and when.\x18\x01 \x00(\x010\x00\x12\xcb\x03\n" +
+	"\x90\x01Get an organization's Chainguard Libraries storage usage (bytes and version count) per ecosystem for artifacts the organization uploaded itself.\x18\x01 \x00(\x010\x00\x12\xcb\x03\n" +
 	"\x15DeleteUploadedVersion\x12C.chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest\x1aD.chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse\"\xa6\x02\x82\xd3\xe4\x93\x02%*#/libraries/v2beta1/uploadedVersions\x8a\xaf\xa8\xd2\x05\x02\x12\x00\x9a\xaf\xa8\xd2\x05\xa3\x01\n" +
 	"\x9a\x01Delete one version that the organization uploaded to Chainguard Libraries, with all of its files. The version stays reserved and cannot be uploaded again.\x10\x01 \x010\x00\xc2\xf0\x8e\xfc\vC\n" +
 	"8dev.chainguard.api.libraries.uploaded_version.deleted.v1\x12\x05group\x18\x01B\x80\x01\n" +
@@ -941,46 +485,30 @@ func file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDescGZIP(
 }
 
 var file_chainguard_platform_libraries_v2beta1_storage_usage_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_chainguard_platform_libraries_v2beta1_storage_usage_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_chainguard_platform_libraries_v2beta1_storage_usage_proto_goTypes = []any{
 	(StorageUsageEcosystem)(0),            // 0: chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
 	(*GetStorageUsageRequest)(nil),        // 1: chainguard.platform.libraries.v2beta1.GetStorageUsageRequest
-	(*ListUploadedPackagesRequest)(nil),   // 2: chainguard.platform.libraries.v2beta1.ListUploadedPackagesRequest
-	(*ListUploadedPackagesResponse)(nil),  // 3: chainguard.platform.libraries.v2beta1.ListUploadedPackagesResponse
-	(*UploadedPackage)(nil),               // 4: chainguard.platform.libraries.v2beta1.UploadedPackage
-	(*ListUploadedVersionsRequest)(nil),   // 5: chainguard.platform.libraries.v2beta1.ListUploadedVersionsRequest
-	(*ListUploadedVersionsResponse)(nil),  // 6: chainguard.platform.libraries.v2beta1.ListUploadedVersionsResponse
-	(*UploadedVersion)(nil),               // 7: chainguard.platform.libraries.v2beta1.UploadedVersion
-	(*DeleteUploadedVersionRequest)(nil),  // 8: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest
-	(*DeleteUploadedVersionResponse)(nil), // 9: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse
-	(*StorageUsage)(nil),                  // 10: chainguard.platform.libraries.v2beta1.StorageUsage
-	(*EcosystemStorageUsage)(nil),         // 11: chainguard.platform.libraries.v2beta1.EcosystemStorageUsage
-	(*timestamppb.Timestamp)(nil),         // 12: google.protobuf.Timestamp
+	(*DeleteUploadedVersionRequest)(nil),  // 2: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest
+	(*DeleteUploadedVersionResponse)(nil), // 3: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse
+	(*StorageUsage)(nil),                  // 4: chainguard.platform.libraries.v2beta1.StorageUsage
+	(*EcosystemStorageUsage)(nil),         // 5: chainguard.platform.libraries.v2beta1.EcosystemStorageUsage
 }
 var file_chainguard_platform_libraries_v2beta1_storage_usage_proto_depIdxs = []int32{
-	0,  // 0: chainguard.platform.libraries.v2beta1.GetStorageUsageRequest.ecosystems:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
-	0,  // 1: chainguard.platform.libraries.v2beta1.ListUploadedPackagesRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
-	4,  // 2: chainguard.platform.libraries.v2beta1.ListUploadedPackagesResponse.uploaded_packages:type_name -> chainguard.platform.libraries.v2beta1.UploadedPackage
-	0,  // 3: chainguard.platform.libraries.v2beta1.ListUploadedVersionsRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
-	7,  // 4: chainguard.platform.libraries.v2beta1.ListUploadedVersionsResponse.uploaded_versions:type_name -> chainguard.platform.libraries.v2beta1.UploadedVersion
-	12, // 5: chainguard.platform.libraries.v2beta1.UploadedVersion.create_time:type_name -> google.protobuf.Timestamp
-	0,  // 6: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
-	0,  // 7: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
-	11, // 8: chainguard.platform.libraries.v2beta1.StorageUsage.ecosystem_usages:type_name -> chainguard.platform.libraries.v2beta1.EcosystemStorageUsage
-	0,  // 9: chainguard.platform.libraries.v2beta1.EcosystemStorageUsage.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
-	1,  // 10: chainguard.platform.libraries.v2beta1.StorageUsageService.GetStorageUsage:input_type -> chainguard.platform.libraries.v2beta1.GetStorageUsageRequest
-	2,  // 11: chainguard.platform.libraries.v2beta1.StorageUsageService.ListUploadedPackages:input_type -> chainguard.platform.libraries.v2beta1.ListUploadedPackagesRequest
-	5,  // 12: chainguard.platform.libraries.v2beta1.StorageUsageService.ListUploadedVersions:input_type -> chainguard.platform.libraries.v2beta1.ListUploadedVersionsRequest
-	8,  // 13: chainguard.platform.libraries.v2beta1.StorageUsageService.DeleteUploadedVersion:input_type -> chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest
-	10, // 14: chainguard.platform.libraries.v2beta1.StorageUsageService.GetStorageUsage:output_type -> chainguard.platform.libraries.v2beta1.StorageUsage
-	3,  // 15: chainguard.platform.libraries.v2beta1.StorageUsageService.ListUploadedPackages:output_type -> chainguard.platform.libraries.v2beta1.ListUploadedPackagesResponse
-	6,  // 16: chainguard.platform.libraries.v2beta1.StorageUsageService.ListUploadedVersions:output_type -> chainguard.platform.libraries.v2beta1.ListUploadedVersionsResponse
-	9,  // 17: chainguard.platform.libraries.v2beta1.StorageUsageService.DeleteUploadedVersion:output_type -> chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	0, // 0: chainguard.platform.libraries.v2beta1.GetStorageUsageRequest.ecosystems:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
+	0, // 1: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
+	0, // 2: chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
+	5, // 3: chainguard.platform.libraries.v2beta1.StorageUsage.ecosystem_usages:type_name -> chainguard.platform.libraries.v2beta1.EcosystemStorageUsage
+	0, // 4: chainguard.platform.libraries.v2beta1.EcosystemStorageUsage.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.StorageUsageEcosystem
+	1, // 5: chainguard.platform.libraries.v2beta1.StorageUsageService.GetStorageUsage:input_type -> chainguard.platform.libraries.v2beta1.GetStorageUsageRequest
+	2, // 6: chainguard.platform.libraries.v2beta1.StorageUsageService.DeleteUploadedVersion:input_type -> chainguard.platform.libraries.v2beta1.DeleteUploadedVersionRequest
+	4, // 7: chainguard.platform.libraries.v2beta1.StorageUsageService.GetStorageUsage:output_type -> chainguard.platform.libraries.v2beta1.StorageUsage
+	3, // 8: chainguard.platform.libraries.v2beta1.StorageUsageService.DeleteUploadedVersion:output_type -> chainguard.platform.libraries.v2beta1.DeleteUploadedVersionResponse
+	7, // [7:9] is the sub-list for method output_type
+	5, // [5:7] is the sub-list for method input_type
+	5, // [5:5] is the sub-list for extension type_name
+	5, // [5:5] is the sub-list for extension extendee
+	0, // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_libraries_v2beta1_storage_usage_proto_init() }
@@ -994,7 +522,7 @@ func file_chainguard_platform_libraries_v2beta1_storage_usage_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDesc), len(file_chainguard_platform_libraries_v2beta1_storage_usage_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

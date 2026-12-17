@@ -22,7 +22,6 @@ type Clients interface {
 	Bindings() BindingsClient
 	Decisions() DecisionsClient
 	Overrides() OverridesClient
-	Waivers() WaiversClient
 
 	Close() error
 }
@@ -51,7 +50,6 @@ func NewClients(ctx context.Context, addr string, token string) (Clients, error)
 		bindings:  NewBindingsClient(conn),
 		decisions: NewDecisionsClient(conn),
 		overrides: NewOverridesClient(conn),
-		waivers:   NewWaiversClient(conn),
 
 		conn: conn,
 	}, nil
@@ -63,7 +61,6 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 		bindings:  NewBindingsClient(conn),
 		decisions: NewDecisionsClient(conn),
 		overrides: NewOverridesClient(conn),
-		waivers:   NewWaiversClient(conn),
 		// conn is not set, this client struct does not own closing it.
 	}
 }
@@ -73,7 +70,6 @@ type clients struct {
 	bindings  BindingsClient
 	decisions DecisionsClient
 	overrides OverridesClient
-	waivers   WaiversClient
 
 	conn *grpc.ClientConn
 }
@@ -92,10 +88,6 @@ func (c *clients) Decisions() DecisionsClient {
 
 func (c *clients) Overrides() OverridesClient {
 	return c.overrides
-}
-
-func (c *clients) Waivers() WaiversClient {
-	return c.waivers
 }
 
 func (c *clients) Close() error {

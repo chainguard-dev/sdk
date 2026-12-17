@@ -200,22 +200,19 @@ type Upload struct {
 	// "sha256:<64-hex>". Recorded as a claim and checked by a hunt over the
 	// decrypted bytes.
 	BundleSha256 string `protobuf:"bytes,6,opt,name=bundle_sha256,json=bundleSha256,proto3" json:"bundle_sha256,omitempty"`
-	// file_count is the number of regular files in the bundle. Until a hunt
-	// opens the bundle, it's the count the client declared at CreateUpload, and
-	// after, the count in the bundle's manifest. Unset while neither is known.
-	// A declared count of 0 also reads as unset until a hunt opens the bundle.
-	FileCount *int64 `protobuf:"varint,7,opt,name=file_count,json=fileCount,proto3,oneof" json:"file_count,omitempty"`
-	// content_bytes is the total content size of those files, known when
-	// file_count is.
-	ContentBytes *int64 `protobuf:"varint,8,opt,name=content_bytes,json=contentBytes,proto3,oneof" json:"content_bytes,omitempty"`
+	// file_count is the number of regular files the bundle's manifest declares.
+	// Zero until a hunt has opened the bundle.
+	FileCount int64 `protobuf:"varint,7,opt,name=file_count,json=fileCount,proto3" json:"file_count,omitempty"`
+	// content_bytes is the total content size of those files. Zero until a hunt
+	// has opened the bundle.
+	ContentBytes int64 `protobuf:"varint,8,opt,name=content_bytes,json=contentBytes,proto3" json:"content_bytes,omitempty"`
 	// dropped_entry_count is the number of candidate source entries omitted
 	// during packaging because the bundle format could not represent them.
 	// Zero until a hunt has opened the bundle.
 	DroppedEntryCount int64 `protobuf:"varint,9,opt,name=dropped_entry_count,json=droppedEntryCount,proto3" json:"dropped_entry_count,omitempty"`
 	// create_time is when the upload was recorded.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
-	// update_time is when the upload last changed, such as its display_name or
-	// status.
+	// update_time is when the upload last changed status.
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,11,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
 	// display_name labels the upload wherever it's listed. It's at most 64
 	// printable characters, need not be unique, and is empty when none was
@@ -310,15 +307,15 @@ func (x *Upload) GetBundleSha256() string {
 }
 
 func (x *Upload) GetFileCount() int64 {
-	if x != nil && x.FileCount != nil {
-		return *x.FileCount
+	if x != nil {
+		return x.FileCount
 	}
 	return 0
 }
 
 func (x *Upload) GetContentBytes() int64 {
-	if x != nil && x.ContentBytes != nil {
-		return *x.ContentBytes
+	if x != nil {
+		return x.ContentBytes
 	}
 	return 0
 }
@@ -502,40 +499,23 @@ type CreateUploadRequest struct {
 	// verify it, and records it as a claim for a hunt to check after decryption.
 	BundleSha256 string `protobuf:"bytes,4,opt,name=bundle_sha256,json=bundleSha256,proto3" json:"bundle_sha256,omitempty"`
 	// report_public_key is the DER SubjectPublicKeyInfo of the organization's
-	// RSA-OAEP-3072 report key. A hunt over the upload takes it, unless
-	// CreateHuntRequest.report_public_key gives one, and the hunt's report key
-	// is wrapped to it for delivery. The customer holds the private half.
-	// Chainguard keeps its own wrapped copy of the report key for audited
-	// review, as the Reports service describes.
+	// RSA-OAEP-3072 report key. Each hunt's report key is wrapped to it for
+	// delivery, and the customer holds the private half. Chainguard keeps its
+	// own wrapped copy of the report key for audited review, as the Reports
+	// service describes.
 	//
-	// An organization has one report key at a time: the first keyed upload or
-	// hunt sets it, and an upload or hunt carrying a different key fails with
-	// FAILED_PRECONDITION naming the active key's SHA-256. The key stays
-	// active while the organization has a keyed upload that retention hasn't
-	// purged, or a keyed hunt that can still deliver a report. Until the
-	// harness serves CreateHuntRequest.report_public_key, only keyed uploads
-	// keep it active. A key that harness.ParseReportPublicKey refuses (not DER,
-	// not RSA-3072, or unusable with RSA-OAEP-SHA256) fails with
-	// INVALID_ARGUMENT. Omit it to leave the key to the hunt, or for an upload
+	// An organization has one report key, sent on every keyed upload: the first
+	// keyed upload sets it, and a later one carrying a different key fails with
+	// FAILED_PRECONDITION naming the active key's SHA-256. A key that
+	// harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+	// with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Omit it for an upload
 	// whose report is delivered by hand.
-	// Until the harness serves CreateHuntRequest.report_public_key, a hunt
-	// can't supply the key, so a keyless upload's report is delivered by hand.
 	ReportPublicKey []byte `protobuf:"bytes,5,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
 	// display_name is the upload's label, Upload.display_name. Outside that
 	// field's limits it fails with INVALID_ARGUMENT. Until the harness stores
 	// names, a non-empty display_name fails with UNIMPLEMENTED and creates
 	// nothing.
-	DisplayName string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// file_count is the number of regular files the bundle's manifest declares.
-	// Upload.file_count reports it until a hunt opens the bundle and counts the
-	// files itself. A count below 0 or above 250,000 fails with
-	// INVALID_ARGUMENT. Omit it to leave Upload.file_count unset until then.
-	FileCount *int64 `protobuf:"varint,7,opt,name=file_count,json=fileCount,proto3,oneof" json:"file_count,omitempty"`
-	// content_bytes is the total content size of those files, as the manifest
-	// declares it. A size below 0 or above 5 GiB, or a content_bytes sent
-	// without file_count, fails with INVALID_ARGUMENT. A file_count sent
-	// without it means 0 bytes.
-	ContentBytes  *int64 `protobuf:"varint,8,opt,name=content_bytes,json=contentBytes,proto3,oneof" json:"content_bytes,omitempty"`
+	DisplayName   string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -610,20 +590,6 @@ func (x *CreateUploadRequest) GetDisplayName() string {
 		return x.DisplayName
 	}
 	return ""
-}
-
-func (x *CreateUploadRequest) GetFileCount() int64 {
-	if x != nil && x.FileCount != nil {
-		return *x.FileCount
-	}
-	return 0
-}
-
-func (x *CreateUploadRequest) GetContentBytes() int64 {
-	if x != nil && x.ContentBytes != nil {
-		return *x.ContentBytes
-	}
-	return 0
 }
 
 // CreateUploadResponse is the recorded upload and how to send its bundle.
@@ -1200,7 +1166,7 @@ var File_chainguard_platform_harness_v1alpha2_uploads_proto protoreflect.FileDes
 
 const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\n" +
-	"2chainguard/platform/harness/v1alpha2/uploads.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a0chainguard/platform/harness/v1alpha2/hunts.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xcd\x06\n" +
+	"2chainguard/platform/harness/v1alpha2/uploads.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x18annotations/events.proto\x1a\x15annotations/mcp.proto\x1a0chainguard/platform/harness/v1alpha2/hunts.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xa2\x06\n" +
 	"\x06Upload\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12P\n" +
 	"\x06status\x18\x02 \x01(\x0e22.chainguard.platform.harness.v1alpha2.UploadStatusB\x04\xe2A\x01\x03R\x06status\x12l\n" +
@@ -1208,10 +1174,10 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\renvelope_size\x18\x04 \x01(\x03B\x04\xe2A\x01\x03R\fenvelopeSize\x12%\n" +
 	"\vbundle_size\x18\x05 \x01(\x03B\x04\xe2A\x01\x03R\n" +
 	"bundleSize\x12)\n" +
-	"\rbundle_sha256\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\fbundleSha256\x12(\n" +
+	"\rbundle_sha256\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\fbundleSha256\x12#\n" +
 	"\n" +
-	"file_count\x18\a \x01(\x03B\x04\xe2A\x01\x03H\x00R\tfileCount\x88\x01\x01\x12.\n" +
-	"\rcontent_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03H\x01R\fcontentBytes\x88\x01\x01\x124\n" +
+	"file_count\x18\a \x01(\x03B\x04\xe2A\x01\x03R\tfileCount\x12)\n" +
+	"\rcontent_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x03R\fcontentBytes\x124\n" +
 	"\x13dropped_entry_count\x18\t \x01(\x03B\x04\xe2A\x01\x03R\x11droppedEntryCount\x12A\n" +
 	"\vcreate_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
@@ -1221,9 +1187,7 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\fdisplay_name\x18\f \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12A\n" +
 	"\vexpire_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"expireTime\x12M\n" +
-	"\x05hunts\x18\x0e \x03(\v21.chainguard.platform.harness.v1alpha2.HuntSummaryB\x04\xe2A\x01\x03R\x05huntsB\r\n" +
-	"\v_file_countB\x10\n" +
-	"\x0e_content_bytes\"A\n" +
+	"\x05hunts\x18\x0e \x03(\v21.chainguard.platform.harness.v1alpha2.HuntSummaryB\x04\xe2A\x01\x03R\x05hunts\"A\n" +
 	"\x16GetOrgPublicKeyRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\"_\n" +
@@ -1231,7 +1195,7 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"\x03pem\x18\x01 \x01(\tR\x03pem\x12\x1c\n" +
 	"\talgorithm\x18\x02 \x01(\tR\talgorithm\x12\x1f\n" +
 	"\vkey_version\x18\x03 \x01(\tR\n" +
-	"keyVersion\"\x91\x03\n" +
+	"keyVersion\"\x96\x02\n" +
 	"\x13CreateUploadRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12)\n" +
@@ -1240,12 +1204,7 @@ const file_chainguard_platform_harness_v1alpha2_uploads_proto_rawDesc = "" +
 	"bundleSize\x12)\n" +
 	"\rbundle_sha256\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\fbundleSha256\x120\n" +
 	"\x11report_public_key\x18\x05 \x01(\fB\x04\xe2A\x01\x01R\x0freportPublicKey\x12'\n" +
-	"\fdisplay_name\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\x12(\n" +
-	"\n" +
-	"file_count\x18\a \x01(\x03B\x04\xe2A\x01\x01H\x00R\tfileCount\x88\x01\x01\x12.\n" +
-	"\rcontent_bytes\x18\b \x01(\x03B\x04\xe2A\x01\x01H\x01R\fcontentBytes\x88\x01\x01B\r\n" +
-	"\v_file_countB\x10\n" +
-	"\x0e_content_bytes\"\x80\x01\n" +
+	"\fdisplay_name\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\vdisplayName\"\x80\x01\n" +
 	"\x14CreateUploadResponse\x12D\n" +
 	"\x06upload\x18\x01 \x01(\v2,.chainguard.platform.harness.v1alpha2.UploadR\x06upload\x12\"\n" +
 	"\rmax_part_size\x18\x02 \x01(\x03R\vmaxPartSize\"\x8b\x01\n" +
@@ -1406,8 +1365,6 @@ func file_chainguard_platform_harness_v1alpha2_uploads_proto_init() {
 		return
 	}
 	file_chainguard_platform_harness_v1alpha2_hunts_proto_init()
-	file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[0].OneofWrappers = []any{}
-	file_chainguard_platform_harness_v1alpha2_uploads_proto_msgTypes[3].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

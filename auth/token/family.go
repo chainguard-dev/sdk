@@ -73,18 +73,6 @@ var (
 	// package deliberately knows nothing about that.
 	ErrPresentedTokenSuperseded = errors.New("token: the presented refresh token was superseded")
 
-	// ErrPresentedTokenRevoked is what an ExchangeFunc returns, or wraps, to
-	// report that the issuer will never accept the presented token again: it
-	// revoked the token's family on this presentation, or holds no key for the
-	// token at all, as after an earlier revocation. Refresh discards the family
-	// as it does for ErrPresentedTokenSuperseded. There is no replay left to
-	// prevent, but a kept token is presented, and refused, on every later run,
-	// and a caller with no terminal never gets past it to a new login.
-	//
-	// Recognizing the refusal is the caller's job, as it is for
-	// ErrPresentedTokenSuperseded.
-	ErrPresentedTokenRevoked = errors.New("token: the presented refresh token was revoked")
-
 	errNoIssuer = errors.New("token: refresh-token families require WithIssuer")
 	errAlias    = errors.New("token: refresh-token families do not support WithAlias")
 )
@@ -108,10 +96,9 @@ type ExchangeFunc func(ctx context.Context, refreshToken string) (successor stri
 // ErrSuccessorNotStored after a successful exchange whose result could not be
 // written.
 //
-// The exchange errors it acts on are ErrPresentedTokenSuperseded and
-// ErrPresentedTokenRevoked: the family and the per-audience copies of its token
-// are discarded before the error is returned, so the refused token is never
-// presented again. The error still
+// The one exchange error it acts on is ErrPresentedTokenSuperseded: the family
+// and the per-audience copies of its token are discarded before the error is
+// returned, so the refused token is never presented again. The error still
 // wraps what exchange returned, so a caller can re-authenticate on it as
 // before; what it can no longer do is retry with the same token.
 func Refresh(ctx context.Context, audience string, exchange ExchangeFunc, opts ...Option) error {
@@ -137,7 +124,7 @@ func Refresh(ctx context.Context, audience string, exchange ExchangeFunc, opts .
 	presented := f.Token
 	successor, err := exchange(ctx, presented)
 	if err != nil {
-		if errors.Is(err, ErrPresentedTokenSuperseded) || errors.Is(err, ErrPresentedTokenRevoked) {
+		if errors.Is(err, ErrPresentedTokenSuperseded) {
 			// Discard here rather than leaving it to whoever handles the
 			// error. A caller with no terminal cannot re-authenticate, and
 			// re-authenticating is not the same as discarding: nothing else on

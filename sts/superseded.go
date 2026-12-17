@@ -22,25 +22,11 @@ const (
 	// constants live in a package outside this module.
 	supersededErrorDomain = "oidc.chainguard.dev"
 	supersededErrorReason = "REFRESH_TOKEN_SUPERSEDED"
-
-	// familyRevokedErrorReason and unknownKeyErrorReason, in the same domain,
-	// are the issuer's INVALID_ARGUMENT refusals of a token it will never
-	// accept again: a replay, which revoked the token's family, and a token
-	// whose key it does not hold, such as any member of a revoked family.
-	familyRevokedErrorReason = "REFRESH_TOKEN_FAMILY_REVOKED"
-	unknownKeyErrorReason    = "REFRESH_TOKEN_UNKNOWN_KEY"
 )
 
 // AsSupersededRefreshToken marks err as token.ErrPresentedTokenSuperseded when
 // the issuer refused the presented refresh token because it had already been
-// superseded, as token.ErrPresentedTokenRevoked when the issuer refused it for
-// good (its family revoked, or its key unknown), and returns err unchanged
-// otherwise. A nil error stays nil.
-//
-// A revoked token is discarded for a different reason than a superseded one:
-// there is no replay left to prevent, but a kept token is presented and
-// refused on every later run, and a client with no terminal never gets past it
-// to a new login.
+// superseded, and returns err unchanged otherwise. A nil error stays nil.
 //
 // Every caller that runs an Exchanger's Refresh inside token.Refresh should
 // pass the exchange error through this, so that token.Refresh discards the
@@ -63,20 +49,16 @@ func AsSupersededRefreshToken(err error) error {
 		return nil
 	}
 	st, ok := status.FromError(err)
-	if !ok {
+	if !ok || st.Code() != codes.Unauthenticated {
 		return err
 	}
 	for _, d := range st.Details() {
 		info, ok := d.(*errdetails.ErrorInfo)
-		if !ok || info.GetDomain() != supersededErrorDomain {
+		if !ok {
 			continue
 		}
-		switch {
-		case st.Code() == codes.Unauthenticated && info.GetReason() == supersededErrorReason:
+		if info.GetDomain() == supersededErrorDomain && info.GetReason() == supersededErrorReason {
 			return fmt.Errorf("%w: %w", token.ErrPresentedTokenSuperseded, err)
-		case st.Code() == codes.InvalidArgument &&
-			(info.GetReason() == familyRevokedErrorReason || info.GetReason() == unknownKeyErrorReason):
-			return fmt.Errorf("%w: %w", token.ErrPresentedTokenRevoked, err)
 		}
 	}
 	return err

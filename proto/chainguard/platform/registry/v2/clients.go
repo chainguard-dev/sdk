@@ -20,7 +20,6 @@ type Clients interface {
 	TagsService() TagsServiceClient
 	ImagesService() ImagesServiceClient
 	StigReportsService() StigReportsServiceClient
-	ShieldsService() ShieldsServiceClient
 
 	// Iterator methods for pagination - Repos
 	ListReposIter(ctx context.Context, req *ListReposRequest) iter.Seq2[*Repo, error]
@@ -44,7 +43,6 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 		tagsService:        NewTagsServiceClient(conn),
 		imagesService:      NewImagesServiceClient(conn),
 		stigReportsService: NewStigReportsServiceClient(conn),
-		shieldsService:     NewShieldsServiceClient(conn),
 		// conn is not set, this client struct does not own closing it
 	}
 }
@@ -54,7 +52,6 @@ type clients struct {
 	tagsService        TagsServiceClient
 	imagesService      ImagesServiceClient
 	stigReportsService StigReportsServiceClient
-	shieldsService     ShieldsServiceClient
 
 	conn *grpc.ClientConn
 }
@@ -73,10 +70,6 @@ func (c *clients) ImagesService() ImagesServiceClient {
 
 func (c *clients) StigReportsService() StigReportsServiceClient {
 	return c.stigReportsService
-}
-
-func (c *clients) ShieldsService() ShieldsServiceClient {
-	return c.shieldsService
 }
 
 func (c *clients) Close() error {

@@ -23,7 +23,6 @@ type MockPoliciesClients struct {
 	BindingsOnClient  MockBindingsClient
 	DecisionsOnClient MockDecisionsClient
 	OverridesOnClient MockOverridesClient
-	WaiversOnClient   MockWaiversClient
 
 	OnClose error
 }
@@ -42,10 +41,6 @@ func (m MockPoliciesClients) Decisions() policies.DecisionsClient {
 
 func (m MockPoliciesClients) Overrides() policies.OverridesClient {
 	return &m.OverridesOnClient
-}
-
-func (m MockPoliciesClients) Waivers() policies.WaiversClient {
-	return &m.WaiversOnClient
 }
 
 func (m MockPoliciesClients) Close() error {
@@ -290,7 +285,6 @@ type MockOverridesClient struct {
 
 	OnCreateOverride []OnCreateOverride
 	OnListOverrides  []OnListOverrides
-	OnUpdateOverride []OnUpdateOverride
 	OnDeleteOverride []OnDeleteOverride
 }
 
@@ -304,12 +298,6 @@ type OnListOverrides struct {
 	Given *policies.OverrideFilter
 	List  *policies.OverrideList
 	Error error
-}
-
-type OnUpdateOverride struct {
-	Given   *policies.UpdateOverrideRequest
-	Updated *policies.Override
-	Error   error
 }
 
 type OnDeleteOverride struct {
@@ -335,123 +323,10 @@ func (m *MockOverridesClient) ListOverrides(_ context.Context, given *policies.O
 	return nil, fmt.Errorf("mock not found for %v", given)
 }
 
-func (m *MockOverridesClient) UpdateOverride(_ context.Context, given *policies.UpdateOverrideRequest, _ ...grpc.CallOption) (*policies.Override, error) {
-	for _, o := range m.OnUpdateOverride {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.Updated, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
 func (m *MockOverridesClient) DeleteOverride(_ context.Context, given *policies.DeleteOverrideRequest, _ ...grpc.CallOption) (*emptypb.Empty, error) {
 	for _, o := range m.OnDeleteOverride {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return &emptypb.Empty{}, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
-// MockWaiversClient mocks the Waivers service.
-var _ policies.WaiversClient = (*MockWaiversClient)(nil)
-
-type MockWaiversClient struct {
-	policies.WaiversClient
-
-	OnCreateWaiver  []OnCreateWaiver
-	OnGetWaiver     []OnGetWaiver
-	OnListWaivers   []OnListWaivers
-	OnCancelWaiver  []OnCancelWaiver
-	OnApproveWaiver []OnApproveWaiver
-	OnDenyWaiver    []OnDenyWaiver
-}
-
-type OnCreateWaiver struct {
-	Given   *policies.CreateWaiverRequest
-	Created *policies.Waiver
-	Error   error
-}
-
-type OnGetWaiver struct {
-	Given  *policies.GetWaiverRequest
-	Waiver *policies.Waiver
-	Error  error
-}
-
-type OnListWaivers struct {
-	Given *policies.WaiverFilter
-	List  *policies.WaiverList
-	Error error
-}
-
-type OnCancelWaiver struct {
-	Given  *policies.CancelWaiverRequest
-	Waiver *policies.Waiver
-	Error  error
-}
-
-type OnApproveWaiver struct {
-	Given  *policies.ApproveWaiverRequest
-	Waiver *policies.Waiver
-	Error  error
-}
-
-type OnDenyWaiver struct {
-	Given  *policies.DenyWaiverRequest
-	Waiver *policies.Waiver
-	Error  error
-}
-
-func (m *MockWaiversClient) CreateWaiver(_ context.Context, given *policies.CreateWaiverRequest, _ ...grpc.CallOption) (*policies.Waiver, error) {
-	for _, o := range m.OnCreateWaiver {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.Created, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
-func (m *MockWaiversClient) GetWaiver(_ context.Context, given *policies.GetWaiverRequest, _ ...grpc.CallOption) (*policies.Waiver, error) {
-	for _, o := range m.OnGetWaiver {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.Waiver, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
-func (m *MockWaiversClient) ListWaivers(_ context.Context, given *policies.WaiverFilter, _ ...grpc.CallOption) (*policies.WaiverList, error) {
-	for _, o := range m.OnListWaivers {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.List, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
-func (m *MockWaiversClient) CancelWaiver(_ context.Context, given *policies.CancelWaiverRequest, _ ...grpc.CallOption) (*policies.Waiver, error) {
-	for _, o := range m.OnCancelWaiver {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.Waiver, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
-func (m *MockWaiversClient) ApproveWaiver(_ context.Context, given *policies.ApproveWaiverRequest, _ ...grpc.CallOption) (*policies.Waiver, error) {
-	for _, o := range m.OnApproveWaiver {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.Waiver, o.Error
-		}
-	}
-	return nil, fmt.Errorf("mock not found for %v", given)
-}
-
-func (m *MockWaiversClient) DenyWaiver(_ context.Context, given *policies.DenyWaiverRequest, _ ...grpc.CallOption) (*policies.Waiver, error) {
-	for _, o := range m.OnDenyWaiver {
-		if cmp.Equal(o.Given, given, protocmp.Transform()) {
-			return o.Waiver, o.Error
 		}
 	}
 	return nil, fmt.Errorf("mock not found for %v", given)

@@ -1081,58 +1081,46 @@ func TestDeleteAll_RemovesFamilies(t *testing.T) {
 }
 
 // TestRefresh_DiscardsSupersededToken is the client floor for the issuer's
-// refusals of a dead token. A caller that cannot re-authenticate -- a
-// credential helper, a --refresh-only service -- has nowhere to go when the
-// exchange is refused, and nothing else on a rejection path deletes a stored
-// refresh token. A superseded token that survived would next be presented
+// grace-window refusal. A caller that cannot re-authenticate -- a credential
+// helper, a --refresh-only service -- has nowhere to go when the exchange is
+// refused, and nothing else on a rejection path deletes a stored refresh
+// token. If the refused token survived, its next presentation would land
 // outside the issuer's grace window, which is replay, and the issuer would
-// revoke the whole family. A revoked one would be presented, and refused, on
-// every later run.
+// revoke the whole family.
 func TestRefresh_DiscardsSupersededToken(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		refusal error
-	}{
-		{"superseded", ErrPresentedTokenSuperseded},
-		{"revoked", ErrPresentedTokenRevoked},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			isolateCache(t)
+	isolateCache(t)
 
-			session := login(issuerA, "alice", audAPI, audReg)
-			presented := familyToken(t, session)
-			mustSaveFamily(t, presented, issuerA, audAPI, audReg)
+	session := login(issuerA, "alice", audAPI, audReg)
+	presented := familyToken(t, session)
+	mustSaveFamily(t, presented, issuerA, audAPI, audReg)
 
-			refused := fmt.Errorf("%w: rpc error", tc.refusal)
-			err := Refresh(t.Context(), audAPI, func(context.Context, string) (string, error) {
-				return "", refused
-			}, WithIssuer(issuerA))
-			if !errors.Is(err, tc.refusal) {
-				t.Fatalf("Refresh() = %v, want it to wrap %v", err, tc.refusal)
-			}
+	refused := fmt.Errorf("%w: rpc error: code = Unauthenticated", ErrPresentedTokenSuperseded)
+	err := Refresh(t.Context(), audAPI, func(context.Context, string) (string, error) {
+		return "", refused
+	}, WithIssuer(issuerA))
+	if !errors.Is(err, ErrPresentedTokenSuperseded) {
+		t.Fatalf("Refresh() = %v, want it to wrap ErrPresentedTokenSuperseded", err)
+	}
 
-			// Both audiences, not just the one refreshed: the family covered
-			// both, and one surviving copy is a token that gets adopted and
-			// presented again.
-			for _, aud := range []string{audAPI, audReg} {
-				if tok, err := loadString(t, aud, WithIssuer(issuerA)); !errors.Is(err, fs.ErrNotExist) {
-					t.Errorf("Load(%s) = %q, %v; want the refused token gone", aud, tok, err)
-				}
-				if perAudienceExists(t, aud) {
-					t.Errorf("per-audience copy for %s survived the refusal", aud)
-				}
-			}
+	// Both audiences, not just the one refreshed: the family covered both, and
+	// one surviving copy is a token that gets adopted and presented again.
+	for _, aud := range []string{audAPI, audReg} {
+		if tok, err := loadString(t, aud, WithIssuer(issuerA)); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("Load(%s) = %q, %v; want the refused token gone", aud, tok, err)
+		}
+		if perAudienceExists(t, aud) {
+			t.Errorf("per-audience copy for %s survived the refusal", aud)
+		}
+	}
 
-			// The point of the discard: nothing is left to present on the next run.
-			var presentedAgain []string
-			err = Refresh(t.Context(), audReg, func(_ context.Context, tok string) (string, error) {
-				presentedAgain = append(presentedAgain, tok)
-				return "", nil
-			}, WithIssuer(issuerA))
-			if !errors.Is(err, fs.ErrNotExist) || len(presentedAgain) != 0 {
-				t.Errorf("second Refresh() = %v, presenting %q; want fs.ErrNotExist and nothing presented", err, presentedAgain)
-			}
-		})
+	// The point of the discard: nothing is left to present on the next run.
+	var presentedAgain []string
+	err = Refresh(t.Context(), audReg, func(_ context.Context, tok string) (string, error) {
+		presentedAgain = append(presentedAgain, tok)
+		return "", nil
+	}, WithIssuer(issuerA))
+	if !errors.Is(err, fs.ErrNotExist) || len(presentedAgain) != 0 {
+		t.Errorf("second Refresh() = %v, presenting %q; want fs.ErrNotExist and nothing presented", err, presentedAgain)
 	}
 }
 

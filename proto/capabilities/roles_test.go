@@ -360,53 +360,22 @@ func TestScimCaps(t *testing.T) {
 	}
 }
 
-// TestPolicyOverrideCaps checks that a role that can grant an override can also
-// edit and revoke it.
-func TestPolicyOverrideCaps(t *testing.T) {
-	writeCaps := []Capability{
-		Capability_CAP_POLICIES_OVERRIDE_CREATE,
-		Capability_CAP_POLICIES_OVERRIDE_UPDATE,
-		Capability_CAP_POLICIES_OVERRIDE_DELETE,
-	}
-	for _, tt := range []struct {
-		name string
-		caps []Capability
-		want bool
-	}{
-		{name: "OwnerCaps", caps: OwnerCaps, want: true},
-		{name: "EditorCaps", caps: EditorCaps, want: false},
-		{name: "ViewerCaps", caps: ViewerCaps, want: false},
-		{name: "ConsoleViewerCaps", caps: ConsoleViewerCaps, want: false},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			for _, c := range writeCaps {
-				if got := slices.Contains(tt.caps, c); got != tt.want {
-					t.Errorf("%s holds %v: got = %v, want = %v", tt.name, c, got, tt.want)
-				}
-			}
-		})
-	}
-}
-
 func TestCustomerRegistryCaps(t *testing.T) {
 	for _, tt := range []struct {
-		name              string
-		caps              []Capability
-		wantUse           bool
-		wantList          bool
-		wantPull          bool
-		wantRepoWrite     bool
-		wantRegistryWrite bool
+		name      string
+		caps      []Capability
+		wantUse   bool
+		wantPull  bool
+		wantWrite bool
 	}{
-		{name: "console viewer", caps: ConsoleViewerCaps, wantUse: true, wantList: true},
-		{name: "viewer", caps: ViewerCaps, wantUse: true, wantList: true, wantPull: true},
-		{name: "editor", caps: EditorCaps, wantUse: true, wantList: true, wantPull: true, wantRepoWrite: true, wantRegistryWrite: true},
-		{name: "owner", caps: OwnerCaps, wantUse: true, wantList: true, wantPull: true, wantRepoWrite: true, wantRegistryWrite: true},
+		{name: "console viewer", caps: ConsoleViewerCaps, wantUse: true},
+		{name: "viewer", caps: ViewerCaps, wantUse: true, wantPull: true},
+		{name: "editor", caps: EditorCaps, wantUse: true, wantPull: true, wantWrite: true},
+		{name: "owner", caps: OwnerCaps, wantUse: true, wantPull: true, wantWrite: true},
 		{name: "registry pull", caps: RegistryPullCaps, wantPull: true},
-		{name: "registry private pull", caps: RegistryPrivatePullCaps, wantUse: true, wantPull: true},
-		{name: "registry editor", caps: RegistryEditorCaps, wantPull: true, wantRepoWrite: true},
-		{name: "registry repo admin", caps: RegistryRepoAdminCaps, wantPull: true, wantRepoWrite: true},
-		{name: "registry push", caps: RegistryPushCaps, wantPull: true, wantRepoWrite: true},
+		{name: "registry editor", caps: RegistryEditorCaps, wantPull: true, wantWrite: true},
+		{name: "registry repo admin", caps: RegistryRepoAdminCaps, wantPull: true, wantWrite: true},
+		{name: "registry push", caps: RegistryPushCaps, wantPull: true, wantWrite: true},
 		{name: "registry pull token creator", caps: RegistryPullTokenCreatorCaps, wantPull: true},
 		{name: "guardener user", caps: GuardenerUserCaps, wantPull: true},
 		{name: "APK pull", caps: APKPullCaps},
@@ -414,21 +383,17 @@ func TestCustomerRegistryCaps(t *testing.T) {
 		{name: "skills publisher", caps: SkillsPublishCaps},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := slices.Contains(tt.caps, Capability_CAP_REGISTRY_USE); got != tt.wantUse {
-				t.Errorf("role holds CAP_REGISTRY_USE: got = %v, want = %v", got, tt.wantUse)
-			}
-			if got := slices.Contains(tt.caps, Capability_CAP_REGISTRY_LIST); got != tt.wantList {
-				t.Errorf("role holds CAP_REGISTRY_LIST: got = %v, want = %v", got, tt.wantList)
+			for _, c := range []Capability{Capability_CAP_REGISTRY_USE, Capability_CAP_REGISTRY_LIST} {
+				if got := slices.Contains(tt.caps, c); got != tt.wantUse {
+					t.Errorf("role holds %v: got = %v, want = %v", c, got, tt.wantUse)
+				}
 			}
 			if got := slices.Contains(tt.caps, Capability_CAP_REPO_BLOBS_GET); got != tt.wantPull {
 				t.Errorf("role holds repo.blobs.get: got = %v, want = %v", got, tt.wantPull)
 			}
-			if got := slices.Contains(tt.caps, Capability_CAP_REGISTRY_WRITE); got != tt.wantRegistryWrite {
-				t.Errorf("role holds CAP_REGISTRY_WRITE: got = %v, want = %v", got, tt.wantRegistryWrite)
-			}
 			for _, c := range []Capability{Capability_CAP_REPO_CREATE, Capability_CAP_REPO_UPDATE, Capability_CAP_REPO_DELETE} {
-				if got := slices.Contains(tt.caps, c); got != tt.wantRepoWrite {
-					t.Errorf("role holds %v: got = %v, want = %v", c, got, tt.wantRepoWrite)
+				if got := slices.Contains(tt.caps, c); got != tt.wantWrite {
+					t.Errorf("role holds %v: got = %v, want = %v", c, got, tt.wantWrite)
 				}
 			}
 		})

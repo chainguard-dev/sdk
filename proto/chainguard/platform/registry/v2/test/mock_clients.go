@@ -20,7 +20,6 @@ type MockClients struct {
 	TagsServiceClient        MockTagsServiceClient
 	ImagesServiceClient      MockImagesServiceClient
 	StigReportsServiceClient MockStigReportsServiceClient
-	ShieldsServiceClient     MockShieldsServiceClient
 }
 
 // Close implements [v2.Clients].
@@ -46,11 +45,6 @@ func (m *MockClients) ImagesService() registry.ImagesServiceClient {
 // StigReportsService implements [v2.Clients].
 func (m *MockClients) StigReportsService() registry.StigReportsServiceClient {
 	return &m.StigReportsServiceClient
-}
-
-// ShieldsService implements [v2.Clients].
-func (m *MockClients) ShieldsService() registry.ShieldsServiceClient {
-	return &m.ShieldsServiceClient
 }
 
 // ListReposAll implements [v2.Clients].

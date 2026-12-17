@@ -293,13 +293,6 @@ const (
 	Capability_CAP_REGISTRY_USE    Capability = 1691
 	Capability_CAP_REGISTRY_LIST   Capability = 1692
 	Capability_CAP_REGISTRY_MANAGE Capability = 1693
-	// Writing to an organization's private registered registry (enrolling the
-	// Registry, creating/deleting repositories, and pushing/deleting OCI
-	// content on cgruser.dev) without granting write access to cgr.dev.
-	Capability_CAP_REGISTRY_WRITE Capability = 1694
-	// Allows enabling, disabling, or detaching overlays that contain only
-	// guarded_components. It grants no other overlay or repository edits.
-	Capability_CAP_REGISTRY_GUARDED_COMPONENTS_EDIT Capability = 1695
 	// Deprecated: Marked as deprecated in capabilities.proto.
 	Capability_CAP_SIGSTORE_CREATE Capability = 1701
 	// Deprecated: Marked as deprecated in capabilities.proto.
@@ -331,12 +324,11 @@ const (
 	Capability_CAP_POLICIES_DECISION_LIST  Capability = 2015
 	// Policy overrides waive enforcement for a specific artifact. These are
 	// separate capabilities from binding management so they can be granted
-	// independently. By default create, update and delete are held by org owners
-	// (like binding management) and listing is available to viewers.
+	// independently. By default create and delete are held by org owners (like
+	// binding management) and listing is available to viewers.
 	Capability_CAP_POLICIES_OVERRIDE_CREATE Capability = 2016
 	Capability_CAP_POLICIES_OVERRIDE_LIST   Capability = 2017
 	Capability_CAP_POLICIES_OVERRIDE_DELETE Capability = 2018
-	Capability_CAP_POLICIES_OVERRIDE_UPDATE Capability = 2019
 	// A policy waiver asks an approver for overrides on one artifact.
 	// waiver.create files a waiver and cancels or lists the caller's own.
 	Capability_CAP_POLICIES_WAIVER_CREATE Capability = 2021
@@ -461,8 +453,6 @@ const (
 	Capability_CAP_BUILDAPI_BUILD_LIST   Capability = 2702
 	Capability_CAP_BUILDAPI_WORKER_SYNC  Capability = 2703
 	Capability_CAP_BUILDAPI_BUILD_CANCEL Capability = 2704
-	// Reading a build's logs and the failure analyses written from them.
-	Capability_CAP_BUILDAPI_BUILD_LOGS_READ Capability = 2712
 	// Cassie REAPI cache surface. CAS (blobs + ByteStream) and the ActionCache
 	// are separately gated: a caller may read or write action results without
 	// any authority over the underlying content blobs, and vice versa.
@@ -766,8 +756,6 @@ var (
 		1691:  "CAP_REGISTRY_USE",
 		1692:  "CAP_REGISTRY_LIST",
 		1693:  "CAP_REGISTRY_MANAGE",
-		1694:  "CAP_REGISTRY_WRITE",
-		1695:  "CAP_REGISTRY_GUARDED_COMPONENTS_EDIT",
 		1701:  "CAP_SIGSTORE_CREATE",
 		1702:  "CAP_SIGSTORE_UPDATE",
 		1703:  "CAP_SIGSTORE_LIST",
@@ -793,7 +781,6 @@ var (
 		2016:  "CAP_POLICIES_OVERRIDE_CREATE",
 		2017:  "CAP_POLICIES_OVERRIDE_LIST",
 		2018:  "CAP_POLICIES_OVERRIDE_DELETE",
-		2019:  "CAP_POLICIES_OVERRIDE_UPDATE",
 		2021:  "CAP_POLICIES_WAIVER_CREATE",
 		2022:  "CAP_POLICIES_WAIVER_LIST",
 		2020:  "CAP_REPO_CHECK_POLICIES",
@@ -845,7 +832,6 @@ var (
 		2702:  "CAP_BUILDAPI_BUILD_LIST",
 		2703:  "CAP_BUILDAPI_WORKER_SYNC",
 		2704:  "CAP_BUILDAPI_BUILD_CANCEL",
-		2712:  "CAP_BUILDAPI_BUILD_LOGS_READ",
 		2801:  "CAP_CASSIE_CAS_READ",
 		2802:  "CAP_CASSIE_CAS_WRITE",
 		2804:  "CAP_CASSIE_AC_READ",
@@ -1047,8 +1033,6 @@ var (
 		"CAP_REGISTRY_USE":                                   1691,
 		"CAP_REGISTRY_LIST":                                  1692,
 		"CAP_REGISTRY_MANAGE":                                1693,
-		"CAP_REGISTRY_WRITE":                                 1694,
-		"CAP_REGISTRY_GUARDED_COMPONENTS_EDIT":               1695,
 		"CAP_SIGSTORE_CREATE":                                1701,
 		"CAP_SIGSTORE_UPDATE":                                1702,
 		"CAP_SIGSTORE_LIST":                                  1703,
@@ -1074,7 +1058,6 @@ var (
 		"CAP_POLICIES_OVERRIDE_CREATE":                       2016,
 		"CAP_POLICIES_OVERRIDE_LIST":                         2017,
 		"CAP_POLICIES_OVERRIDE_DELETE":                       2018,
-		"CAP_POLICIES_OVERRIDE_UPDATE":                       2019,
 		"CAP_POLICIES_WAIVER_CREATE":                         2021,
 		"CAP_POLICIES_WAIVER_LIST":                           2022,
 		"CAP_REPO_CHECK_POLICIES":                            2020,
@@ -1126,7 +1109,6 @@ var (
 		"CAP_BUILDAPI_BUILD_LIST":                            2702,
 		"CAP_BUILDAPI_WORKER_SYNC":                           2703,
 		"CAP_BUILDAPI_BUILD_CANCEL":                          2704,
-		"CAP_BUILDAPI_BUILD_LOGS_READ":                       2712,
 		"CAP_CASSIE_CAS_READ":                                2801,
 		"CAP_CASSIE_CAS_WRITE":                               2802,
 		"CAP_CASSIE_AC_READ":                                 2804,
@@ -1248,7 +1230,7 @@ var File_capabilities_proto protoreflect.FileDescriptor
 
 const file_capabilities_proto_rawDesc = "" +
 	"\n" +
-	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\x9b\x98\x01\n" +
+	"\x12capabilities.proto\x12\x17chainguard.capabilities\x1a google/protobuf/descriptor.proto*\xf5\x95\x01\n" +
 	"\n" +
 	"Capability\x12\v\n" +
 	"\aUNKNOWN\x10\x00\x12%\n" +
@@ -1429,9 +1411,7 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x17CAP_REGISTRY_CHARTS_ADD\x10\x9a\r\x1a\x1f\xa8ˑM\xfb\x01\x9a\xaf\xa8\xd2\x05\x13registry.charts.add\x12/\n" +
 	"\x10CAP_REGISTRY_USE\x10\x9b\r\x1a\x18\xa8ˑM\x86\x02\x9a\xaf\xa8\xd2\x05\fregistry.use\x121\n" +
 	"\x11CAP_REGISTRY_LIST\x10\x9c\r\x1a\x19\xa8ˑM\x87\x02\x9a\xaf\xa8\xd2\x05\rregistry.list\x12;\n" +
-	"\x13CAP_REGISTRY_MANAGE\x10\x9d\r\x1a!\xa8ˑM\x8c\x02\x9a\xaf\xa8\xd2\x05\x0fregistry.manage\xa0\xaf\xa8\xd2\x05\x01\x123\n" +
-	"\x12CAP_REGISTRY_WRITE\x10\x9e\r\x1a\x1a\xa8ˑM\x9f\x02\x9a\xaf\xa8\xd2\x05\x0eregistry.write\x12W\n" +
-	"$CAP_REGISTRY_GUARDED_COMPONENTS_EDIT\x10\x9f\r\x1a,\xa8ˑM\xa2\x02\x9a\xaf\xa8\xd2\x05 registry.guarded_components.edit\x126\n" +
+	"\x13CAP_REGISTRY_MANAGE\x10\x9d\r\x1a!\xa8ˑM\x8c\x02\x9a\xaf\xa8\xd2\x05\x0fregistry.manage\xa0\xaf\xa8\xd2\x05\x01\x126\n" +
 	"\x13CAP_SIGSTORE_CREATE\x10\xa5\r\x1a\x1c\xa8ˑM*\x9a\xaf\xa8\xd2\x05\x0fsigstore.create\b\x01\x126\n" +
 	"\x13CAP_SIGSTORE_UPDATE\x10\xa6\r\x1a\x1c\xa8ˑM+\x9a\xaf\xa8\xd2\x05\x0fsigstore.update\b\x01\x122\n" +
 	"\x11CAP_SIGSTORE_LIST\x10\xa7\r\x1a\x1a\xa8ˑM,\x9a\xaf\xa8\xd2\x05\rsigstore.list\b\x01\x126\n" +
@@ -1456,8 +1436,7 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x1aCAP_POLICIES_DECISION_LIST\x10\xdf\x0f\x1a\"\xa8ˑM\xad\x01\x9a\xaf\xa8\xd2\x05\x16policies.decision.list\x12G\n" +
 	"\x1cCAP_POLICIES_OVERRIDE_CREATE\x10\xe0\x0f\x1a$\xa8ˑM\xae\x01\x9a\xaf\xa8\xd2\x05\x18policies.override.create\x12C\n" +
 	"\x1aCAP_POLICIES_OVERRIDE_LIST\x10\xe1\x0f\x1a\"\xa8ˑM\xaf\x01\x9a\xaf\xa8\xd2\x05\x16policies.override.list\x12G\n" +
-	"\x1cCAP_POLICIES_OVERRIDE_DELETE\x10\xe2\x0f\x1a$\xa8ˑM\xb0\x01\x9a\xaf\xa8\xd2\x05\x18policies.override.delete\x12G\n" +
-	"\x1cCAP_POLICIES_OVERRIDE_UPDATE\x10\xe3\x0f\x1a$\xa8ˑM\xa0\x02\x9a\xaf\xa8\xd2\x05\x18policies.override.update\x12C\n" +
+	"\x1cCAP_POLICIES_OVERRIDE_DELETE\x10\xe2\x0f\x1a$\xa8ˑM\xb0\x01\x9a\xaf\xa8\xd2\x05\x18policies.override.delete\x12C\n" +
 	"\x1aCAP_POLICIES_WAIVER_CREATE\x10\xe5\x0f\x1a\"\xa8ˑM\x9d\x02\x9a\xaf\xa8\xd2\x05\x16policies.waiver.create\x12?\n" +
 	"\x18CAP_POLICIES_WAIVER_LIST\x10\xe6\x0f\x1a \xa8ˑM\x9e\x02\x9a\xaf\xa8\xd2\x05\x14policies.waiver.list\x12=\n" +
 	"\x17CAP_REPO_CHECK_POLICIES\x10\xe4\x0f\x1a\x1f\xa8ˑM\x86\x01\x9a\xaf\xa8\xd2\x05\x13repo.check_policies\x12J\n" +
@@ -1510,8 +1489,7 @@ const file_capabilities_proto_rawDesc = "" +
 	"\x19CAP_BUILDAPI_BUILD_CREATE\x10\x8d\x15\x1a'\xa8ˑM\x9e\x01\x9a\xaf\xa8\xd2\x05\x15buildapi.build.create\xa0\xaf\xa8\xd2\x05\x01\x12C\n" +
 	"\x17CAP_BUILDAPI_BUILD_LIST\x10\x8e\x15\x1a%\xa8ˑM\x9f\x01\x9a\xaf\xa8\xd2\x05\x13buildapi.build.list\xa0\xaf\xa8\xd2\x05\x01\x12E\n" +
 	"\x18CAP_BUILDAPI_WORKER_SYNC\x10\x8f\x15\x1a&\xa8ˑM\xa2\x01\x9a\xaf\xa8\xd2\x05\x14buildapi.worker.sync\xa0\xaf\xa8\xd2\x05\x01\x12G\n" +
-	"\x19CAP_BUILDAPI_BUILD_CANCEL\x10\x90\x15\x1a'\xa8ˑM\xa3\x01\x9a\xaf\xa8\xd2\x05\x15buildapi.build.cancel\xa0\xaf\xa8\xd2\x05\x01\x12M\n" +
-	"\x1cCAP_BUILDAPI_BUILD_LOGS_READ\x10\x98\x15\x1a*\xa8ˑM\xa1\x02\x9a\xaf\xa8\xd2\x05\x18buildapi.build.logs.read\xa0\xaf\xa8\xd2\x05\x01\x12;\n" +
+	"\x19CAP_BUILDAPI_BUILD_CANCEL\x10\x90\x15\x1a'\xa8ˑM\xa3\x01\x9a\xaf\xa8\xd2\x05\x15buildapi.build.cancel\xa0\xaf\xa8\xd2\x05\x01\x12;\n" +
 	"\x13CAP_CASSIE_CAS_READ\x10\xf1\x15\x1a!\xa8ˑM\xa0\x01\x9a\xaf\xa8\xd2\x05\x0fcassie.cas.read\xa0\xaf\xa8\xd2\x05\x01\x12=\n" +
 	"\x14CAP_CASSIE_CAS_WRITE\x10\xf2\x15\x1a\"\xa8ˑM\xa1\x01\x9a\xaf\xa8\xd2\x05\x10cassie.cas.write\xa0\xaf\xa8\xd2\x05\x01\x129\n" +
 	"\x12CAP_CASSIE_AC_READ\x10\xf4\x15\x1a \xa8ˑM\xac\x01\x9a\xaf\xa8\xd2\x05\x0ecassie.ac.read\xa0\xaf\xa8\xd2\x05\x01\x12;\n" +

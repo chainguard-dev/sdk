@@ -94,18 +94,7 @@ type ResolveGitHubInstallationResponse struct {
 	// group plus proof of GitHub ownership of the installation's account, so an
 	// installation is only ever attributed to an organization by someone
 	// holding a grant inside it.
-	Group string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
-	// account is the login of the GitHub user or organization the
-	// installation belongs to, as recorded when it was linked and refreshed
-	// when it is linked again. It is not checked against GitHub on each read,
-	// so it lags a rename until the next link, and it is empty for a link
-	// that recorded none. A login is not stable: after a rename another
-	// account can take the old one. So a match is a hint, never proof that
-	// the installation is an owner's; use it to catch a caller's own
-	// mistakes, such as an installation paired with the wrong owner, not to
-	// establish ownership. Treat a mismatch or an empty value as "unknown",
-	// not as a different owner.
-	Account       string `protobuf:"bytes,2,opt,name=account,proto3" json:"account,omitempty"`
+	Group         string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -147,13 +136,6 @@ func (x *ResolveGitHubInstallationResponse) GetGroup() string {
 	return ""
 }
 
-func (x *ResolveGitHubInstallationResponse) GetAccount() string {
-	if x != nil {
-		return x.Account
-	}
-	return ""
-}
-
 var File_chainguard_platform_sandbox_v1alpha1_installations_proto protoreflect.FileDescriptor
 
 const file_chainguard_platform_sandbox_v1alpha1_installations_proto_rawDesc = "" +
@@ -161,10 +143,9 @@ const file_chainguard_platform_sandbox_v1alpha1_installations_proto_rawDesc = ""
 	"8chainguard/platform/sandbox/v1alpha1/installations.proto\x12$chainguard.platform.sandbox.v1alpha1\x1a\x16annotations/auth.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"n\n" +
 	" ResolveGitHubInstallationRequest\x12-\n" +
 	"\x0finstallation_id\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\x0einstallationId\x12\x1b\n" +
-	"\x06app_id\x18\x02 \x01(\x03B\x04\xe2A\x01\x01R\x05appId\"S\n" +
+	"\x06app_id\x18\x02 \x01(\x03B\x04\xe2A\x01\x01R\x05appId\"9\n" +
 	"!ResolveGitHubInstallationResponse\x12\x14\n" +
-	"\x05group\x18\x01 \x01(\tR\x05group\x12\x18\n" +
-	"\aaccount\x18\x02 \x01(\tR\aaccount2\x95\x02\n" +
+	"\x05group\x18\x01 \x01(\tR\x05group2\x95\x02\n" +
 	"\rInstallations\x12\x83\x02\n" +
 	"\x19ResolveGitHubInstallation\x12F.chainguard.platform.sandbox.v1alpha1.ResolveGitHubInstallationRequest\x1aG.chainguard.platform.sandbox.v1alpha1.ResolveGitHubInstallationResponse\"U\x82\xd3\xe4\x93\x02A\x12?/sandbox/v1alpha1/githubInstallations/{installation_id}:resolve\x8a\xaf\xa8\xd2\x05\b\x12\x06\n" +
 	"\x02\xbc\x17\x10\x01B\x7f\n" +

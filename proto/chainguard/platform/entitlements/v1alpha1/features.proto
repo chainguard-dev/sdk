@@ -281,8 +281,7 @@ message SetFeatureEntitlementRequest {
   ];
 
   // feature is the feature key: "sandbox_checks", "sandbox_workspaces",
-  // "harness_hunts" or "mirroring". "sso_enforcement" is retired and refused
-  // with InvalidArgument.
+  // "sso_enforcement", "harness_hunts" or "mirroring".
   string feature = 2 [(google.api.field_behavior) = REQUIRED];
 
   // source is INTERNAL (backfill, automation) or CONSOLE_ADMIN (support).
@@ -296,7 +295,7 @@ message SetFeatureEntitlementRequest {
     SandboxChecksConfig sandbox_checks = 4;
     // Limits for "sandbox_workspaces".
     SandboxWorkspacesConfig sandbox_workspaces = 5;
-    // Retired: a Set of "sso_enforcement" is refused with InvalidArgument.
+    // "sso_enforcement", which has no limits.
     SsoEnforcementConfig sso_enforcement = 9;
   }
 
