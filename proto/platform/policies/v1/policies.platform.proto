@@ -978,6 +978,21 @@ message Override {
   // The ticket reference given when the waiver in waiver_id was approved.
   // Empty for an override created directly.
   string ticket_ref = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the override was revoked. Set only on a revoked override, which
+  // ListOverrides returns only when include_revoked is set.
+  google.protobuf.Timestamp deleted_at = 11 [
+    (google.api.field_behavior) = OUTPUT_ONLY
+  ];
+
+  // The identity of the actor that revoked the override, stamped from the
+  // authenticated caller. Empty on an override that isn't revoked, and on one
+  // revoked before this field existed.
+  string deleted_by = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Why the override was revoked: the DeleteOverrideRequest's reason. Empty
+  // when the revoke gave none.
+  string delete_reason = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message OverrideList {
@@ -1064,6 +1079,12 @@ message OverrideFilter {
   // Note: Changing which types resource_types names between pages invalidates
   // the page token; reordering or repeating them does not.
   repeated string resource_types = 10;
+
+  // Also return overrides that have been revoked, with deleted_at, deleted_by
+  // and delete_reason set. By default they are left out. A revoked override
+  // whose expires_at has passed also needs include_expired.
+  // Note: Changing include_revoked between pages invalidates the page token.
+  bool include_revoked = 11;
 }
 
 message CreateOverrideRequest {
@@ -1110,6 +1131,11 @@ message UpdateOverrideRequest {
 
 message DeleteOverrideRequest {
   string id = 1 [(chainguard.annotations.iam_scope) = true];
+
+  // Why the override is revoked, at most 1024 bytes. Optional. The
+  // revoked override keeps it as delete_reason, with the caller as deleted_by
+  // and the time as deleted_at. Over REST it is the query parameter reason.
+  string reason = 2;
 }
 
 // The state of a waiver.
