@@ -1936,6 +1936,11 @@ message JobAttempt {
   // none (no trust record, a ring in no pool, a skip_cache_lookup rerun, a
   // kill switch). Empty when the job named no cache or mounted one.
   string cache_reason = 39 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. How the attempt's guest got its architecture: named by the
+  // job, pinned by the engine, or left to the scheduler. Unspecified when
+  // the attempt did not get as far as building its guest.
+  ArchSelection arch_selection = 40 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // AttemptCache is one trust-scoped cache an attempt was decided to mount, as
@@ -2052,6 +2057,24 @@ message AttemptAuto {
   // expired after the attempt had the whole of it. Unset for an attempt
   // that passed or failed some other way.
   ResourceFailure resource_failure = 4;
+}
+
+// ArchSelection is how an attempt's guest got its architecture.
+enum ArchSelection {
+  ARCH_SELECTION_UNSPECIFIED = 0;
+
+  // The job named the architecture, through its resource class or its
+  // auto_resources platform.
+  ARCH_SELECTION_REQUESTED = 1;
+
+  // The job named none, and the engine chose one before starting the guest,
+  // usually because the job's image or package set runs on that
+  // architecture alone.
+  ARCH_SELECTION_PINNED = 2;
+
+  // The job named none and the engine chose none, so the scheduler placed
+  // the guest by its preferred architecture where both had room.
+  ARCH_SELECTION_FLOATING = 3;
 }
 
 // ResourceFailure is how an auto-sized attempt failed in a way a larger

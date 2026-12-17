@@ -49,10 +49,15 @@ type Library struct {
 	// order. Empty when the catalog does not list the library.
 	SourceTypes []SourceType `protobuf:"varint,5,rep,packed,name=source_types,json=sourceTypes,proto3,enum=chainguard.platform.libraries.v2beta1.SourceType" json:"source_types,omitempty"`
 	// Every Active Patch Line of the library, the same for every organization.
-	// Empty when it has none.
+	// Empty when it has none, and empty when
+	// ListLibrariesResponse.patch_lines_unavailable is set: then whether it has
+	// any is unknown.
 	PatchLines []*PatchLine `protobuf:"bytes,6,rep,name=patch_lines,json=patchLines,proto3" json:"patch_lines,omitempty"`
 	// The library's Patch Line status, as PatchLineLibrary.patch_line_status
 	// defines it. NO_PATCH_LINE when the library has no Active Patch Line.
+	// UNSPECIFIED, and only then, when
+	// ListLibrariesResponse.patch_lines_unavailable is set: the status is
+	// unknown, which is not NO_PATCH_LINE.
 	PatchLineStatus RemediationStatus `protobuf:"varint,7,opt,name=patch_line_status,json=patchLineStatus,proto3,enum=chainguard.platform.libraries.v2beta1.RemediationStatus" json:"patch_line_status,omitempty"`
 	// The organization's own usage of the library, with its own status
 	// (UsedLibrary.remediation_status) over the versions it uses. Unset when
@@ -355,6 +360,19 @@ type ListLibrariesRequest struct {
 	// type, so a used library with upstream versions only keeps them.
 	// UNSPECIFIED fails with INVALID_ARGUMENT.
 	SourceTypes []SourceType `protobuf:"varint,8,rep,packed,name=source_types,json=sourceTypes,proto3,enum=chainguard.platform.libraries.v2beta1.SourceType" json:"source_types,omitempty"`
+	// Filter the libraries the organization pulled by how Chainguard builds the
+	// versions it uses, as ListUsedLibrariesRequest.build_filter:
+	// CHAINGUARD_BUILT, Chainguard built at least one version in use; UPSTREAM,
+	// none of the versions in use is Chainguard-built; HAS_SUBVERSIONS, some
+	// version in use has a public or pulled subversion. UNSPECIFIED returns
+	// all. Applied before paging and total_count.
+	//
+	// Allowed only with used_only, where usage drives the page; otherwise a
+	// value other than UNSPECIFIED fails with INVALID_ARGUMENT, because the
+	// page is cut before usage is read. Without used_only, source_types is the
+	// catalog's own view. A value this release does not know fails with
+	// INVALID_ARGUMENT.
+	BuildFilter LibraryBuildFilter `protobuf:"varint,9,opt,name=build_filter,json=buildFilter,proto3,enum=chainguard.platform.libraries.v2beta1.LibraryBuildFilter" json:"build_filter,omitempty"`
 	// Maximum libraries to return. Default 50, maximum 100; a larger value is
 	// read as 100.
 	PageSize int32 `protobuf:"varint,10,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
@@ -370,12 +388,24 @@ type ListLibrariesRequest struct {
 	// the default: "last_pull_time desc" with used_only, "package_name"
 	// otherwise.
 	OrderBy string `protobuf:"bytes,12,opt,name=order_by,json=orderBy,proto3" json:"order_by,omitempty"`
-	// Libraries to skip before the page, as v1 ListArtifacts pages by skip and
-	// page token: the page starts at the token's offset plus skip, or at skip
-	// without a token. 0 to 10000; a negative value or one over 10000 fails
-	// with INVALID_ARGUMENT. Allowed only with used_only and patch_lines_only
-	// both false, which page by offset; otherwise a non-zero value fails with
-	// INVALID_ARGUMENT.
+	// Libraries to skip before the page, for numbered pages. 0 to 10000; a
+	// negative value or one over 10000 fails with INVALID_ARGUMENT.
+	//
+	// With used_only and patch_lines_only both false, as v1 ListArtifacts pages
+	// by skip and page token: the page starts at the token's offset plus skip,
+	// or at skip without a token.
+	//
+	// With used_only (with or without patch_lines_only), the page starts at
+	// skip in the requested order. skip and page_token are then exclusive: set
+	// together, they fail with INVALID_ARGUMENT. Jump to a page with skip, then
+	// follow next_page_token. An offset counts rows in the order at the time of
+	// the request, so if the set or the order changes between two requests (a
+	// new pull moves a library in the default "last_pull_time desc" order), a
+	// library can be skipped or repeated between numbered pages. Numbered pages
+	// are most stable with "package_name" order.
+	//
+	// With patch_lines_only alone a non-zero value fails with
+	// INVALID_ARGUMENT: that list pages by token only.
 	Skip          int32 `protobuf:"varint,13,opt,name=skip,proto3" json:"skip,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -467,6 +497,13 @@ func (x *ListLibrariesRequest) GetSourceTypes() []SourceType {
 	return nil
 }
 
+func (x *ListLibrariesRequest) GetBuildFilter() LibraryBuildFilter {
+	if x != nil {
+		return x.BuildFilter
+	}
+	return LibraryBuildFilter_LIBRARY_BUILD_FILTER_UNSPECIFIED
+}
+
 func (x *ListLibrariesRequest) GetPageSize() int32 {
 	if x != nil {
 		return x.PageSize
@@ -507,11 +544,31 @@ type ListLibrariesResponse struct {
 	// false, otherwise the exact number of used libraries, Patch Line
 	// libraries, or used libraries with an Active Patch Line that match.
 	TotalCount *int64 `protobuf:"varint,3,opt,name=total_count,json=totalCount,proto3,oneof" json:"total_count,omitempty"`
-	// The offset of the page's first library: the request token's offset plus
-	// skip. 0 with used_only or patch_lines_only.
-	Skipped       int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// The offset of the page's first library in the requested order. With
+	// used_only and patch_lines_only both false, the request token's offset
+	// plus skip. With used_only, skip (at most total_count) on a request
+	// without a token, and on a request with one, the offset the token
+	// carries: the previous page's offset plus its number of libraries. 0 with
+	// patch_lines_only alone. A token issued before used_only paged by offset
+	// carries none, and its pages read 0.
+	Skipped int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
+	// Set when the Patch Lines could not be read for this page. The page is
+	// otherwise whole: its libraries, order, next_page_token, total_count and
+	// each library's catalog fields and usage are what they would be without
+	// the failure. Every library's patch_lines is then empty and its
+	// patch_line_status UNSPECIFIED. That means unknown, not "no Patch Line":
+	// show the Patch Line column as unavailable, never as NO_PATCH_LINE or
+	// "Not assessed", and do not keep the page as final; asking again may
+	// return them.
+	//
+	// Only where the catalog or usage drives the page (patch_lines_only
+	// false, or with used_only). With patch_lines_only alone the Patch Lines
+	// drive the page, so a failure to read them fails the request. A refused
+	// or invalid request still fails as before; only a failed Patch Line read
+	// sets this.
+	PatchLinesUnavailable bool `protobuf:"varint,5,opt,name=patch_lines_unavailable,json=patchLinesUnavailable,proto3" json:"patch_lines_unavailable,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *ListLibrariesResponse) Reset() {
@@ -570,6 +627,13 @@ func (x *ListLibrariesResponse) GetSkipped() int32 {
 		return x.Skipped
 	}
 	return 0
+}
+
+func (x *ListLibrariesResponse) GetPatchLinesUnavailable() bool {
+	if x != nil {
+		return x.PatchLinesUnavailable
+	}
+	return false
 }
 
 // ListLibraryVersionsRequest pages one library's versions.
@@ -802,7 +866,7 @@ var File_chainguard_platform_libraries_v2beta1_libraries_proto protoreflect.File
 
 const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\n" +
-	"5chainguard/platform/libraries/v2beta1/libraries.proto\x12%chainguard.platform.libraries.v2beta1\x1a\x16annotations/auth.proto\x1a5chainguard/platform/libraries/v2beta1/artifacts.proto\x1a;chainguard/platform/libraries/v2beta1/libraries_usage.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x05\n" +
+	"5chainguard/platform/libraries/v2beta1/libraries.proto\x12%chainguard.platform.libraries.v2beta1\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a5chainguard/platform/libraries/v2beta1/artifacts.proto\x1a;chainguard/platform/libraries/v2beta1/libraries_usage.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbc\x05\n" +
 	"\aLibrary\x12'\n" +
 	"\fpackage_name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\vpackageName\x12T\n" +
 	"\tecosystem\x18\x02 \x01(\x0e20.chainguard.platform.libraries.v2beta1.EcosystemB\x04\xe2A\x01\x03R\tecosystem\x12&\n" +
@@ -828,7 +892,7 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\vupdate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12T\n" +
 	"\x15upstream_publish_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x13upstreamPublishTime\x12y\n" +
-	"\x15published_subversions\x18\b \x01(\v2>.chainguard.platform.libraries.v2beta1.PublishedSubversionListB\x04\xe2A\x01\x03R\x14publishedSubversions\"\x9b\x05\n" +
+	"\x15published_subversions\x18\b \x01(\v2>.chainguard.platform.libraries.v2beta1.PublishedSubversionListB\x04\xe2A\x01\x03R\x14publishedSubversions\"\xff\x05\n" +
 	"\x14ListLibrariesRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12T\n" +
@@ -838,19 +902,21 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\x05query\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x05query\x12q\n" +
 	"\x14remediation_statuses\x18\x06 \x03(\x0e28.chainguard.platform.libraries.v2beta1.RemediationStatusB\x04\xe2A\x01\x01R\x13remediationStatuses\x12H\n" +
 	"\x0flast_pull_after\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\rlastPullAfter\x12Z\n" +
-	"\fsource_types\x18\b \x03(\x0e21.chainguard.platform.libraries.v2beta1.SourceTypeB\x04\xe2A\x01\x01R\vsourceTypes\x12!\n" +
+	"\fsource_types\x18\b \x03(\x0e21.chainguard.platform.libraries.v2beta1.SourceTypeB\x04\xe2A\x01\x01R\vsourceTypes\x12b\n" +
+	"\fbuild_filter\x18\t \x01(\x0e29.chainguard.platform.libraries.v2beta1.LibraryBuildFilterB\x04\xe2A\x01\x01R\vbuildFilter\x12!\n" +
 	"\tpage_size\x18\n" +
 	" \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
 	"\n" +
 	"page_token\x18\v \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12\x1f\n" +
 	"\border_by\x18\f \x01(\tB\x04\xe2A\x01\x01R\aorderBy\x12\x18\n" +
-	"\x04skip\x18\r \x01(\x05B\x04\xe2A\x01\x01R\x04skip\"\xdd\x01\n" +
+	"\x04skip\x18\r \x01(\x05B\x04\xe2A\x01\x01R\x04skip\"\x95\x02\n" +
 	"\x15ListLibrariesResponse\x12L\n" +
 	"\tlibraries\x18\x01 \x03(\v2..chainguard.platform.libraries.v2beta1.LibraryR\tlibraries\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01\x12\x18\n" +
-	"\askipped\x18\x04 \x01(\x05R\askippedB\x0e\n" +
+	"\askipped\x18\x04 \x01(\x05R\askipped\x126\n" +
+	"\x17patch_lines_unavailable\x18\x05 \x01(\bR\x15patchLinesUnavailableB\x0e\n" +
 	"\f_total_count\"\x86\x05\n" +
 	"\x1aListLibraryVersionsRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
@@ -873,12 +939,14 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12$\n" +
 	"\vtotal_count\x18\x03 \x01(\x03H\x00R\n" +
 	"totalCount\x88\x01\x01B\x0e\n" +
-	"\f_total_count2\xb6\x03\n" +
-	"\x10LibrariesService\x12\xbc\x01\n" +
-	"\rListLibraries\x12;.chainguard.platform.libraries.v2beta1.ListLibrariesRequest\x1a<.chainguard.platform.libraries.v2beta1.ListLibrariesResponse\"0\x82\xd3\xe4\x93\x02\x1e\x12\x1c/libraries/v2beta1/libraries\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xd3\x0e\x12\xe2\x01\n" +
-	"\x13ListLibraryVersions\x12A.chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest\x1aB.chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse\"D\x82\xd3\xe4\x93\x022\x120/libraries/v2beta1/libraries:listLibraryVersions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xd3\x0eB}\n" +
+	"\f_total_count2\xab\x06\n" +
+	"\x10LibrariesService\x12\xfa\x02\n" +
+	"\rListLibraries\x12;.chainguard.platform.libraries.v2beta1.ListLibrariesRequest\x1a<.chainguard.platform.libraries.v2beta1.ListLibrariesResponse\"\xed\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/libraries/v2beta1/libraries\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xd3\x0e\x9a\xaf\xa8\xd2\x05\xb6\x01\n" +
+	"\xab\x01List the libraries of one ecosystem for an organization, with the organization's usage and Active Patch Lines. Supports used_only, patch_lines_only, query, and pagination.\x18\x01 \x00(\x010\x00\x12\x99\x03\n" +
+	"\x13ListLibraryVersions\x12A.chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest\x1aB.chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse\"\xfa\x01\x82\xd3\xe4\x93\x022\x120/libraries/v2beta1/libraries:listLibraryVersions\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xd3\x0e\x9a\xaf\xa8\xd2\x05\xaf\x01\n" +
+	"\xa4\x01List the versions of one library for an organization, in the ecosystem's version order, with usage and patch line status. Supports used_only, query, and pagination.\x18\x01 \x00(\x010\x00B}\n" +
 	")com.chainguard.platform.libraries.v2beta1B\x0eLibrariesProtoP\x01Z>chainguard.dev/sdk/proto/chainguard/platform/libraries/v2beta1b\x06proto3"
 
 var (
@@ -909,8 +977,9 @@ var file_chainguard_platform_libraries_v2beta1_libraries_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),       // 11: google.protobuf.Timestamp
 	(*UsedLibraryVersion)(nil),          // 12: chainguard.platform.libraries.v2beta1.UsedLibraryVersion
 	(*PublishedSubversionList)(nil),     // 13: chainguard.platform.libraries.v2beta1.PublishedSubversionList
-	(VersionBuildFilter)(0),             // 14: chainguard.platform.libraries.v2beta1.VersionBuildFilter
-	(CveSeverityFilter)(0),              // 15: chainguard.platform.libraries.v2beta1.CveSeverityFilter
+	(LibraryBuildFilter)(0),             // 14: chainguard.platform.libraries.v2beta1.LibraryBuildFilter
+	(VersionBuildFilter)(0),             // 15: chainguard.platform.libraries.v2beta1.VersionBuildFilter
+	(CveSeverityFilter)(0),              // 16: chainguard.platform.libraries.v2beta1.CveSeverityFilter
 }
 var file_chainguard_platform_libraries_v2beta1_libraries_proto_depIdxs = []int32{
 	6,  // 0: chainguard.platform.libraries.v2beta1.Library.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
@@ -930,21 +999,22 @@ var file_chainguard_platform_libraries_v2beta1_libraries_proto_depIdxs = []int32
 	9,  // 14: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.remediation_statuses:type_name -> chainguard.platform.libraries.v2beta1.RemediationStatus
 	11, // 15: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.last_pull_after:type_name -> google.protobuf.Timestamp
 	7,  // 16: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
-	0,  // 17: chainguard.platform.libraries.v2beta1.ListLibrariesResponse.libraries:type_name -> chainguard.platform.libraries.v2beta1.Library
-	6,  // 18: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	14, // 19: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.VersionBuildFilter
-	15, // 20: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.cve_filter:type_name -> chainguard.platform.libraries.v2beta1.CveSeverityFilter
-	7,  // 21: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
-	1,  // 22: chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse.library_versions:type_name -> chainguard.platform.libraries.v2beta1.LibraryVersion
-	2,  // 23: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:input_type -> chainguard.platform.libraries.v2beta1.ListLibrariesRequest
-	4,  // 24: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:input_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest
-	3,  // 25: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:output_type -> chainguard.platform.libraries.v2beta1.ListLibrariesResponse
-	5,  // 26: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:output_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse
-	25, // [25:27] is the sub-list for method output_type
-	23, // [23:25] is the sub-list for method input_type
-	23, // [23:23] is the sub-list for extension type_name
-	23, // [23:23] is the sub-list for extension extendee
-	0,  // [0:23] is the sub-list for field type_name
+	14, // 17: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.LibraryBuildFilter
+	0,  // 18: chainguard.platform.libraries.v2beta1.ListLibrariesResponse.libraries:type_name -> chainguard.platform.libraries.v2beta1.Library
+	6,  // 19: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
+	15, // 20: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.VersionBuildFilter
+	16, // 21: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.cve_filter:type_name -> chainguard.platform.libraries.v2beta1.CveSeverityFilter
+	7,  // 22: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
+	1,  // 23: chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse.library_versions:type_name -> chainguard.platform.libraries.v2beta1.LibraryVersion
+	2,  // 24: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:input_type -> chainguard.platform.libraries.v2beta1.ListLibrariesRequest
+	4,  // 25: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:input_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest
+	3,  // 26: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:output_type -> chainguard.platform.libraries.v2beta1.ListLibrariesResponse
+	5,  // 27: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:output_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse
+	26, // [26:28] is the sub-list for method output_type
+	24, // [24:26] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_libraries_v2beta1_libraries_proto_init() }

@@ -66,4 +66,16 @@ message ResolveGitHubInstallationResponse {
   // installation is only ever attributed to an organization by someone
   // holding a grant inside it.
   string group = 1;
+
+  // account is the login of the GitHub user or organization the
+  // installation belongs to, as recorded when it was linked and refreshed
+  // when it is linked again. It is not checked against GitHub on each read,
+  // so it lags a rename until the next link, and it is empty for a link
+  // that recorded none. A login is not stable: after a rename another
+  // account can take the old one. So a match is a hint, never proof that
+  // the installation is an owner's; use it to catch a caller's own
+  // mistakes, such as an installation paired with the wrong owner, not to
+  // establish ownership. Treat a mismatch or an empty value as "unknown",
+  // not as a different owner.
+  string account = 2;
 }

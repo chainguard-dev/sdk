@@ -8,11 +8,17 @@ package v1
 import (
 	"slices"
 	"testing"
+	"time"
 
+	"chainguard.dev/sdk/events"
 	cgannotations "chainguard.dev/sdk/proto/annotations"
+	"github.com/google/go-cmp/cmp"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/testing/protocmp"
 	"google.golang.org/protobuf/types/descriptorpb"
+	"google.golang.org/protobuf/types/known/durationpb"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestBinding_CloudEventsExtension(t *testing.T) {
@@ -518,8 +524,9 @@ func TestBindingsEventAnnotations(t *testing.T) {
 }
 
 // TestOverridesEventAnnotations is the matching regression guard for the
-// Overrides service: a waiver being granted or revoked is a security-sensitive
-// state change, so both RPCs must keep emitting audit events.
+// Overrides service: a waiver being granted, changed or revoked is a
+// security-sensitive state change, so every mutating RPC must keep emitting
+// audit events.
 func TestOverridesEventAnnotations(t *testing.T) {
 	sd := File_policies_platform_proto.Services().ByName("Overrides")
 	if sd == nil {
@@ -530,8 +537,137 @@ func TestOverridesEventAnnotations(t *testing.T) {
 		wantType: "dev.chainguard.api.policies.overrides.created.v1",
 		wantExts: []string{"group"},
 	}, {
+		method:   "UpdateOverride",
+		wantType: "dev.chainguard.api.policies.overrides.updated.v1",
+		wantExts: []string{"group"},
+	}, {
 		method:   "DeleteOverride",
 		wantType: "dev.chainguard.api.policies.overrides.deleted.v1",
 		wantExts: []string{"group"},
 	}})
+}
+
+func TestWaiver_CloudEventsExtension(t *testing.T) {
+	w := &Waiver{Id: "abc123/waiver789"}
+
+	got, ok := w.CloudEventsExtension("group")
+	if !ok {
+		t.Error("CloudEventsExtension(group) ok = false, want = true")
+	}
+	if want := "abc123"; got != want {
+		t.Errorf("CloudEventsExtension(group) = %q, want = %q", got, want)
+	}
+
+	if _, ok := w.CloudEventsExtension("unknown"); ok {
+		t.Error("CloudEventsExtension(unknown) ok = true, want = false")
+	}
+
+	if got, want := w.CloudEventsSubject(), "abc123/waiver789"; got != want {
+		t.Errorf("CloudEventsSubject() = %q, want = %q", got, want)
+	}
+}
+
+// TestWaiver_CloudEventsRedact checks what a waiver's events carry: the
+// waiver, its artifact and its state and times, and none of who asked, why,
+// or what each approver decided, which only GetWaiver's readers may see.
+func TestWaiver_CloudEventsRedact(t *testing.T) {
+	full := &Waiver{
+		Id:             "abc123/waiver789",
+		ArtifactId:     "pkg:npm/left-pad@1.3.0",
+		ResourceType:   "libraries.chainguard.dev/JavaScript@v1",
+		State:          WaiverState_WAIVER_STATE_APPROVED,
+		Duration:       durationpb.New(7 * 24 * time.Hour),
+		TicketRef:      "CHG-1234",
+		Source:         WaiverSource_WAIVER_SOURCE_BLOCK_MESSAGE,
+		CreatedBy:      "abc123/requester",
+		CreatedAt:      timestamppb.New(time.Unix(1893456000, 0)),
+		ReasonCategory: WaiverReasonCategory_WAIVER_REASON_CATEGORY_FALSE_POSITIVE,
+		Reason:         "The finding is in a test fixture",
+		TimeoutAt:      timestamppb.New(time.Unix(1894060800, 0)),
+		ClosedAt:       timestamppb.New(time.Unix(1893460000, 0)),
+		Policies: []*WaiverPolicy{{
+			PolicyId:  "abc123/policy1",
+			Decision:  WaiverDecision_WAIVER_DECISION_APPROVED,
+			DecidedBy: "abc123/approver",
+			Reason:    "Confirmed with the security team",
+		}},
+	}
+	// Every field is set, so whoever adds a field to Waiver also decides here
+	// whether its events carry it.
+	m := full.ProtoReflect()
+	for i := range m.Descriptor().Fields().Len() {
+		if fd := m.Descriptor().Fields().Get(i); !m.Has(fd) {
+			t.Fatalf("the fixture leaves %s unset", fd.Name())
+		}
+	}
+
+	redactable, ok := any(full).(events.Redactable)
+	if !ok {
+		t.Fatal("Waiver does not implement events.Redactable, so its events carry the whole waiver")
+	}
+	want := &Waiver{
+		Id:           full.Id,
+		ArtifactId:   full.ArtifactId,
+		ResourceType: full.ResourceType,
+		State:        full.State,
+		CreatedAt:    full.CreatedAt,
+		TimeoutAt:    full.TimeoutAt,
+		ClosedAt:     full.ClosedAt,
+	}
+	if diff := cmp.Diff(want, redactable.CloudEventsRedact(), protocmp.Transform()); diff != "" {
+		t.Errorf("CloudEventsRedact() (-want, +got):\n%s", diff)
+	}
+}
+
+// TestWaiversEventAnnotations guards the Waivers service's audit
+// events: each RPC that changes a waiver's state must keep emitting one, and
+// Get and List must emit none.
+func TestWaiversEventAnnotations(t *testing.T) {
+	sd := File_policies_platform_proto.Services().ByName("Waivers")
+	if sd == nil {
+		t.Fatal("Waivers service not found")
+	}
+	runAnnotationTests(t, sd, []annotationTest{{
+		method:   "CreateWaiver",
+		wantType: "dev.chainguard.api.policies.waivers.created.v1",
+		wantExts: []string{"group"},
+	}, {
+		method:   "CancelWaiver",
+		wantType: "dev.chainguard.api.policies.waivers.cancelled.v1",
+		wantExts: []string{"group"},
+	}, {
+		method:   "ApproveWaiver",
+		wantType: "dev.chainguard.api.policies.waivers.approved.v1",
+		wantExts: []string{"group"},
+	}, {
+		method:   "DenyWaiver",
+		wantType: "dev.chainguard.api.policies.waivers.denied.v1",
+		wantExts: []string{"group"},
+	}})
+
+	for _, method := range []protoreflect.Name{"GetWaiver", "ListWaivers"} {
+		md := sd.Methods().ByName(method)
+		if md == nil {
+			t.Fatalf("method %s not found in service %s", method, sd.FullName())
+		}
+		opts, ok := md.Options().(*descriptorpb.MethodOptions)
+		if !ok || opts == nil {
+			t.Fatalf("method %s has no options", method)
+		}
+		if proto.HasExtension(opts, cgannotations.E_Events) {
+			t.Errorf("%s has an events annotation, want none", method)
+		}
+	}
+}
+
+// TestWaiver_CloudEventsRedactActor checks that waiver events leave out the
+// caller, who is the requester or the approver.
+func TestWaiver_CloudEventsRedactActor(t *testing.T) {
+	r, ok := any(&Waiver{}).(events.ActorRedactable)
+	if !ok {
+		t.Fatal("*Waiver does not implement events.ActorRedactable")
+	}
+	if !r.CloudEventsRedactActor() {
+		t.Error("CloudEventsRedactActor(): got = false, want = true")
+	}
 }

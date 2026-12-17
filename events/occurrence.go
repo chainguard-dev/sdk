@@ -156,3 +156,10 @@ type Extendable interface {
 type Redactable interface {
 	CloudEventsRedact() any
 }
+
+// ActorRedactable lets an Eventable publish its event with no actor, for an
+// event whose subscribers may not learn who caused it. Redactable shapes only
+// the body, and the publisher takes the actor from the caller's token.
+type ActorRedactable interface {
+	CloudEventsRedactActor() bool
+}

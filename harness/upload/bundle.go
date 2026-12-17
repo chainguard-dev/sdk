@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"io"
 	"os"
+
+	"chainguard.dev/sdk/harness/bundle"
 )
 
 // Bundle is a plaintext harness bundle to upload.
@@ -24,6 +26,10 @@ type Bundle struct {
 	// that reader does, so cancelling ctx does not interrupt a Read that
 	// blocks.
 	Open func() (io.ReadCloser, error)
+	// Manifest is the manifest bundle.Writer.Write returned for the bundle,
+	// or nil. When it's set, PartClient.Upload declares its Files and Bytes
+	// as CreateUploadRequest's file_count and content_bytes.
+	Manifest *bundle.Manifest
 }
 
 // DescribeFile reads the file at path once and returns it as a Bundle

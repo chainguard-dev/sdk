@@ -23,6 +23,10 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	GitHubAssociations_BeginGitHubOAuth_FullMethodName         = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/BeginGitHubOAuth"
+	GitHubAssociations_AwaitGitHubOAuth_FullMethodName         = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/AwaitGitHubOAuth"
+	GitHubAssociations_ConnectGitHubUser_FullMethodName        = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/ConnectGitHubUser"
+	GitHubAssociations_GetGitHubUserConnection_FullMethodName  = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/GetGitHubUserConnection"
+	GitHubAssociations_DisconnectGitHubUser_FullMethodName     = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/DisconnectGitHubUser"
 	GitHubAssociations_LinkGitHubOrganization_FullMethodName   = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/LinkGitHubOrganization"
 	GitHubAssociations_ListGitHubOrganizations_FullMethodName  = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/ListGitHubOrganizations"
 	GitHubAssociations_UnlinkGitHubOrganization_FullMethodName = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/UnlinkGitHubOrganization"
@@ -35,17 +39,43 @@ const (
 // GitHubAssociations is the guardener self-service surface for linking a GitHub
 // organization to a Chainguard group, and unlinking it again.
 //
-// Both mutating RPCs take a GitHub OAuth authorization code obtained by the
-// client's localhost flow; the server exchanges it for a user-to-server token
-// and verifies, one time, that the caller is an owner of the organization (and
-// that the guardener GitHub App is installed on it). The user token is never
-// persisted.
+// Linking takes two steps:
+//
+//  1. The caller connects their GitHub user to their Chainguard user, once
+//     (ConnectGitHubUser). They authorize the guardener GitHub App with GitHub
+//     OAuth, through a loopback listener or the hosted callback, and the
+//     server keeps the user's GitHub App token, sealed, by the caller's
+//     Chainguard subject. The token never reaches the client.
+//  2. The caller links a GitHub organization to a Chainguard group
+//     (LinkGitHubOrganization) with no browser: the server checks, with the
+//     connected token, that the caller's GitHub user owns the organization
+//     and that the App is installed on it.
+//
+// A mutating RPC that carries a GitHub OAuth code instead, from a client
+// older than the connection, still verifies ownership with that code, once,
+// and does not keep the token.
+//
+// A server may keep no connections. It answers ConnectGitHubUser,
+// GetGitHubUserConnection and DisconnectGitHubUser with UNIMPLEMENTED, and a
+// client then sends a GitHub OAuth code on each link and unlink instead. A
+// client tells the two kinds of server apart by calling
+// GetGitHubUserConnection before it links or unlinks: UNIMPLEMENTED means
+// send a code. There, a link or unlink that sends no code is refused without
+// the GUARDENER_GITHUB_USER_NOT_CONNECTED violation, which only ever means the
+// caller must connect.
 type GitHubAssociationsClient interface {
-	// BeginGitHubOAuth starts a GitHub OAuth localhost flow. It returns the
-	// guardener GitHub App's OAuth client ID and a short-lived signed `state` the
-	// client threads through the authorize round trip and hands back on the
-	// mutating RPC. (When linking fails because the App isn't installed, the
-	// install URL is surfaced in the LinkGitHubOrganization error, not here.)
+	// BeginGitHubOAuth starts a GitHub OAuth flow. It returns the guardener
+	// GitHub App's OAuth client ID and a short-lived signed `state` the client
+	// threads through the authorize round trip and hands back on
+	// ConnectGitHubUser (or, from an older client, on a mutating RPC). (When
+	// linking fails because the App isn't installed, the install URL is surfaced
+	// in the LinkGitHubOrganization error, not here.)
+	//
+	// A request with `hosted` set asks for the hosted flow, where GitHub
+	// redirects the browser to a guardener callback page rather than to a
+	// loopback listener on the client. The response's `redirect_uri` is that
+	// page; an empty `redirect_uri` means this server does not serve the hosted
+	// flow, and the client runs the localhost flow instead.
 	//
 	// The caller must be authenticated (a valid Chainguard token); no capability
 	// is required. The interceptor auth is disabled — the handler itself requires
@@ -54,10 +84,71 @@ type GitHubAssociationsClient interface {
 	// GitHub token exchange, which is what keeps the (otherwise Chainguard-
 	// unauthenticated) GitHub-ownership unlink path behind a login.
 	BeginGitHubOAuth(ctx context.Context, in *BeginGitHubOAuthRequest, opts ...grpc.CallOption) (*BeginGitHubOAuthResponse, error)
+	// AwaitGitHubOAuth reports whether the hosted callback for a state has
+	// received GitHub's authorization code and the browser's confirmation. A
+	// client of the hosted flow polls it after sending the user to the authorize
+	// URL, then calls ConnectGitHubUser with the same state once it is ready.
+	//
+	// The caller must be the Chainguard subject the state was minted for. The
+	// interceptor auth is disabled for the same reason as BeginGitHubOAuth: the
+	// handler requires the token and compares its subject with the state's.
+	AwaitGitHubOAuth(ctx context.Context, in *AwaitGitHubOAuthRequest, opts ...grpc.CallOption) (*AwaitGitHubOAuthResponse, error)
+	// ConnectGitHubUser connects the caller's GitHub user to their Chainguard
+	// user. The server exchanges the OAuth code for the user's GitHub App token
+	// and keeps it, sealed, by the caller's subject, replacing any earlier
+	// connection. A replaced connection of another GitHub user has its grant
+	// deleted, as DisconnectGitHubUser does; one of the same GitHub user has its
+	// access token revoked. The GitHub App must issue expiring user tokens; a
+	// token with no refresh token is FAILED_PRECONDITION.
+	//
+	// The caller must be authenticated and be the subject `state` was minted
+	// for; no capability is required, since a connection grants nothing on its
+	// own. The interceptor auth is disabled for the same reason as
+	// BeginGitHubOAuth.
+	//
+	// For a hosted state, the server redeems the code its callback holds only
+	// once that code is CONFIRMED: confirmed in the browser GitHub redirected,
+	// which alone holds the code, by a Chainguard session of the state's
+	// subject. A code the starter did not confirm from that browser is never
+	// redeemed, so whoever started the flow cannot spend a code GitHub sent to
+	// someone else, and a user tricked into authorizing someone else's flow
+	// cannot confirm it. An unconfirmed or cancelled code is
+	// FAILED_PRECONDITION; a code is redeemed at most once.
+	ConnectGitHubUser(ctx context.Context, in *ConnectGitHubUserRequest, opts ...grpc.CallOption) (*GitHubUserConnection, error)
+	// GetGitHubUserConnection returns the caller's GitHub user connection. A
+	// caller with none reads as not connected, not NOT_FOUND. Nothing is sent
+	// to GitHub, so `valid` reports what the server last saw: whether GitHub
+	// has refused the refresh token, and whether its recorded expiry has passed.
+	//
+	// The caller must be authenticated; no capability is required. The
+	// interceptor auth is disabled for the same reason as BeginGitHubOAuth: the
+	// handler requires the token and keys the connection by its subject, so a
+	// request with no token is UNAUTHENTICATED.
+	GetGitHubUserConnection(ctx context.Context, in *GetGitHubUserConnectionRequest, opts ...grpc.CallOption) (*GitHubUserConnection, error)
+	// DisconnectGitHubUser deletes the caller's GitHub user connection and asks
+	// GitHub, on a best-effort basis, to end its tokens. NOT_FOUND when the
+	// caller has none. Linked organizations stay linked.
+	//
+	// GitHub ends a refresh token only with the user's whole grant of the
+	// guardener GitHub App, so disconnecting deletes that grant: the GitHub user
+	// must authorize the App again to connect, and any other Chainguard user
+	// connected to the same GitHub user must connect again too.
+	//
+	// The caller must be authenticated; no capability is required. The
+	// interceptor auth is disabled for the same reason as BeginGitHubOAuth: the
+	// handler requires the token and keys the connection by its subject, so a
+	// request with no token is UNAUTHENTICATED.
+	DisconnectGitHubUser(ctx context.Context, in *DisconnectGitHubUserRequest, opts ...grpc.CallOption) (*DisconnectGitHubUserResponse, error)
 	// LinkGitHubOrganization links a GitHub organization to a Chainguard group.
 	// The caller must hold CAP_GUARDENER_ASSOCIATION_MANAGE on the group (owner
-	// on the Chainguard side) AND prove, via the GitHub OAuth code, that they are
-	// an owner of the organization (owner on the GitHub side).
+	// on the Chainguard side) AND be an owner of the organization (owner on the
+	// GitHub side). The server checks the GitHub side with the caller's GitHub
+	// user connection, or, when the request carries a GitHub OAuth code, with
+	// that code. A caller with no usable connection and no code is
+	// FAILED_PRECONDITION with a PreconditionFailure violation of type
+	// GUARDENER_GITHUB_USER_NOT_CONNECTED: connect, then link again.
+	// On a server that keeps no connections, a link with no code is
+	// INVALID_ARGUMENT instead (see the service comment).
 	LinkGitHubOrganization(ctx context.Context, in *LinkGitHubOrganizationRequest, opts ...grpc.CallOption) (*LinkGitHubOrganizationResponse, error)
 	// ListGitHubOrganizations lists the GitHub organizations currently linked to
 	// a Chainguard group. It is the read-only counterpart to
@@ -72,10 +163,16 @@ type GitHubAssociationsClient interface {
 	//   - chainguard: the caller's Chainguard token holds
 	//     guardener.association.manage on the group that owns the org. This is the
 	//     preferred path for someone who already administers the group.
-	//   - github_oauth: a fresh GitHub OAuth code proving the caller is an owner
-	//     of the org, plus the signed `state` from BeginGitHubOAuth. This lets a
-	//     GitHub owner detach an org without group access — but still requires a
-	//     Chainguard login (the state is minted only to authenticated callers).
+	//   - github_user: the caller's GitHub user connection proves the caller is
+	//     an owner of the org. This lets a GitHub owner detach an org without
+	//     group access, and still requires a Chainguard login (a connection is
+	//     the caller's subject's). With no usable connection it is
+	//     FAILED_PRECONDITION, violation GUARDENER_GITHUB_USER_NOT_CONNECTED.
+	//     On a server that keeps no connections, it is FAILED_PRECONDITION
+	//     without that violation (see the service comment).
+	//   - github_oauth: as github_user, but with a fresh GitHub OAuth code plus
+	//     the signed `state` from BeginGitHubOAuth, for clients older than the
+	//     connection.
 	//
 	// The method's interceptor auth is disabled because the credential check
 	// differs per path; the handler enforces the appropriate check (group
@@ -95,6 +192,46 @@ func (c *gitHubAssociationsClient) BeginGitHubOAuth(ctx context.Context, in *Beg
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(BeginGitHubOAuthResponse)
 	err := c.cc.Invoke(ctx, GitHubAssociations_BeginGitHubOAuth_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gitHubAssociationsClient) AwaitGitHubOAuth(ctx context.Context, in *AwaitGitHubOAuthRequest, opts ...grpc.CallOption) (*AwaitGitHubOAuthResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AwaitGitHubOAuthResponse)
+	err := c.cc.Invoke(ctx, GitHubAssociations_AwaitGitHubOAuth_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gitHubAssociationsClient) ConnectGitHubUser(ctx context.Context, in *ConnectGitHubUserRequest, opts ...grpc.CallOption) (*GitHubUserConnection, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GitHubUserConnection)
+	err := c.cc.Invoke(ctx, GitHubAssociations_ConnectGitHubUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gitHubAssociationsClient) GetGitHubUserConnection(ctx context.Context, in *GetGitHubUserConnectionRequest, opts ...grpc.CallOption) (*GitHubUserConnection, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GitHubUserConnection)
+	err := c.cc.Invoke(ctx, GitHubAssociations_GetGitHubUserConnection_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gitHubAssociationsClient) DisconnectGitHubUser(ctx context.Context, in *DisconnectGitHubUserRequest, opts ...grpc.CallOption) (*DisconnectGitHubUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DisconnectGitHubUserResponse)
+	err := c.cc.Invoke(ctx, GitHubAssociations_DisconnectGitHubUser_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -138,17 +275,43 @@ func (c *gitHubAssociationsClient) UnlinkGitHubOrganization(ctx context.Context,
 // GitHubAssociations is the guardener self-service surface for linking a GitHub
 // organization to a Chainguard group, and unlinking it again.
 //
-// Both mutating RPCs take a GitHub OAuth authorization code obtained by the
-// client's localhost flow; the server exchanges it for a user-to-server token
-// and verifies, one time, that the caller is an owner of the organization (and
-// that the guardener GitHub App is installed on it). The user token is never
-// persisted.
+// Linking takes two steps:
+//
+//  1. The caller connects their GitHub user to their Chainguard user, once
+//     (ConnectGitHubUser). They authorize the guardener GitHub App with GitHub
+//     OAuth, through a loopback listener or the hosted callback, and the
+//     server keeps the user's GitHub App token, sealed, by the caller's
+//     Chainguard subject. The token never reaches the client.
+//  2. The caller links a GitHub organization to a Chainguard group
+//     (LinkGitHubOrganization) with no browser: the server checks, with the
+//     connected token, that the caller's GitHub user owns the organization
+//     and that the App is installed on it.
+//
+// A mutating RPC that carries a GitHub OAuth code instead, from a client
+// older than the connection, still verifies ownership with that code, once,
+// and does not keep the token.
+//
+// A server may keep no connections. It answers ConnectGitHubUser,
+// GetGitHubUserConnection and DisconnectGitHubUser with UNIMPLEMENTED, and a
+// client then sends a GitHub OAuth code on each link and unlink instead. A
+// client tells the two kinds of server apart by calling
+// GetGitHubUserConnection before it links or unlinks: UNIMPLEMENTED means
+// send a code. There, a link or unlink that sends no code is refused without
+// the GUARDENER_GITHUB_USER_NOT_CONNECTED violation, which only ever means the
+// caller must connect.
 type GitHubAssociationsServer interface {
-	// BeginGitHubOAuth starts a GitHub OAuth localhost flow. It returns the
-	// guardener GitHub App's OAuth client ID and a short-lived signed `state` the
-	// client threads through the authorize round trip and hands back on the
-	// mutating RPC. (When linking fails because the App isn't installed, the
-	// install URL is surfaced in the LinkGitHubOrganization error, not here.)
+	// BeginGitHubOAuth starts a GitHub OAuth flow. It returns the guardener
+	// GitHub App's OAuth client ID and a short-lived signed `state` the client
+	// threads through the authorize round trip and hands back on
+	// ConnectGitHubUser (or, from an older client, on a mutating RPC). (When
+	// linking fails because the App isn't installed, the install URL is surfaced
+	// in the LinkGitHubOrganization error, not here.)
+	//
+	// A request with `hosted` set asks for the hosted flow, where GitHub
+	// redirects the browser to a guardener callback page rather than to a
+	// loopback listener on the client. The response's `redirect_uri` is that
+	// page; an empty `redirect_uri` means this server does not serve the hosted
+	// flow, and the client runs the localhost flow instead.
 	//
 	// The caller must be authenticated (a valid Chainguard token); no capability
 	// is required. The interceptor auth is disabled — the handler itself requires
@@ -157,10 +320,71 @@ type GitHubAssociationsServer interface {
 	// GitHub token exchange, which is what keeps the (otherwise Chainguard-
 	// unauthenticated) GitHub-ownership unlink path behind a login.
 	BeginGitHubOAuth(context.Context, *BeginGitHubOAuthRequest) (*BeginGitHubOAuthResponse, error)
+	// AwaitGitHubOAuth reports whether the hosted callback for a state has
+	// received GitHub's authorization code and the browser's confirmation. A
+	// client of the hosted flow polls it after sending the user to the authorize
+	// URL, then calls ConnectGitHubUser with the same state once it is ready.
+	//
+	// The caller must be the Chainguard subject the state was minted for. The
+	// interceptor auth is disabled for the same reason as BeginGitHubOAuth: the
+	// handler requires the token and compares its subject with the state's.
+	AwaitGitHubOAuth(context.Context, *AwaitGitHubOAuthRequest) (*AwaitGitHubOAuthResponse, error)
+	// ConnectGitHubUser connects the caller's GitHub user to their Chainguard
+	// user. The server exchanges the OAuth code for the user's GitHub App token
+	// and keeps it, sealed, by the caller's subject, replacing any earlier
+	// connection. A replaced connection of another GitHub user has its grant
+	// deleted, as DisconnectGitHubUser does; one of the same GitHub user has its
+	// access token revoked. The GitHub App must issue expiring user tokens; a
+	// token with no refresh token is FAILED_PRECONDITION.
+	//
+	// The caller must be authenticated and be the subject `state` was minted
+	// for; no capability is required, since a connection grants nothing on its
+	// own. The interceptor auth is disabled for the same reason as
+	// BeginGitHubOAuth.
+	//
+	// For a hosted state, the server redeems the code its callback holds only
+	// once that code is CONFIRMED: confirmed in the browser GitHub redirected,
+	// which alone holds the code, by a Chainguard session of the state's
+	// subject. A code the starter did not confirm from that browser is never
+	// redeemed, so whoever started the flow cannot spend a code GitHub sent to
+	// someone else, and a user tricked into authorizing someone else's flow
+	// cannot confirm it. An unconfirmed or cancelled code is
+	// FAILED_PRECONDITION; a code is redeemed at most once.
+	ConnectGitHubUser(context.Context, *ConnectGitHubUserRequest) (*GitHubUserConnection, error)
+	// GetGitHubUserConnection returns the caller's GitHub user connection. A
+	// caller with none reads as not connected, not NOT_FOUND. Nothing is sent
+	// to GitHub, so `valid` reports what the server last saw: whether GitHub
+	// has refused the refresh token, and whether its recorded expiry has passed.
+	//
+	// The caller must be authenticated; no capability is required. The
+	// interceptor auth is disabled for the same reason as BeginGitHubOAuth: the
+	// handler requires the token and keys the connection by its subject, so a
+	// request with no token is UNAUTHENTICATED.
+	GetGitHubUserConnection(context.Context, *GetGitHubUserConnectionRequest) (*GitHubUserConnection, error)
+	// DisconnectGitHubUser deletes the caller's GitHub user connection and asks
+	// GitHub, on a best-effort basis, to end its tokens. NOT_FOUND when the
+	// caller has none. Linked organizations stay linked.
+	//
+	// GitHub ends a refresh token only with the user's whole grant of the
+	// guardener GitHub App, so disconnecting deletes that grant: the GitHub user
+	// must authorize the App again to connect, and any other Chainguard user
+	// connected to the same GitHub user must connect again too.
+	//
+	// The caller must be authenticated; no capability is required. The
+	// interceptor auth is disabled for the same reason as BeginGitHubOAuth: the
+	// handler requires the token and keys the connection by its subject, so a
+	// request with no token is UNAUTHENTICATED.
+	DisconnectGitHubUser(context.Context, *DisconnectGitHubUserRequest) (*DisconnectGitHubUserResponse, error)
 	// LinkGitHubOrganization links a GitHub organization to a Chainguard group.
 	// The caller must hold CAP_GUARDENER_ASSOCIATION_MANAGE on the group (owner
-	// on the Chainguard side) AND prove, via the GitHub OAuth code, that they are
-	// an owner of the organization (owner on the GitHub side).
+	// on the Chainguard side) AND be an owner of the organization (owner on the
+	// GitHub side). The server checks the GitHub side with the caller's GitHub
+	// user connection, or, when the request carries a GitHub OAuth code, with
+	// that code. A caller with no usable connection and no code is
+	// FAILED_PRECONDITION with a PreconditionFailure violation of type
+	// GUARDENER_GITHUB_USER_NOT_CONNECTED: connect, then link again.
+	// On a server that keeps no connections, a link with no code is
+	// INVALID_ARGUMENT instead (see the service comment).
 	LinkGitHubOrganization(context.Context, *LinkGitHubOrganizationRequest) (*LinkGitHubOrganizationResponse, error)
 	// ListGitHubOrganizations lists the GitHub organizations currently linked to
 	// a Chainguard group. It is the read-only counterpart to
@@ -175,10 +399,16 @@ type GitHubAssociationsServer interface {
 	//   - chainguard: the caller's Chainguard token holds
 	//     guardener.association.manage on the group that owns the org. This is the
 	//     preferred path for someone who already administers the group.
-	//   - github_oauth: a fresh GitHub OAuth code proving the caller is an owner
-	//     of the org, plus the signed `state` from BeginGitHubOAuth. This lets a
-	//     GitHub owner detach an org without group access — but still requires a
-	//     Chainguard login (the state is minted only to authenticated callers).
+	//   - github_user: the caller's GitHub user connection proves the caller is
+	//     an owner of the org. This lets a GitHub owner detach an org without
+	//     group access, and still requires a Chainguard login (a connection is
+	//     the caller's subject's). With no usable connection it is
+	//     FAILED_PRECONDITION, violation GUARDENER_GITHUB_USER_NOT_CONNECTED.
+	//     On a server that keeps no connections, it is FAILED_PRECONDITION
+	//     without that violation (see the service comment).
+	//   - github_oauth: as github_user, but with a fresh GitHub OAuth code plus
+	//     the signed `state` from BeginGitHubOAuth, for clients older than the
+	//     connection.
 	//
 	// The method's interceptor auth is disabled because the credential check
 	// differs per path; the handler enforces the appropriate check (group
@@ -196,6 +426,18 @@ type UnimplementedGitHubAssociationsServer struct{}
 
 func (UnimplementedGitHubAssociationsServer) BeginGitHubOAuth(context.Context, *BeginGitHubOAuthRequest) (*BeginGitHubOAuthResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BeginGitHubOAuth not implemented")
+}
+func (UnimplementedGitHubAssociationsServer) AwaitGitHubOAuth(context.Context, *AwaitGitHubOAuthRequest) (*AwaitGitHubOAuthResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AwaitGitHubOAuth not implemented")
+}
+func (UnimplementedGitHubAssociationsServer) ConnectGitHubUser(context.Context, *ConnectGitHubUserRequest) (*GitHubUserConnection, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConnectGitHubUser not implemented")
+}
+func (UnimplementedGitHubAssociationsServer) GetGitHubUserConnection(context.Context, *GetGitHubUserConnectionRequest) (*GitHubUserConnection, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetGitHubUserConnection not implemented")
+}
+func (UnimplementedGitHubAssociationsServer) DisconnectGitHubUser(context.Context, *DisconnectGitHubUserRequest) (*DisconnectGitHubUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DisconnectGitHubUser not implemented")
 }
 func (UnimplementedGitHubAssociationsServer) LinkGitHubOrganization(context.Context, *LinkGitHubOrganizationRequest) (*LinkGitHubOrganizationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method LinkGitHubOrganization not implemented")
@@ -241,6 +483,78 @@ func _GitHubAssociations_BeginGitHubOAuth_Handler(srv interface{}, ctx context.C
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(GitHubAssociationsServer).BeginGitHubOAuth(ctx, req.(*BeginGitHubOAuthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GitHubAssociations_AwaitGitHubOAuth_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AwaitGitHubOAuthRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GitHubAssociationsServer).AwaitGitHubOAuth(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GitHubAssociations_AwaitGitHubOAuth_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GitHubAssociationsServer).AwaitGitHubOAuth(ctx, req.(*AwaitGitHubOAuthRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GitHubAssociations_ConnectGitHubUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConnectGitHubUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GitHubAssociationsServer).ConnectGitHubUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GitHubAssociations_ConnectGitHubUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GitHubAssociationsServer).ConnectGitHubUser(ctx, req.(*ConnectGitHubUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GitHubAssociations_GetGitHubUserConnection_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetGitHubUserConnectionRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GitHubAssociationsServer).GetGitHubUserConnection(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GitHubAssociations_GetGitHubUserConnection_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GitHubAssociationsServer).GetGitHubUserConnection(ctx, req.(*GetGitHubUserConnectionRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _GitHubAssociations_DisconnectGitHubUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DisconnectGitHubUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GitHubAssociationsServer).DisconnectGitHubUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GitHubAssociations_DisconnectGitHubUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GitHubAssociationsServer).DisconnectGitHubUser(ctx, req.(*DisconnectGitHubUserRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -309,6 +623,22 @@ var GitHubAssociations_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BeginGitHubOAuth",
 			Handler:    _GitHubAssociations_BeginGitHubOAuth_Handler,
+		},
+		{
+			MethodName: "AwaitGitHubOAuth",
+			Handler:    _GitHubAssociations_AwaitGitHubOAuth_Handler,
+		},
+		{
+			MethodName: "ConnectGitHubUser",
+			Handler:    _GitHubAssociations_ConnectGitHubUser_Handler,
+		},
+		{
+			MethodName: "GetGitHubUserConnection",
+			Handler:    _GitHubAssociations_GetGitHubUserConnection_Handler,
+		},
+		{
+			MethodName: "DisconnectGitHubUser",
+			Handler:    _GitHubAssociations_DisconnectGitHubUser_Handler,
 		},
 		{
 			MethodName: "LinkGitHubOrganization",

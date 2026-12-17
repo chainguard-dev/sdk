@@ -132,14 +132,19 @@ func (c *PartClient) Upload(ctx context.Context, org string, b *Bundle) (*harnes
 	if err != nil {
 		return nil, fmt.Errorf("sizing the sealed bundle: %w", err)
 	}
-	created, err := c.Uploads.CreateUpload(ctx, &harnessv1alpha2.CreateUploadRequest{
+	req := &harnessv1alpha2.CreateUploadRequest{
 		ParentId:        org,
 		EnvelopeSize:    size,
 		BundleSize:      b.Size,
 		BundleSha256:    b.SHA256,
 		ReportPublicKey: c.ReportPublicKey,
 		DisplayName:     c.DisplayName,
-	})
+	}
+	if m := b.Manifest; m != nil {
+		req.FileCount = new(int64(m.Files))
+		req.ContentBytes = new(m.Bytes)
+	}
+	created, err := c.Uploads.CreateUpload(ctx, req)
 	if err != nil {
 		return nil, fmt.Errorf("creating the upload: %w", err)
 	}

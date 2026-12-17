@@ -121,6 +121,7 @@ var (
 		Capability_CAP_EVENTS_SUBSCRIPTION_CREATE,
 		Capability_CAP_EVENTS_SUBSCRIPTION_DELETE,
 		Capability_CAP_EVENTS_SUBSCRIPTION_UPDATE,
+		Capability_CAP_REGISTRY_WRITE,
 	}, RegistryEditorCaps, ViewerCaps)
 
 	// SkillsPublishCaps is the capability set required to publish skill artifacts
@@ -208,10 +209,10 @@ var (
 		Capability_CAP_REGISTRY_ENTITLEMENTS_IMAGES_ADD,
 		Capability_CAP_REGISTRY_ENTITLEMENTS_IMAGES_REMOVE,
 		Capability_CAP_REGISTRY_ENTITLEMENTS_IMAGES_SWAP,
-		// Owners can already add charts through repo.create and
-		// groups.create. They also hold charts.add so that OwnerCaps stays a
-		// superset of limited_owner.
+		// Owners already have broader permissions, but need these narrow
+		// grants so OwnerCaps stays a superset of limited_owner.
 		Capability_CAP_REGISTRY_CHARTS_ADD,
+		Capability_CAP_REGISTRY_GUARDED_COMPONENTS_EDIT,
 
 		Capability_CAP_LIBRARIES_ENTITLEMENTS_CREATE,
 		Capability_CAP_LIBRARIES_ENTITLEMENTS_DELETE,
@@ -234,6 +235,7 @@ var (
 		Capability_CAP_POLICIES_BINDING_UPDATE,
 		Capability_CAP_POLICIES_BINDING_DELETE,
 		Capability_CAP_POLICIES_OVERRIDE_CREATE,
+		Capability_CAP_POLICIES_OVERRIDE_UPDATE,
 		Capability_CAP_POLICIES_OVERRIDE_DELETE,
 		Capability_CAP_POLICIES_WAIVER_LIST,
 
@@ -329,6 +331,13 @@ var (
 		Capability_CAP_TENANT_SBOMS_LIST,
 		Capability_CAP_TENANT_VULN_REPORTS_LIST,
 	})
+
+	// RegistryPrivatePullCaps grants pull access to an organization's private
+	// registered registry (cgruser.dev) without widening the shared
+	// RegistryPullCaps bundle bound to internal service principals.
+	RegistryPrivatePullCaps = SortCaps([]Capability{
+		Capability_CAP_REGISTRY_USE,
+	}, RegistryPullCaps)
 
 	RegistryPushCaps = SortCaps([]Capability{
 		Capability_CAP_REPO_CREATE,

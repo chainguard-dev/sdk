@@ -1556,8 +1556,12 @@ type Environment struct {
 	// Explicit job-owned services, started and checked before commands run.
 	Services      []*Service                 `protobuf:"bytes,9,rep,name=services,proto3" json:"services,omitempty"`
 	KernelModules *environment.KernelModules `protobuf:"bytes,10,opt,name=kernel_modules,json=kernelModules,proto3" json:"kernel_modules,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// Up to eight distinct HTTPS repositories on apk.cgr.dev for owner-scoped
+	// APK builds. Repeated and trailing path slashes are ignored. The first
+	// occurrence determines order.
+	BuildRepositories []string `protobuf:"bytes,11,rep,name=build_repositories,json=buildRepositories,proto3" json:"build_repositories,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *Environment) Reset() {
@@ -1635,6 +1639,13 @@ func (x *Environment) GetServices() []*Service {
 func (x *Environment) GetKernelModules() *environment.KernelModules {
 	if x != nil {
 		return x.KernelModules
+	}
+	return nil
+}
+
+func (x *Environment) GetBuildRepositories() []string {
+	if x != nil {
+		return x.BuildRepositories
 	}
 	return nil
 }
@@ -2467,7 +2478,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"\rBindingsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12L\n" +
 	"\x05value\x18\x02 \x01(\v26.chainguard.platform.sandbox.v1alpha1.workflow.BindingR\x05value:\x028\x01B\a\n" +
-	"\x05_planJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05pathsR\x06matrixR\x04rule\"\xfc\x03\n" +
+	"\x05_planJ\x04\b\x01\x10\x02J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\x05pathsR\x06matrixR\x04rule\"\xab\x04\n" +
 	"\vEnvironment\x12\x1a\n" +
 	"\bpackages\x18\x01 \x03(\tR\bpackages\x12g\n" +
 	"\tvariables\x18\x02 \x03(\v2I.chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntryR\tvariables\x12\x14\n" +
@@ -2476,7 +2487,8 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"\x04fips\x18\b \x01(\bR\x04fips\x12R\n" +
 	"\bservices\x18\t \x03(\v26.chainguard.platform.sandbox.v1alpha1.workflow.ServiceR\bservices\x12f\n" +
 	"\x0ekernel_modules\x18\n" +
-	" \x01(\v2?.chainguard.platform.sandbox.v1alpha1.environment.KernelModulesR\rkernelModules\x1a<\n" +
+	" \x01(\v2?.chainguard.platform.sandbox.v1alpha1.environment.KernelModulesR\rkernelModules\x12-\n" +
+	"\x12build_repositories\x18\v \x03(\tR\x11buildRepositories\x1a<\n" +
 	"\x0eVariablesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\anetworkR\x06egressR\regress_policy\"\xf2\x01\n" +

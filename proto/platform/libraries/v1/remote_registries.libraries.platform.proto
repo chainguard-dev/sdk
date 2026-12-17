@@ -14,8 +14,10 @@ option go_package = "chainguard.dev/sdk/proto/platform/libraries/v1";
 // ecosystem: the canonical upstream registries Chainguard seeded when the
 // repository was created, in the order they are tried. Each entry can be
 // turned on or off and the entries reordered; none can be added, removed or
-// pointed at another URL. The default repository has no list: its upstream
-// fallback follows the organization's entitlement alone.
+// pointed at another URL. The default repository's list is read-only: List
+// returns the upstreams it serves, each enabled exactly when the
+// organization's entitlement includes upstream packages, and Update and
+// Reorder refuse it.
 service RemoteRegistries {
   option (grpc.gateway.protoc_gen_openapiv2.options.openapiv2_tag) = {
     description: "Libraries Remote Registries API"
@@ -101,6 +103,9 @@ message RemoteRegistryList {
   bool entitled_to_upstream = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
   // any_enabled reports whether at least one entry is enabled.
   bool any_enabled = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  // read_only reports a list that cannot be changed: the default
+  // repository's, whose entries follow entitled_to_upstream.
+  bool read_only = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 message RemoteRegistryFilter {
@@ -109,7 +114,10 @@ message RemoteRegistryFilter {
     (chainguard.annotations.iam_scope) = true,
     (google.api.field_behavior) = REQUIRED
   ];
-  // repository is the name of a named repository of the organization.
+  // repository is the name of a repository of the organization. "default"
+  // names the default repository, whose list is read-only. A gRPC caller may
+  // also leave it empty for the default; an HTTP caller passes "default",
+  // because the {repository} path segment cannot be empty.
   string repository = 2 [(google.api.field_behavior) = REQUIRED];
   // ecosystem is the language ecosystem whose entries to list.
   Ecosystem ecosystem = 3 [(google.api.field_behavior) = REQUIRED];
