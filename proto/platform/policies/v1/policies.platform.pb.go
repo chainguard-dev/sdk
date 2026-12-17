@@ -3934,7 +3934,8 @@ func (x *ListResourceTypesRequest) GetParentId() string {
 type ListResourceTypesResponse struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The resource types, in the form Policy.supported_resource_type takes
-	// (e.g. "registry.chainguard.dev/Repo@v1"), sorted. A library type is
+	// (e.g. "registry.chainguard.dev/Repo@v1"), sorted. Image types
+	// ("registry.chainguard.dev/Repo@v1") are always listed. A library type is
 	// listed once its organization manages that type's policies through this
 	// API rather than the Libraries policy API.
 	ResourceTypes []string `protobuf:"bytes,1,rep,name=resource_types,json=resourceTypes,proto3" json:"resource_types,omitempty"`
