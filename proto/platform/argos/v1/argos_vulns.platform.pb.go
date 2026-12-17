@@ -841,9 +841,19 @@ type VulnFilter struct {
 	// event, so a record that changed only before then never matches. An
 	// embargo or public-disclosure event type can be refused while the server
 	// does not serve that data.
-	Events        []*EventCondition `protobuf:"bytes,12,rep,name=events,proto3" json:"events,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Events []*EventCondition `protobuf:"bytes,12,rep,name=events,proto3" json:"events,omitempty"`
+	// include_false_positives also returns the org's records rejected as false
+	// positives, served as GetVuln serves one: withdrawn, the summary prefixed
+	// "Withdrawn, false positive determined. ", no affected entry, and
+	// database_specific.assessment. Other withdrawn records are returned
+	// either way. A false positive has no embargo or disclosure, so it
+	// matches only the filters that hold for that. Severity filters and
+	// ordering ignore any score it shows: no severity_levels value matches
+	// it, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered
+	// by severity. Default false.
+	IncludeFalsePositives bool `protobuf:"varint,13,opt,name=include_false_positives,json=includeFalsePositives,proto3" json:"include_false_positives,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *VulnFilter) Reset() {
@@ -958,6 +968,13 @@ func (x *VulnFilter) GetEvents() []*EventCondition {
 		return x.Events
 	}
 	return nil
+}
+
+func (x *VulnFilter) GetIncludeFalsePositives() bool {
+	if x != nil {
+		return x.IncludeFalsePositives
+	}
+	return false
 }
 
 // EventCondition matches a record with at least one event of event_type whose
@@ -1144,7 +1161,7 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +
-	"_disclosed\"\xe8\x05\n" +
+	"_disclosed\"\xa6\x06\n" +
 	"\n" +
 	"VulnFilter\x12$\n" +
 	"\n" +
@@ -1161,7 +1178,8 @@ const file_argos_vulns_platform_proto_rawDesc = "" +
 	"\x0fmodified_before\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x01R\x0emodifiedBefore\x12[\n" +
 	"\x0fseverity_levels\x18\v \x03(\x0e2,.chainguard.platform.argos.VulnSeverityLevelB\x04\xe2A\x01\x01R\x0eseverityLevels\x12G\n" +
-	"\x06events\x18\f \x03(\v2).chainguard.platform.argos.EventConditionB\x04\xe2A\x01\x01R\x06eventsB\n" +
+	"\x06events\x18\f \x03(\v2).chainguard.platform.argos.EventConditionB\x04\xe2A\x01\x01R\x06events\x12<\n" +
+	"\x17include_false_positives\x18\r \x01(\bB\x04\xe2A\x01\x01R\x15includeFalsePositivesB\n" +
 	"\n" +
 	"\b_has_fixB\f\n" +
 	"\n" +

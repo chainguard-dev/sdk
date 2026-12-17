@@ -252,6 +252,16 @@ message VulnFilter {
   // embargo or public-disclosure event type can be refused while the server
   // does not serve that data.
   repeated EventCondition events = 12 [(google.api.field_behavior) = OPTIONAL];
+  // include_false_positives also returns the org's records rejected as false
+  // positives, served as GetVuln serves one: withdrawn, the summary prefixed
+  // "Withdrawn, false positive determined. ", no affected entry, and
+  // database_specific.assessment. Other withdrawn records are returned
+  // either way. A false positive has no embargo or disclosure, so it
+  // matches only the filters that hold for that. Severity filters and
+  // ordering ignore any score it shows: no severity_levels value matches
+  // it, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered
+  // by severity. Default false.
+  bool include_false_positives = 13 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // EventCondition matches a record with at least one event of event_type whose
