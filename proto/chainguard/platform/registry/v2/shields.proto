@@ -186,10 +186,10 @@ message Shield {
   google.protobuf.Timestamp published_at = 17 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
-// ShieldApplies says which runtimes a Shield is built for. It is not the
-// whole rule for whether a runtime needs it: the signed catalog also holds
-// the first affected release of each Java line and, for a library, the
-// lines a fix reached. Decide from the catalog, not from this alone.
+// ShieldApplies says which runtimes a Shield is built for and which of them
+// need it. It carries the first affected and the first fixed release of each
+// Java line and, for a library, the lines a fix reached, so a reader can
+// decide from this message as it would from the signed catalog.
 message ShieldApplies {
   // Target architectures (os.arch values). Empty means every architecture.
   // protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED
@@ -211,6 +211,11 @@ message ShieldApplies {
 
   // Application library guarded by this Shield, if it is a library Shield.
   ShieldLibrary library = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Maps a Java major line to its first release with the vulnerability,
+  // where that is not the line's first release. A JVM before it does not
+  // need the Shield.
+  map<string, string> first = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // JavaLineRange is an inclusive range of Java major lines.
@@ -240,6 +245,14 @@ message ShieldLibrary {
 
   // First fixed library version, if known.
   string fixed = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Maven groupId:artifactId of the library, which an SBOM names it by.
+  string coordinate = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Maps a release line of the library (e.g. "2.12") to the first release
+  // of that line with the fix, where a line got the fix before fixed.
+  // protolint:disable:next MAX_LINE_LENGTH
+  map<string, string> fixed_lines = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ShieldArtifact locates the published OCI artifact for a Shield.

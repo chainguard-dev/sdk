@@ -501,10 +501,10 @@ func (x *Shield) GetPublishedAt() *timestamppb.Timestamp {
 	return nil
 }
 
-// ShieldApplies says which runtimes a Shield is built for. It is not the
-// whole rule for whether a runtime needs it: the signed catalog also holds
-// the first affected release of each Java line and, for a library, the
-// lines a fix reached. Decide from the catalog, not from this alone.
+// ShieldApplies says which runtimes a Shield is built for and which of them
+// need it. It carries the first affected and the first fixed release of each
+// Java line and, for a library, the lines a fix reached, so a reader can
+// decide from this message as it would from the signed catalog.
 type ShieldApplies struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Target architectures (os.arch values). Empty means every architecture.
@@ -521,7 +521,11 @@ type ShieldApplies struct {
 	// Maps a Java major line to its first release with the fix.
 	Fixed map[string]string `protobuf:"bytes,5,rep,name=fixed,proto3" json:"fixed,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Application library guarded by this Shield, if it is a library Shield.
-	Library       *ShieldLibrary `protobuf:"bytes,6,opt,name=library,proto3" json:"library,omitempty"`
+	Library *ShieldLibrary `protobuf:"bytes,6,opt,name=library,proto3" json:"library,omitempty"`
+	// Maps a Java major line to its first release with the vulnerability,
+	// where that is not the line's first release. A JVM before it does not
+	// need the Shield.
+	First         map[string]string `protobuf:"bytes,7,rep,name=first,proto3" json:"first,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -598,6 +602,13 @@ func (x *ShieldApplies) GetLibrary() *ShieldLibrary {
 	return nil
 }
 
+func (x *ShieldApplies) GetFirst() map[string]string {
+	if x != nil {
+		return x.First
+	}
+	return nil
+}
+
 // JavaLineRange is an inclusive range of Java major lines.
 type JavaLineRange struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -670,7 +681,13 @@ type ShieldLibrary struct {
 	// First affected library version, if known.
 	First string `protobuf:"bytes,2,opt,name=first,proto3" json:"first,omitempty"`
 	// First fixed library version, if known.
-	Fixed         string `protobuf:"bytes,3,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	Fixed string `protobuf:"bytes,3,opt,name=fixed,proto3" json:"fixed,omitempty"`
+	// Maven groupId:artifactId of the library, which an SBOM names it by.
+	Coordinate string `protobuf:"bytes,4,opt,name=coordinate,proto3" json:"coordinate,omitempty"`
+	// Maps a release line of the library (e.g. "2.12") to the first release
+	// of that line with the fix, where a line got the fix before fixed.
+	// protolint:disable:next MAX_LINE_LENGTH
+	FixedLines    map[string]string `protobuf:"bytes,5,rep,name=fixed_lines,json=fixedLines,proto3" json:"fixed_lines,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -724,6 +741,20 @@ func (x *ShieldLibrary) GetFixed() string {
 		return x.Fixed
 	}
 	return ""
+}
+
+func (x *ShieldLibrary) GetCoordinate() string {
+	if x != nil {
+		return x.Coordinate
+	}
+	return ""
+}
+
+func (x *ShieldLibrary) GetFixedLines() map[string]string {
+	if x != nil {
+		return x.FixedLines
+	}
+	return nil
 }
 
 // ShieldArtifact locates the published OCI artifact for a Shield.
@@ -869,7 +900,7 @@ const file_chainguard_platform_registry_v2_shields_proto_rawDesc = "" +
 	"\aresults\x18\x0e \x01(\tB\x04\xe2A\x01\x03R\aresults\x12 \n" +
 	"\bapprover\x18\x0f \x01(\tB\x04\xe2A\x01\x03R\bapprover\x12C\n" +
 	"\fdisclosed_at\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vdisclosedAt\x12C\n" +
-	"\fpublished_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vpublishedAt\"\x96\x03\n" +
+	"\fpublished_at\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vpublishedAt\"\xa7\x04\n" +
 	"\rShieldApplies\x12\x18\n" +
 	"\x04arch\x18\x01 \x03(\tB\x04\xe2A\x01\x03R\x04arch\x12\x1b\n" +
 	"\x06not_vm\x18\x02 \x03(\tB\x04\xe2A\x01\x03R\x05notVm\x12\x18\n" +
@@ -877,18 +908,31 @@ const file_chainguard_platform_registry_v2_shields_proto_rawDesc = "" +
 	"\n" +
 	"java_lines\x18\x04 \x03(\v2..chainguard.platform.registry.v2.JavaLineRangeB\x04\xe2A\x01\x03R\tjavaLines\x12U\n" +
 	"\x05fixed\x18\x05 \x03(\v29.chainguard.platform.registry.v2.ShieldApplies.FixedEntryB\x04\xe2A\x01\x03R\x05fixed\x12N\n" +
-	"\alibrary\x18\x06 \x01(\v2..chainguard.platform.registry.v2.ShieldLibraryB\x04\xe2A\x01\x03R\alibrary\x1a8\n" +
+	"\alibrary\x18\x06 \x01(\v2..chainguard.platform.registry.v2.ShieldLibraryB\x04\xe2A\x01\x03R\alibrary\x12U\n" +
+	"\x05first\x18\a \x03(\v29.chainguard.platform.registry.v2.ShieldApplies.FirstEntryB\x04\xe2A\x01\x03R\x05first\x1a8\n" +
 	"\n" +
 	"FixedEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a8\n" +
+	"\n" +
+	"FirstEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"?\n" +
 	"\rJavaLineRange\x12\x18\n" +
 	"\x04from\x18\x01 \x01(\x05B\x04\xe2A\x01\x03R\x04from\x12\x14\n" +
-	"\x02to\x18\x02 \x01(\x05B\x04\xe2A\x01\x03R\x02to\"a\n" +
+	"\x02to\x18\x02 \x01(\x05B\x04\xe2A\x01\x03R\x02to\"\xad\x02\n" +
 	"\rShieldLibrary\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12\x1a\n" +
 	"\x05first\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x05first\x12\x1a\n" +
-	"\x05fixed\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\x05fixed\"L\n" +
+	"\x05fixed\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\x05fixed\x12$\n" +
+	"\n" +
+	"coordinate\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\n" +
+	"coordinate\x12e\n" +
+	"\vfixed_lines\x18\x05 \x03(\v2>.chainguard.platform.registry.v2.ShieldLibrary.FixedLinesEntryB\x04\xe2A\x01\x03R\n" +
+	"fixedLines\x1a=\n" +
+	"\x0fFixedLinesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"L\n" +
 	"\x0eShieldArtifact\x12\"\n" +
 	"\treference\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\treference\x12\x16\n" +
 	"\x03jar\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x03jar\"V\n" +
@@ -924,7 +968,7 @@ func file_chainguard_platform_registry_v2_shields_proto_rawDescGZIP() []byte {
 }
 
 var file_chainguard_platform_registry_v2_shields_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chainguard_platform_registry_v2_shields_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_chainguard_platform_registry_v2_shields_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_chainguard_platform_registry_v2_shields_proto_goTypes = []any{
 	(ShieldStatus)(0),             // 0: chainguard.platform.registry.v2.ShieldStatus
 	(*ListShieldsRequest)(nil),    // 1: chainguard.platform.registry.v2.ListShieldsRequest
@@ -937,30 +981,34 @@ var file_chainguard_platform_registry_v2_shields_proto_goTypes = []any{
 	(*ShieldArtifact)(nil),        // 8: chainguard.platform.registry.v2.ShieldArtifact
 	(*ShieldSource)(nil),          // 9: chainguard.platform.registry.v2.ShieldSource
 	nil,                           // 10: chainguard.platform.registry.v2.ShieldApplies.FixedEntry
-	(*timestamppb.Timestamp)(nil), // 11: google.protobuf.Timestamp
+	nil,                           // 11: chainguard.platform.registry.v2.ShieldApplies.FirstEntry
+	nil,                           // 12: chainguard.platform.registry.v2.ShieldLibrary.FixedLinesEntry
+	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 }
 var file_chainguard_platform_registry_v2_shields_proto_depIdxs = []int32{
 	0,  // 0: chainguard.platform.registry.v2.ListShieldsRequest.status:type_name -> chainguard.platform.registry.v2.ShieldStatus
 	4,  // 1: chainguard.platform.registry.v2.ListShieldsResponse.shields:type_name -> chainguard.platform.registry.v2.Shield
-	11, // 2: chainguard.platform.registry.v2.ListShieldsResponse.issued_at:type_name -> google.protobuf.Timestamp
+	13, // 2: chainguard.platform.registry.v2.ListShieldsResponse.issued_at:type_name -> google.protobuf.Timestamp
 	0,  // 3: chainguard.platform.registry.v2.Shield.status:type_name -> chainguard.platform.registry.v2.ShieldStatus
 	5,  // 4: chainguard.platform.registry.v2.Shield.applies:type_name -> chainguard.platform.registry.v2.ShieldApplies
 	8,  // 5: chainguard.platform.registry.v2.Shield.artifact:type_name -> chainguard.platform.registry.v2.ShieldArtifact
 	9,  // 6: chainguard.platform.registry.v2.Shield.source:type_name -> chainguard.platform.registry.v2.ShieldSource
-	11, // 7: chainguard.platform.registry.v2.Shield.disclosed_at:type_name -> google.protobuf.Timestamp
-	11, // 8: chainguard.platform.registry.v2.Shield.published_at:type_name -> google.protobuf.Timestamp
+	13, // 7: chainguard.platform.registry.v2.Shield.disclosed_at:type_name -> google.protobuf.Timestamp
+	13, // 8: chainguard.platform.registry.v2.Shield.published_at:type_name -> google.protobuf.Timestamp
 	6,  // 9: chainguard.platform.registry.v2.ShieldApplies.java_lines:type_name -> chainguard.platform.registry.v2.JavaLineRange
 	10, // 10: chainguard.platform.registry.v2.ShieldApplies.fixed:type_name -> chainguard.platform.registry.v2.ShieldApplies.FixedEntry
 	7,  // 11: chainguard.platform.registry.v2.ShieldApplies.library:type_name -> chainguard.platform.registry.v2.ShieldLibrary
-	1,  // 12: chainguard.platform.registry.v2.ShieldsService.ListShields:input_type -> chainguard.platform.registry.v2.ListShieldsRequest
-	3,  // 13: chainguard.platform.registry.v2.ShieldsService.GetShield:input_type -> chainguard.platform.registry.v2.GetShieldRequest
-	2,  // 14: chainguard.platform.registry.v2.ShieldsService.ListShields:output_type -> chainguard.platform.registry.v2.ListShieldsResponse
-	4,  // 15: chainguard.platform.registry.v2.ShieldsService.GetShield:output_type -> chainguard.platform.registry.v2.Shield
-	14, // [14:16] is the sub-list for method output_type
-	12, // [12:14] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	11, // 12: chainguard.platform.registry.v2.ShieldApplies.first:type_name -> chainguard.platform.registry.v2.ShieldApplies.FirstEntry
+	12, // 13: chainguard.platform.registry.v2.ShieldLibrary.fixed_lines:type_name -> chainguard.platform.registry.v2.ShieldLibrary.FixedLinesEntry
+	1,  // 14: chainguard.platform.registry.v2.ShieldsService.ListShields:input_type -> chainguard.platform.registry.v2.ListShieldsRequest
+	3,  // 15: chainguard.platform.registry.v2.ShieldsService.GetShield:input_type -> chainguard.platform.registry.v2.GetShieldRequest
+	2,  // 16: chainguard.platform.registry.v2.ShieldsService.ListShields:output_type -> chainguard.platform.registry.v2.ListShieldsResponse
+	4,  // 17: chainguard.platform.registry.v2.ShieldsService.GetShield:output_type -> chainguard.platform.registry.v2.Shield
+	16, // [16:18] is the sub-list for method output_type
+	14, // [14:16] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_registry_v2_shields_proto_init() }
@@ -974,7 +1022,7 @@ func file_chainguard_platform_registry_v2_shields_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_registry_v2_shields_proto_rawDesc), len(file_chainguard_platform_registry_v2_shields_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
