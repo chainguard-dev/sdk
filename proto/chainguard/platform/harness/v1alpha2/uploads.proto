@@ -403,25 +403,22 @@ message CreateUploadRequest {
   // verify it, and records it as a claim for a hunt to check after decryption.
   string bundle_sha256 = 4 [(google.api.field_behavior) = REQUIRED];
 
-  // report_public_key is the DER SubjectPublicKeyInfo of the organization's
-  // RSA-OAEP-3072 report key. A hunt over the upload takes it, unless
-  // CreateHuntRequest.report_public_key gives one, and the hunt's report key
-  // is wrapped to it for delivery. The customer holds the private half.
-  // Chainguard keeps its own wrapped copy of the report key for audited
-  // review, as the Reports service describes.
+  // report_public_key is deprecated, and new clients leave it empty: they
+  // download the report with a one-time key,
+  // GetReportRequest.report_public_key, or pin a key with
+  // CreateHuntRequest.report_public_key.
   //
-  // An organization has one report key at a time: the first keyed upload or
-  // hunt sets it, and an upload or hunt carrying a different key fails with
-  // FAILED_PRECONDITION naming the active key's SHA-256. The key stays
-  // active while the organization has a keyed upload that retention hasn't
-  // purged, or a keyed hunt that can still deliver a report. Until the
-  // harness serves CreateHuntRequest.report_public_key, only keyed uploads
-  // keep it active. A key that harness.ParseReportPublicKey refuses (not DER,
-  // not RSA-3072, or unusable with RSA-OAEP-SHA256) fails with
-  // INVALID_ARGUMENT. Omit it to leave the key to the hunt, or for an upload
-  // whose report is delivered by hand.
-  // Until the harness serves CreateHuntRequest.report_public_key, a hunt
-  // can't supply the key, so a keyless upload's report is delivered by hand.
+  // It is the DER SubjectPublicKeyInfo of an RSA-OAEP-3072 key, recorded
+  // with the upload. Until the harness stops pinning hunts to their uploads'
+  // key, a hunt created without CreateHuntRequest.report_public_key pins the
+  // key its uploads share, as UploadSet.upload_ids describes. After that,
+  // only CreateHuntRequest.report_public_key pins a key.
+  //
+  // An organization's keyed uploads share one key: the oldest keyed upload
+  // that retention hasn't purged sets it, and an upload carrying a different
+  // key fails with FAILED_PRECONDITION naming that key's SHA-256. A key that
+  // harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+  // with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT.
   bytes report_public_key = 5 [(google.api.field_behavior) = OPTIONAL];
 
   // display_name is the upload's label, Upload.display_name. Outside that

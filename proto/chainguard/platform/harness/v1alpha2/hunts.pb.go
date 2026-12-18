@@ -135,17 +135,17 @@ type CreateHuntRequest struct {
 	// display_name. Otherwise it's "hunt-" and the create time, e.g.
 	// "hunt-20261203-1542". The label doesn't change after the hunt is created.
 	DisplayName string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
-	// report_public_key is the DER SubjectPublicKeyInfo of the organization's
-	// RSA-OAEP-3072 report key, the key the hunt's report is sealed to for
-	// delivery. The customer holds the private half. Uploads without a key take
-	// this one, and uploads with a key must carry this one. Unset, the hunt
-	// takes its uploads' key, as UploadSet.upload_ids describes.
+	// report_public_key pins the hunt's customer key: the DER
+	// SubjectPublicKeyInfo of an RSA-OAEP-3072 key, the key the report key is
+	// wrapped to at download. The customer holds the private half. Unset, the
+	// hunt has no pinned key, and each download of its report names a one-time
+	// key, GetReportRequest.report_public_key. Until the harness stops pinning
+	// hunts to their uploads' key, as UploadSet.upload_ids describes, an unset
+	// report_public_key pins that key instead. HuntMetadata.customer_key_sha256
+	// says which key, if any, the hunt pinned.
 	//
-	// The organization has one report key, as
-	// CreateUploadRequest.report_public_key describes, and a different one
-	// fails with FAILED_PRECONDITION naming the active key's SHA-256. A key
-	// that harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or
-	// unusable with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Until the
+	// A key that harness.ParseReportPublicKey refuses (not DER, not RSA-3072,
+	// or unusable with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Until the
 	// harness serves it, a non-empty report_public_key fails with
 	// UNIMPLEMENTED and creates nothing.
 	ReportPublicKey []byte `protobuf:"bytes,7,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
@@ -269,12 +269,11 @@ type UploadSet struct {
 	// named twice, NOT_FOUND for an id not in the organization, and
 	// FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY.
 	//
-	// With CreateHuntRequest.report_public_key set, an upload carrying a
-	// different key (CreateUploadRequest.report_public_key) fails with
-	// FAILED_PRECONDITION. Until the harness serves report_public_key, setting
-	// it fails with UNIMPLEMENTED instead. Unset, the uploads must all share
-	// one key, which the hunt takes, or all have none, or it fails with
-	// FAILED_PRECONDITION.
+	// Until the harness stops pinning hunts to their uploads' key, a hunt
+	// created without CreateHuntRequest.report_public_key pins the key its
+	// uploads share (CreateUploadRequest.report_public_key), and fails with
+	// FAILED_PRECONDITION when the uploads carry different keys, or some carry
+	// a key and some don't.
 	UploadIds     []string `protobuf:"bytes,1,rep,name=upload_ids,json=uploadIds,proto3" json:"upload_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -350,10 +349,11 @@ type HuntMetadata struct {
 	// it.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,10,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// customer_key_sha256 is the lowercase hex SHA-256 of the DER
-	// SubjectPublicKeyInfo of the hunt's report key, the key its report is
-	// sealed to for delivery. It identifies the private key that will open the
-	// report. Empty when the hunt has no report key, and its report is
-	// delivered by hand.
+	// SubjectPublicKeyInfo of the hunt's pinned key, the key its report key is
+	// wrapped to at download. It identifies the private key that will open the
+	// report. Empty when the hunt has no pinned key: the
+	// report is then downloaded with a one-time key,
+	// GetReportRequest.report_public_key.
 	CustomerKeySha256 string `protobuf:"bytes,13,opt,name=customer_key_sha256,json=customerKeySha256,proto3" json:"customer_key_sha256,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -475,9 +475,11 @@ type HuntResult struct {
 	// HuntMetadata.expire_time.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// customer_key_sha256 is the lowercase hex SHA-256 of the DER
-	// SubjectPublicKeyInfo of the key the report is sealed to, as in
-	// Report.customer_key_sha256. It identifies the private key that opens the
-	// report. Empty when the hunt has no report key.
+	// SubjectPublicKeyInfo of the hunt's pinned key, the key its report key is
+	// wrapped to at download. It identifies the private key that opens
+	// the report. Empty when the hunt has no pinned key: each download then
+	// names its own one-time key, and Report.customer_key_sha256 is that key's
+	// fingerprint, not this field.
 	CustomerKeySha256 string `protobuf:"bytes,3,opt,name=customer_key_sha256,json=customerKeySha256,proto3" json:"customer_key_sha256,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
@@ -793,7 +795,7 @@ func (x *ListHuntOperationsResponse) GetNextPageToken() string {
 	return ""
 }
 
-// GetReportPublicKeyRequest names the organization whose report key to
+// GetReportPublicKeyRequest names the organization whose customer key to
 // return.
 type GetReportPublicKeyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -840,13 +842,12 @@ func (x *GetReportPublicKeyRequest) GetParentId() string {
 	return ""
 }
 
-// ReportPublicKey is the public half of an organization's report key, the
-// customer key its hunts' reports are sealed to for delivery. The customer
-// holds the private half.
+// ReportPublicKey is the public half of a customer key registered for an
+// organization. The customer holds the private half.
 type ReportPublicKey struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// report_public_key is the key's DER SubjectPublicKeyInfo, in the form
-	// CreateUploadRequest.report_public_key takes it.
+	// CreateHuntRequest.report_public_key takes it.
 	ReportPublicKey []byte `protobuf:"bytes,1,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
 	// customer_key_sha256 is the lowercase hex SHA-256 of report_public_key,
 	// the fingerprint HuntResult.customer_key_sha256 and Report show.
@@ -1057,7 +1058,7 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\x14HUNT_PHASE_IN_REVIEW\x10\x04\x12\x18\n" +
 	"\x14HUNT_PHASE_SUCCEEDED\x10\x05\x12\x15\n" +
 	"\x11HUNT_PHASE_FAILED\x10\x06\x12\x18\n" +
-	"\x14HUNT_PHASE_CANCELLED\x10\a2\xb7\v\n" +
+	"\x14HUNT_PHASE_CANCELLED\x10\a2\xa0\v\n" +
 	"\x05Hunts\x12\x93\x02\n" +
 	"\n" +
 	"CreateHunt\x127.chainguard.platform.harness.v1alpha2.CreateHuntRequest\x1a\x1d.google.longrunning.Operation\"\xac\x01\xcaAd\n" +
@@ -1070,10 +1071,10 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\x02\xca\x1a\x9a\xaf\xa8\xd2\x05\x89\x01\n" +
 	"\x7fList an organization's harness hunts, newest first, one bounded page at a time, optionally narrowed to one phase or one upload.\x18\x01 \x00(\x010\x00\x12\xc1\x01\n" +
 	"\x13CancelHuntOperation\x12@.chainguard.platform.harness.v1alpha2.CancelHuntOperationRequest\x1a\x1d.google.longrunning.Operation\"I\x82\xd3\xe4\x93\x02/:\x01*\"*/harness/v1alpha2/{name=hunts/*/**}:cancel\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xce\x1a\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xf1\x02\n" +
-	"\x12GetReportPublicKey\x12?.chainguard.platform.harness.v1alpha2.GetReportPublicKeyRequest\x1a5.chainguard.platform.harness.v1alpha2.ReportPublicKey\"\xe2\x01\x82\xd3\xe4\x93\x027\x125/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
-	"\x02\xc9\x1a\x9a\xaf\xa8\xd2\x05\x92\x01\n" +
-	"\x87\x01Get the public report key an organization's harness hunt reports are sealed to, and its SHA-256 fingerprint. Returns a public key only.\x18\x01 \x00(\x010\x00Bw\n" +
+	"\x02\xce\x1a\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xda\x02\n" +
+	"\x12GetReportPublicKey\x12?.chainguard.platform.harness.v1alpha2.GetReportPublicKeyRequest\x1a5.chainguard.platform.harness.v1alpha2.ReportPublicKey\"\xcb\x01\x82\xd3\xe4\x93\x027\x125/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xc9\x1a\x9a\xaf\xa8\xd2\x05|\n" +
+	"rGet a harness customer key registered for an organization, and its SHA-256 fingerprint. Returns a public key only.\x18\x01 \x00(\x010\x00Bw\n" +
 	"(com.chainguard.platform.harness.v1alpha2B\n" +
 	"HuntsProtoP\x01Z=chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2b\x06proto3"
 

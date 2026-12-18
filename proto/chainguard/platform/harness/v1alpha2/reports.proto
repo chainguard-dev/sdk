@@ -20,11 +20,12 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // the pipeline wrote and the findings register an operator wrote for it.
 //
 // Every object comes back sealed under the hunt's report key, and that key
-// comes back wrapped to the customer's report public key. Chainguard does not
-// hold the matching private key, and the server proxies the ciphertext without
-// opening it. Chainguard keeps its own wrapped copy of the report key: a
-// Chainguard reviewer reads each report set under audited access, and only a
-// set the reviewer has released is served.
+// comes back wrapped to a customer public key: the key pinned on the hunt, or
+// for a hunt with none, the download key GetReportRequest.report_public_key
+// carries. Chainguard does not hold the matching private key, and the server
+// proxies the ciphertext without opening it. Chainguard keeps its own wrapped
+// copy of the report key: a Chainguard reviewer reads each report set under
+// audited access, and only a set the reviewer has released is served.
 service Reports {
   // GetReport returns one part of one sealed object of a hunt's report set.
   // A caller reads an object by calling again at offset + len(data) until it
@@ -70,14 +71,41 @@ message GetReportRequest {
     // The findings register a Chainguard operator wrote for the hunt.
     OBJECT_REGISTER = 2;
   }
+
+  // report_public_key is the key for this one download, not a key pinned on
+  // the hunt as CreateHuntRequest.report_public_key is: the DER
+  // SubjectPublicKeyInfo of a fresh RSA-OAEP-3072 key whose private half the
+  // caller holds in memory. The report key comes back wrapped to it, and
+  // Report.customer_key_sha256 names it. Empty means the hunt's pinned key.
+  //
+  // It is read only on the report's call at offset 0 (object unset or
+  // OBJECT_REPORT), the one call that returns a wrapped report key; later
+  // parts and reads of the register ignore it. A download interrupted after
+  // that call starts again at offset 0 with a new key.
+  //
+  // A server that serves download keys fails that call with
+  // FAILED_PRECONDITION for an empty report_public_key on a hunt with no
+  // pinned key, and for a non-empty one on a hunt that pinned a key
+  // (HuntMetadata.customer_key_sha256 set). A key that
+  // harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+  // with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT, whether or not the
+  // hunt pinned a key.
+  //
+  // A server that doesn't serve download keys yet fails the call (with
+  // UNIMPLEMENTED where it can tell the key went unused) or returns the
+  // report key wrapped to another key. Either way, check
+  // Report.customer_key_sha256 against the download key before decrypting,
+  // as reportopen.Download does.
+  bytes report_public_key = 5 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Report is one part of one sealed object of a hunt's report set.
 message Report {
   // customer_wrapped_report_dek is the hunt's report key, wrapped to the
-  // customer's report public key. It opens every object of the report set. It
-  // is set only on the report's call at offset 0 (object unset or
-  // OBJECT_REPORT), so a full fetch of the set unwraps the key once.
+  // request's report_public_key or, for a hunt that pinned a key, to that
+  // key. It opens every object of the report set. It is set only on the
+  // report's call at offset 0 (object unset or OBJECT_REPORT), so a full
+  // fetch of the set unwraps the key once.
   bytes customer_wrapped_report_dek = 1;
 
   // size is the selected sealed object's total size in bytes.
@@ -97,8 +125,10 @@ message Report {
   int64 offset = 5;
 
   // customer_key_sha256 is the lowercase hex SHA-256 of the DER
-  // SubjectPublicKeyInfo of the customer key the report key was wrapped to.
-  // Use it to find the matching private key.
+  // SubjectPublicKeyInfo of the customer key the report key was wrapped to:
+  // the request's report_public_key for a hunt with no pinned key, or the
+  // pinned key. Use it to find the matching private key, and check it before
+  // decrypting with a download key.
   string customer_key_sha256 = 6;
 
   // objects lists every released object of the report set, so the caller

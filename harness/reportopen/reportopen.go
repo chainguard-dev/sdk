@@ -8,6 +8,7 @@ package reportopen
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/rsa"
 	"crypto/sha256"
 	"crypto/x509"
@@ -17,6 +18,7 @@ import (
 
 	"google.golang.org/grpc"
 
+	"chainguard.dev/sdk/harness"
 	"chainguard.dev/sdk/harness/report"
 	harnesspb "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2"
 )
@@ -96,36 +98,102 @@ func (s *Sealed) CustomerKeySHA256() string { return s.customerKeySHA256 }
 
 // Fetch reads the released report of the hunt whose UIDP is huntID, as the
 // organization or folder parentID, and checks it against the digest the
-// server returns. It sets the receive limit each call needs, so client may
-// use gRPC's default limits.
+// server returns. It is for a hunt that pinned a customer key; a hunt with
+// no pinned key refuses it with FAILED_PRECONDITION, and its report needs
+// [Download]. It sets the receive limit each call needs, so client may use
+// gRPC's default limits.
 //
 // A server error is returned wrapped, so its gRPC status survives. Fetch
 // fails with [ErrTooLarge], [ErrMalformedResponse] or [ErrDigestMismatch]
 // when the server's answer doesn't hold together.
 func Fetch(ctx context.Context, client harnesspb.ReportsClient, parentID, huntID string) (*Sealed, error) {
+	if err := checkArgs(client, parentID, huntID); err != nil {
+		return nil, err
+	}
+	return fetch(ctx, client, parentID, huntID, nil)
+}
+
+// Download fetches and opens the released report of the hunt whose UIDP is
+// huntID, as the organization or folder parentID, for a hunt with no pinned
+// key (HuntMetadata.customer_key_sha256 empty). It generates a one-time
+// RSA-3072 key in memory, sends its public half as the download key, and
+// drops the key once the report is open; the key is never written anywhere.
+//
+// A download that fails partway has lost its report key with its private
+// key, so Download keeps nothing between calls: call it again to start over
+// at offset 0 with a new key.
+//
+// It fails with the errors [Fetch] and [Sealed.Open] return, and with
+// [ErrKeyMismatch] before any decrypt when the server wrapped the report key
+// to another key than the download key. A server that doesn't serve download
+// keys yet fails the call (with UNIMPLEMENTED where it can tell the key went
+// unused) or wraps the report key to another key, which [ErrKeyMismatch]
+// catches. A hunt that pinned a key refuses a download key with
+// FAILED_PRECONDITION; open its report with [Fetch] and the pinned key's
+// private half.
+func Download(ctx context.Context, client harnesspb.ReportsClient, parentID, huntID string) (*Report, error) {
+	if err := checkArgs(client, parentID, huntID); err != nil {
+		return nil, err
+	}
+	key, err := rsa.GenerateKey(rand.Reader, harness.ReportKeyBits)
+	if err != nil {
+		return nil, fmt.Errorf("generate the download key: %w", err)
+	}
+	der, err := x509.MarshalPKIXPublicKey(&key.PublicKey)
+	if err != nil {
+		return nil, fmt.Errorf("encode the download key: %w", err)
+	}
+	s, err := fetch(ctx, client, parentID, huntID, der)
+	if err != nil {
+		return nil, err
+	}
+	return s.Open(key)
+}
+
+func checkArgs(client harnesspb.ReportsClient, parentID, huntID string) error {
 	if client == nil {
-		return nil, errors.New("no Reports client")
+		return errors.New("no Reports client")
 	}
 	if parentID == "" || huntID == "" {
-		return nil, errors.New("parentID and huntID are required")
+		return errors.New("parentID and huntID are required")
 	}
+	return nil
+}
+
+// fetch reads the report, sending downloadKey on the call at offset 0, the
+// only call the server reads it on.
+func fetch(ctx context.Context, client harnesspb.ReportsClient, parentID, huntID string, downloadKey []byte) (*Sealed, error) {
 	var (
-		s    *Sealed
-		size int64
+		s           *Sealed
+		size        int64
+		downloadSHA string
 	)
+	if downloadKey != nil {
+		sum := sha256.Sum256(downloadKey)
+		downloadSHA = hex.EncodeToString(sum[:])
+	}
 	for offset := int64(0); s == nil || offset < size; {
-		part, err := client.GetReport(ctx, &harnesspb.GetReportRequest{
+		req := &harnesspb.GetReportRequest{
 			ParentId: parentID,
 			Id:       huntID,
 			Offset:   offset,
 			Object:   harnesspb.GetReportRequest_OBJECT_REPORT,
-		}, grpc.MaxCallRecvMsgSize(MaxResponseSize))
+		}
+		if offset == 0 {
+			req.ReportPublicKey = downloadKey
+		}
+		part, err := client.GetReport(ctx, req, grpc.MaxCallRecvMsgSize(MaxResponseSize))
 		if err != nil {
 			return nil, fmt.Errorf("read the report at offset %d: %w", offset, err)
 		}
 		if s == nil {
 			if s, err = firstPart(part); err != nil {
 				return nil, err
+			}
+			// Open compares fingerprints only after a decrypt fails, so a server
+			// that wrapped to another key is caught here, before reading the rest.
+			if downloadSHA != "" && s.customerKeySHA256 != downloadSHA {
+				return nil, fmt.Errorf("%w: the server wrapped the report key to %s, not to this download's key %s; it may not support download keys", ErrKeyMismatch, s.customerKeySHA256, downloadSHA)
 			}
 			size = part.GetSize()
 		} else if part.GetSize() != size || part.GetSha256() != s.sha256 {
@@ -232,7 +300,7 @@ func (s *Sealed) Open(key *rsa.PrivateKey) (*Report, error) {
 
 // KeySHA256 returns the lowercase hex SHA-256 of pub's DER
 // SubjectPublicKeyInfo as Go encodes it. That is the fingerprint the Reports
-// and Hunts APIs name a customer report key by, unless the key was uploaded
+// and Hunts APIs name a customer key by, unless the key was uploaded
 // in another encoding.
 func KeySHA256(pub *rsa.PublicKey) (string, error) {
 	der, err := x509.MarshalPKIXPublicKey(pub)

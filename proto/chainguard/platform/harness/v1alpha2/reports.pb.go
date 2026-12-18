@@ -92,9 +92,34 @@ type GetReportRequest struct {
 	Offset int64 `protobuf:"varint,3,opt,name=offset,proto3" json:"offset,omitempty"`
 	// object selects which sealed object of the report set to read. Unset reads
 	// the report.
-	Object        GetReportRequest_Object `protobuf:"varint,4,opt,name=object,proto3,enum=chainguard.platform.harness.v1alpha2.GetReportRequest_Object" json:"object,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Object GetReportRequest_Object `protobuf:"varint,4,opt,name=object,proto3,enum=chainguard.platform.harness.v1alpha2.GetReportRequest_Object" json:"object,omitempty"`
+	// report_public_key is the key for this one download, not a key pinned on
+	// the hunt as CreateHuntRequest.report_public_key is: the DER
+	// SubjectPublicKeyInfo of a fresh RSA-OAEP-3072 key whose private half the
+	// caller holds in memory. The report key comes back wrapped to it, and
+	// Report.customer_key_sha256 names it. Empty means the hunt's pinned key.
+	//
+	// It is read only on the report's call at offset 0 (object unset or
+	// OBJECT_REPORT), the one call that returns a wrapped report key; later
+	// parts and reads of the register ignore it. A download interrupted after
+	// that call starts again at offset 0 with a new key.
+	//
+	// A server that serves download keys fails that call with
+	// FAILED_PRECONDITION for an empty report_public_key on a hunt with no
+	// pinned key, and for a non-empty one on a hunt that pinned a key
+	// (HuntMetadata.customer_key_sha256 set). A key that
+	// harness.ParseReportPublicKey refuses (not DER, not RSA-3072, or unusable
+	// with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT, whether or not the
+	// hunt pinned a key.
+	//
+	// A server that doesn't serve download keys yet fails the call (with
+	// UNIMPLEMENTED where it can tell the key went unused) or returns the
+	// report key wrapped to another key. Either way, check
+	// Report.customer_key_sha256 against the download key before decrypting,
+	// as reportopen.Download does.
+	ReportPublicKey []byte `protobuf:"bytes,5,opt,name=report_public_key,json=reportPublicKey,proto3" json:"report_public_key,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetReportRequest) Reset() {
@@ -155,13 +180,21 @@ func (x *GetReportRequest) GetObject() GetReportRequest_Object {
 	return GetReportRequest_OBJECT_UNSPECIFIED
 }
 
+func (x *GetReportRequest) GetReportPublicKey() []byte {
+	if x != nil {
+		return x.ReportPublicKey
+	}
+	return nil
+}
+
 // Report is one part of one sealed object of a hunt's report set.
 type Report struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// customer_wrapped_report_dek is the hunt's report key, wrapped to the
-	// customer's report public key. It opens every object of the report set. It
-	// is set only on the report's call at offset 0 (object unset or
-	// OBJECT_REPORT), so a full fetch of the set unwraps the key once.
+	// request's report_public_key or, for a hunt that pinned a key, to that
+	// key. It opens every object of the report set. It is set only on the
+	// report's call at offset 0 (object unset or OBJECT_REPORT), so a full
+	// fetch of the set unwraps the key once.
 	CustomerWrappedReportDek []byte `protobuf:"bytes,1,opt,name=customer_wrapped_report_dek,json=customerWrappedReportDek,proto3" json:"customer_wrapped_report_dek,omitempty"`
 	// size is the selected sealed object's total size in bytes.
 	Size int64 `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
@@ -176,8 +209,10 @@ type Report struct {
 	// offset is where data starts in the sealed object.
 	Offset int64 `protobuf:"varint,5,opt,name=offset,proto3" json:"offset,omitempty"`
 	// customer_key_sha256 is the lowercase hex SHA-256 of the DER
-	// SubjectPublicKeyInfo of the customer key the report key was wrapped to.
-	// Use it to find the matching private key.
+	// SubjectPublicKeyInfo of the customer key the report key was wrapped to:
+	// the request's report_public_key for a hunt with no pinned key, or the
+	// pinned key. Use it to find the matching private key, and check it before
+	// decrypting with a download key.
 	CustomerKeySha256 string `protobuf:"bytes,6,opt,name=customer_key_sha256,json=customerKeySha256,proto3" json:"customer_key_sha256,omitempty"`
 	// objects lists every released object of the report set, so the caller
 	// knows whether there is a register to fetch. It is set only on the report's
@@ -334,13 +369,14 @@ var File_chainguard_platform_harness_v1alpha2_reports_proto protoreflect.FileDes
 
 const file_chainguard_platform_harness_v1alpha2_reports_proto_rawDesc = "" +
 	"\n" +
-	"2chainguard/platform/harness/v1alpha2/reports.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\x96\x02\n" +
+	"2chainguard/platform/harness/v1alpha2/reports.proto\x12$chainguard.platform.harness.v1alpha2\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\"\xc8\x02\n" +
 	"\x10GetReportRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12\x14\n" +
 	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x02id\x12\x1c\n" +
 	"\x06offset\x18\x03 \x01(\x03B\x04\xe2A\x01\x01R\x06offset\x12[\n" +
-	"\x06object\x18\x04 \x01(\x0e2=.chainguard.platform.harness.v1alpha2.GetReportRequest.ObjectB\x04\xe2A\x01\x01R\x06object\"H\n" +
+	"\x06object\x18\x04 \x01(\x0e2=.chainguard.platform.harness.v1alpha2.GetReportRequest.ObjectB\x04\xe2A\x01\x01R\x06object\x120\n" +
+	"\x11report_public_key\x18\x05 \x01(\fB\x04\xe2A\x01\x01R\x0freportPublicKey\"H\n" +
 	"\x06Object\x12\x16\n" +
 	"\x12OBJECT_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rOBJECT_REPORT\x10\x01\x12\x13\n" +

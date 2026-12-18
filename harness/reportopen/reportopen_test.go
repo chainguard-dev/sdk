@@ -46,7 +46,7 @@ const (
 	testHunt      = testParent + "/0123456789abcdef"
 )
 
-// testKeys are two RSA-3072 report keys, generated once since generation is slow.
+// testKeys are two RSA-3072 customer keys, generated once since generation is slow.
 var testKeys = sync.OnceValues(func() ([2]*rsa.PrivateKey, error) {
 	var keys [2]*rsa.PrivateKey
 	for i := range keys {
@@ -204,6 +204,12 @@ func wrap(t *testing.T, pub *rsa.PublicKey, tag, hunt string, dek []byte) []byte
 
 // fakeReports serves object in parts of page bytes, as the Reports API does.
 // edit, if set, changes each answer before it is returned.
+//
+// As GetReportRequest.report_public_key documents, a download key on the call at
+// offset 0 is first parsed with harness.ParseReportPublicKey, so a bad key is
+// INVALID_ARGUMENT. With dek set, the hunt has no pinned key, and the key gets
+// dek wrapped to it for hunt, named by the SHA-256 of the DER sent. Without
+// dek, the hunt is pinned to keySHA and refuses a download key.
 type fakeReports struct {
 	object  []byte
 	wrapped []byte
@@ -211,11 +217,25 @@ type fakeReports struct {
 	page    int
 	err     error
 	edit    func(req *harnesspb.GetReportRequest, part *harnesspb.Report)
+
+	dek  []byte
+	hunt string
+	// downloadKeys records each download key read, one per download.
+	downloadKeys [][]byte
+	// keyedOffsets records the offset of every call that sent a key, read or
+	// not, since the server ignores a key past offset 0.
+	keyedOffsets []int64
+	// calls counts GetReport calls.
+	calls int
 }
 
 var _ harnesspb.ReportsClient = (*fakeReports)(nil)
 
 func (f *fakeReports) GetReport(_ context.Context, req *harnesspb.GetReportRequest, opts ...grpc.CallOption) (*harnesspb.Report, error) {
+	f.calls++
+	if len(req.GetReportPublicKey()) > 0 {
+		f.keyedOffsets = append(f.keyedOffsets, req.GetOffset())
+	}
 	if f.err != nil {
 		return nil, f.err
 	}
@@ -247,6 +267,22 @@ func (f *fakeReports) GetReport(_ context.Context, req *harnesspb.GetReportReque
 	if off == 0 {
 		part.CustomerWrappedReportDek = f.wrapped
 		part.CustomerKeySha256 = f.keySHA
+		if der := req.GetReportPublicKey(); len(der) > 0 {
+			pub, err := harness.ParseReportPublicKey(der)
+			if err != nil {
+				return nil, status.Error(codes.InvalidArgument, err.Error())
+			}
+			if f.dek == nil {
+				return nil, status.Error(codes.FailedPrecondition, "the hunt pinned a customer key")
+			}
+			f.downloadKeys = append(f.downloadKeys, bytes.Clone(der))
+			wrapped, err := rsa.EncryptOAEP(sha256.New(), rand.Reader, pub, []byte(customerReportKeyTag+f.hunt+string(f.dek)), nil)
+			if err != nil {
+				return nil, status.Error(codes.Internal, err.Error())
+			}
+			part.CustomerWrappedReportDek = wrapped
+			part.CustomerKeySha256 = hexSHA256(der)
+		}
 	}
 	if f.edit != nil {
 		f.edit(req, part)
@@ -306,6 +342,9 @@ func TestFetchOpen(t *testing.T) {
 			}
 			if diff := cmp.Diff(want, got); diff != "" {
 				t.Errorf("Open (-want, +got):\n%s", diff)
+			}
+			if len(client.keyedOffsets) != 0 {
+				t.Errorf("Fetch sent a download key at offsets %v, want none", client.keyedOffsets)
 			}
 		})
 	}
@@ -704,6 +743,135 @@ func TestArgumentsRequired(t *testing.T) {
 		s := newSealedReport(t, customer)
 		if got, err := fetch(t, s.object, s.wrapped, fingerprint(t, customer)).Open(nil); err == nil || got != nil {
 			t.Errorf("Open(nil): got (%v, %v), want an error", got, err)
+		}
+	})
+}
+
+// downloadServer serves s for a hunt with no pinned key, in parts of page
+// bytes.
+func downloadServer(s sealedReport, page int) *fakeReports {
+	return &fakeReports{object: s.object, page: page, dek: s.dek, hunt: s.hunt}
+}
+
+func TestDownload(t *testing.T) {
+	customer, _ := keys(t)
+	s := newSealedReport(t, customer)
+	archive, err := report.Read(bytes.NewReader(s.zip), int64(len(s.zip)))
+	if err != nil {
+		t.Fatalf("report.Read of the test zip: %v", err)
+	}
+	want := &reportopen.Report{Archive: archive}
+
+	for _, page := range []int{len(s.object), testChunkSize + 16} {
+		t.Run(fmt.Sprintf("parts of %d bytes", page), func(t *testing.T) {
+			client := downloadServer(s, page)
+			got, err := reportopen.Download(t.Context(), client, testParent, testHunt)
+			if err != nil {
+				t.Fatalf("Download: %v", err)
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("Download (-want, +got):\n%s", diff)
+			}
+			if n := len(client.downloadKeys); n != 1 {
+				t.Errorf("download keys read: got %d, want 1", n)
+			}
+			if diff := cmp.Diff([]int64{0}, client.keyedOffsets); diff != "" {
+				t.Errorf("offsets that sent a download key (-want, +got):\n%s", diff)
+			}
+		})
+	}
+
+	// A download cut off after its first part restarts with a new key, since
+	// the first key went with the failed call.
+	t.Run("a retry after an interrupted download", func(t *testing.T) {
+		client := downloadServer(s, 100)
+		interrupted := false
+		client.edit = func(req *harnesspb.GetReportRequest, part *harnesspb.Report) {
+			if req.GetOffset() > 0 && !interrupted {
+				interrupted = true
+				part.Offset = -1
+			}
+		}
+		if _, err := reportopen.Download(t.Context(), client, testParent, testHunt); !errors.Is(err, reportopen.ErrMalformedResponse) {
+			t.Fatalf("interrupted Download: got %v, want ErrMalformedResponse", err)
+		}
+		got, err := reportopen.Download(t.Context(), client, testParent, testHunt)
+		if err != nil {
+			t.Fatalf("retried Download: %v", err)
+		}
+		if diff := cmp.Diff(want, got); diff != "" {
+			t.Errorf("retried Download (-want, +got):\n%s", diff)
+		}
+		if n := len(client.downloadKeys); n != 2 || bytes.Equal(client.downloadKeys[0], client.downloadKeys[1]) {
+			t.Errorf("download keys: got %d, want 2 different keys", n)
+		}
+	})
+}
+
+func TestDownloadRefuses(t *testing.T) {
+	customer, other := keys(t)
+	s := newSealedReport(t, customer)
+	otherSHA := fingerprint(t, other)
+
+	for _, tc := range []struct {
+		name string
+		// edit changes the first part, which carries the report key.
+		edit    func(*harnesspb.Report)
+		wantErr error
+	}{{
+		// The report key is wrapped to the download key, so a decrypt would
+		// succeed: only a check made before decrypting refuses it.
+		name:    "a fingerprint that is not the download key's",
+		edit:    func(p *harnesspb.Report) { p.CustomerKeySha256 = otherSHA },
+		wantErr: reportopen.ErrKeyMismatch,
+	}, {
+		name: "a server that ignores the download key",
+		edit: func(p *harnesspb.Report) {
+			p.CustomerWrappedReportDek = s.wrapped
+			p.CustomerKeySha256 = fingerprint(t, customer)
+		},
+		wantErr: reportopen.ErrKeyMismatch,
+	}, {
+		name:    "no fingerprint",
+		edit:    func(p *harnesspb.Report) { p.CustomerKeySha256 = "" },
+		wantErr: reportopen.ErrMalformedResponse,
+	}} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := downloadServer(s, 100)
+			client.edit = func(req *harnesspb.GetReportRequest, p *harnesspb.Report) {
+				if req.GetOffset() == 0 {
+					tc.edit(p)
+				}
+			}
+			got, err := reportopen.Download(t.Context(), client, testParent, testHunt)
+			if !errors.Is(err, tc.wantErr) || got != nil {
+				t.Errorf("Download: got (%v, %v), want %v", got, err, tc.wantErr)
+			}
+			// The first part decides each refusal, so the rest is never read.
+			if client.calls != 1 {
+				t.Errorf("GetReport calls: got %d, want 1", client.calls)
+			}
+		})
+	}
+
+	t.Run("a hunt that pinned a key", func(t *testing.T) {
+		client := &fakeReports{object: s.object, wrapped: s.wrapped, keySHA: fingerprint(t, customer), page: 100}
+		got, err := reportopen.Download(t.Context(), client, testParent, testHunt)
+		if status.Code(err) != codes.FailedPrecondition || got != nil {
+			t.Errorf("Download: got (%v, %v), want FailedPrecondition", got, err)
+		}
+	})
+
+	t.Run("arguments are checked before any call", func(t *testing.T) {
+		client := &fakeReports{err: errors.New("GetReport called")}
+		for _, args := range [][2]string{{"", testHunt}, {testParent, ""}} {
+			got, err := reportopen.Download(t.Context(), client, args[0], args[1])
+			if err == nil || got != nil || strings.Contains(err.Error(), "GetReport called") {
+				t.Errorf("Download(%q, %q): got (%v, %v), want an argument error", args[0], args[1], got, err)
+			}
+		}
+		if _, err := reportopen.Download(t.Context(), nil, testParent, testHunt); err == nil {
+			t.Error("Download with no client: got nil error")
 		}
 	})
 }

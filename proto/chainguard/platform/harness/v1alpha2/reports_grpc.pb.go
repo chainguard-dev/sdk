@@ -33,11 +33,12 @@ const (
 // the pipeline wrote and the findings register an operator wrote for it.
 //
 // Every object comes back sealed under the hunt's report key, and that key
-// comes back wrapped to the customer's report public key. Chainguard does not
-// hold the matching private key, and the server proxies the ciphertext without
-// opening it. Chainguard keeps its own wrapped copy of the report key: a
-// Chainguard reviewer reads each report set under audited access, and only a
-// set the reviewer has released is served.
+// comes back wrapped to a customer public key: the key pinned on the hunt, or
+// for a hunt with none, the download key GetReportRequest.report_public_key
+// carries. Chainguard does not hold the matching private key, and the server
+// proxies the ciphertext without opening it. Chainguard keeps its own wrapped
+// copy of the report key: a Chainguard reviewer reads each report set under
+// audited access, and only a set the reviewer has released is served.
 type ReportsClient interface {
 	// GetReport returns one part of one sealed object of a hunt's report set.
 	// A caller reads an object by calling again at offset + len(data) until it
@@ -71,11 +72,12 @@ func (c *reportsClient) GetReport(ctx context.Context, in *GetReportRequest, opt
 // the pipeline wrote and the findings register an operator wrote for it.
 //
 // Every object comes back sealed under the hunt's report key, and that key
-// comes back wrapped to the customer's report public key. Chainguard does not
-// hold the matching private key, and the server proxies the ciphertext without
-// opening it. Chainguard keeps its own wrapped copy of the report key: a
-// Chainguard reviewer reads each report set under audited access, and only a
-// set the reviewer has released is served.
+// comes back wrapped to a customer public key: the key pinned on the hunt, or
+// for a hunt with none, the download key GetReportRequest.report_public_key
+// carries. Chainguard does not hold the matching private key, and the server
+// proxies the ciphertext without opening it. Chainguard keeps its own wrapped
+// copy of the report key: a Chainguard reviewer reads each report set under
+// audited access, and only a set the reviewer has released is served.
 type ReportsServer interface {
 	// GetReport returns one part of one sealed object of a hunt's report set.
 	// A caller reads an object by calling again at offset + len(data) until it

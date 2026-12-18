@@ -92,11 +92,12 @@ type HuntsClient interface {
 	// (-- api-linter: core::0151::operation-info=disabled
 	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(ctx context.Context, in *CancelHuntOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
-	// GetReportPublicKey returns the organization's active report key, the one
-	// a keyed CreateHunt must carry. An upload that carries a key must match it
-	// too. It fails with NOT_FOUND when the organization has none yet, and with
-	// PERMISSION_DENIED for an organization not enabled for the harness. Until
-	// the harness serves it, it fails with UNIMPLEMENTED.
+	// GetReportPublicKey returns a customer key registered for the
+	// organization. Which key it returns, and how it relates to the keys hunts
+	// pin, is defined when the harness serves it. It fails with NOT_FOUND
+	// when the organization has none, and with PERMISSION_DENIED for an
+	// organization not enabled for the harness. Until the harness serves it,
+	// it fails with UNIMPLEMENTED.
 	GetReportPublicKey(ctx context.Context, in *GetReportPublicKeyRequest, opts ...grpc.CallOption) (*ReportPublicKey, error)
 }
 
@@ -220,11 +221,12 @@ type HuntsServer interface {
 	// (-- api-linter: core::0151::operation-info=disabled
 	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(context.Context, *CancelHuntOperationRequest) (*longrunningpb.Operation, error)
-	// GetReportPublicKey returns the organization's active report key, the one
-	// a keyed CreateHunt must carry. An upload that carries a key must match it
-	// too. It fails with NOT_FOUND when the organization has none yet, and with
-	// PERMISSION_DENIED for an organization not enabled for the harness. Until
-	// the harness serves it, it fails with UNIMPLEMENTED.
+	// GetReportPublicKey returns a customer key registered for the
+	// organization. Which key it returns, and how it relates to the keys hunts
+	// pin, is defined when the harness serves it. It fails with NOT_FOUND
+	// when the organization has none, and with PERMISSION_DENIED for an
+	// organization not enabled for the harness. Until the harness serves it,
+	// it fails with UNIMPLEMENTED.
 	GetReportPublicKey(context.Context, *GetReportPublicKeyRequest) (*ReportPublicKey, error)
 	mustEmbedUnimplementedHuntsServer()
 }

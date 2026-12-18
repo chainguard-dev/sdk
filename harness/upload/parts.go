@@ -71,9 +71,9 @@ type PartClient struct {
 	// must be a positive multiple of 256 KiB. Zero, or a value over
 	// max_part_size or 8 MiB, means the smaller of those two.
 	PartSize int64
-	// ReportPublicKey, when set, is the DER SubjectPublicKeyInfo of the
-	// organization's report key, recorded with the upload. Nil leaves the
-	// upload keyless.
+	// ReportPublicKey, when set, is a DER SubjectPublicKeyInfo recorded with
+	// the upload. It doesn't decide the key a hunt's report key is wrapped
+	// to. Nil leaves the upload keyless.
 	ReportPublicKey []byte
 	// DisplayName, when set, labels the upload wherever it is listed: at most
 	// 64 printable characters. Until the harness stores names, a non-empty

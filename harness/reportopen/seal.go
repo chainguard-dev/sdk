@@ -128,7 +128,7 @@ func (h *header) open(sealed, dek []byte) ([]byte, error) {
 }
 
 // unwrapReportKey decrypts wrapped with key and returns the report key it
-// holds, refusing one not tagged as a customer's report key for hunt.
+// holds, refusing one not tagged as hunt's report key wrapped for a customer.
 func unwrapReportKey(key *rsa.PrivateKey, wrapped []byte, hunt string) ([]byte, error) {
 	plaintext, err := rsa.DecryptOAEP(sha256.New(), nil, key, wrapped, nil)
 	if err != nil {
@@ -140,7 +140,7 @@ func unwrapReportKey(key *rsa.PrivateKey, wrapped []byte, hunt string) ([]byte, 
 	}
 	tag, rest := plaintext[:len(customerReportKeyTag)], plaintext[len(customerReportKeyTag):]
 	if string(tag) != customerReportKeyTag {
-		return nil, fmt.Errorf("%w: it is not tagged as a customer's report key", ErrForeignReportKey)
+		return nil, fmt.Errorf("%w: it is not tagged as a report key wrapped for a customer", ErrForeignReportKey)
 	}
 	if string(rest[:uuidSize]) != hunt {
 		return nil, fmt.Errorf("%w: it is bound to another hunt", ErrForeignReportKey)
