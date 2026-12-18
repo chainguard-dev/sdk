@@ -414,7 +414,8 @@ message Subversion {
 }
 
 // CveCounts counts High and Critical CVEs. Medium, low and unrated CVEs are
-// not counted.
+// not counted. A CVE in state FIX_NOT_PLANNED is counted; one in state
+// NOT_AFFECTED never is, here, in unrated_cve_count or in a status.
 message CveCounts {
   // Critical CVEs.
   int32 critical = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
@@ -435,7 +436,9 @@ message UsedLibraryVersionCve {
   Severity severity = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // Whether the CVE is fixed in what was asked about: the version itself, or
-  // the subversion its handle names.
+  // the subversion its handle names. Where Chainguard decided, FIX_NOT_PLANNED
+  // or NOT_AFFECTED. When several apply, NOT_AFFECTED wins over FIXED, FIXED
+  // over FIX_NOT_PLANNED, and FIX_NOT_PLANNED over OPEN.
   CveState state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // The earliest published public subversion of the same version that fixes
@@ -718,8 +721,8 @@ message ListUsedLibraryVersionCvesResponse {
   bool cross_referenced = 5;
 
   // When the request names a subversion: its fix_data_state. UNKNOWN or
-  // NOT_AVAILABLE gives every CVE the matching CveState. UNSPECIFIED when the
-  // request reads the version itself.
+  // NOT_AVAILABLE gives every CVE but a NOT_AFFECTED one the matching
+  // CveState. UNSPECIFIED when the request reads the version itself.
   FixDataState fix_data_state = 6;
 }
 
@@ -1053,18 +1056,19 @@ enum CveState {
   // The subversion's fix data is NOT_AVAILABLE through this service.
   CVE_STATE_NOT_AVAILABLE = 4;
 
-  // Chainguard decided not to fix the CVE in this version. The CVE is still
-  // listed, and still counts toward the High and Critical totals and the
-  // status.
-  //
-  // Declared ahead of use: the service does not return it yet.
+  // Chainguard decided not to fix the CVE in this version, and no published
+  // public subversion of it fixes the CVE. Once one does, the version and
+  // that subversion read FIXED, and a subversion without the fix reads OPEN
+  // with fixed_in naming the one that has it. The CVE is still listed, and
+  // still counts toward the High and Critical totals and the status. An
+  // advisory false positive reads here too for now.
   CVE_STATE_FIX_NOT_PLANNED = 5;
 
-  // The CVE does not affect this version: a false positive, or not
-  // applicable. The CVE is still listed, but does not count toward the High
-  // and Critical totals or the status.
-  //
-  // Declared ahead of use: the service does not return it yet.
+  // The CVE does not affect this version, as recorded by a person at
+  // Chainguard. The CVE is still listed, but does not count toward the High
+  // and Critical totals or the status. It wins over every other state,
+  // including for a subversion whose fix data is UNKNOWN or NOT_AVAILABLE,
+  // and carries no fixed_in.
   CVE_STATE_NOT_AFFECTED = 6;
 }
 

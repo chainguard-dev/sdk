@@ -174,17 +174,18 @@ const (
 	CveState_CVE_STATE_UNKNOWN CveState = 3
 	// The subversion's fix data is NOT_AVAILABLE through this service.
 	CveState_CVE_STATE_NOT_AVAILABLE CveState = 4
-	// Chainguard decided not to fix the CVE in this version. The CVE is still
-	// listed, and still counts toward the High and Critical totals and the
-	// status.
-	//
-	// Declared ahead of use: the service does not return it yet.
+	// Chainguard decided not to fix the CVE in this version, and no published
+	// public subversion of it fixes the CVE. Once one does, the version and
+	// that subversion read FIXED, and a subversion without the fix reads OPEN
+	// with fixed_in naming the one that has it. The CVE is still listed, and
+	// still counts toward the High and Critical totals and the status. An
+	// advisory false positive reads here too for now.
 	CveState_CVE_STATE_FIX_NOT_PLANNED CveState = 5
-	// The CVE does not affect this version: a false positive, or not
-	// applicable. The CVE is still listed, but does not count toward the High
-	// and Critical totals or the status.
-	//
-	// Declared ahead of use: the service does not return it yet.
+	// The CVE does not affect this version, as recorded by a person at
+	// Chainguard. The CVE is still listed, but does not count toward the High
+	// and Critical totals or the status. It wins over every other state,
+	// including for a subversion whose fix data is UNKNOWN or NOT_AVAILABLE,
+	// and carries no fixed_in.
 	CveState_CVE_STATE_NOT_AFFECTED CveState = 6
 )
 
@@ -1030,7 +1031,8 @@ func (x *Subversion) GetOpenCves() *CveCounts {
 }
 
 // CveCounts counts High and Critical CVEs. Medium, low and unrated CVEs are
-// not counted.
+// not counted. A CVE in state FIX_NOT_PLANNED is counted; one in state
+// NOT_AFFECTED never is, here, in unrated_cve_count or in a status.
 type CveCounts struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Critical CVEs.
@@ -1096,7 +1098,9 @@ type UsedLibraryVersionCve struct {
 	// SEVERITY_UNSPECIFIED.
 	Severity Severity `protobuf:"varint,2,opt,name=severity,proto3,enum=chainguard.platform.libraries.v2beta1.Severity" json:"severity,omitempty"`
 	// Whether the CVE is fixed in what was asked about: the version itself, or
-	// the subversion its handle names.
+	// the subversion its handle names. Where Chainguard decided, FIX_NOT_PLANNED
+	// or NOT_AFFECTED. When several apply, NOT_AFFECTED wins over FIXED, FIXED
+	// over FIX_NOT_PLANNED, and FIX_NOT_PLANNED over OPEN.
 	State CveState `protobuf:"varint,3,opt,name=state,proto3,enum=chainguard.platform.libraries.v2beta1.CveState" json:"state,omitempty"`
 	// The earliest published public subversion of the same version that fixes
 	// this CVE, e.g. "1.4.197-0.cgr.1". It can name a subversion later than
@@ -1871,8 +1875,8 @@ type ListUsedLibraryVersionCvesResponse struct {
 	// with an empty list means "no answer yet", not "no CVEs".
 	CrossReferenced bool `protobuf:"varint,5,opt,name=cross_referenced,json=crossReferenced,proto3" json:"cross_referenced,omitempty"`
 	// When the request names a subversion: its fix_data_state. UNKNOWN or
-	// NOT_AVAILABLE gives every CVE the matching CveState. UNSPECIFIED when the
-	// request reads the version itself.
+	// NOT_AVAILABLE gives every CVE but a NOT_AFFECTED one the matching
+	// CveState. UNSPECIFIED when the request reads the version itself.
 	FixDataState  FixDataState `protobuf:"varint,6,opt,name=fix_data_state,json=fixDataState,proto3,enum=chainguard.platform.libraries.v2beta1.FixDataState" json:"fix_data_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
