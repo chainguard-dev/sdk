@@ -33,15 +33,23 @@ type MatchImageRequest struct {
 	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	// sbom is the SBOM components
 	Sbom *SBOM `protobuf:"bytes,2,opt,name=sbom,proto3" json:"sbom,omitempty"`
-	// dist_name is the distribution name ("debian", "ubuntu", "alpine", "redhat", "suse", "amazon-linux")
+	// dist_name is the distribution name ("debian", "ubuntu", "alpine",
+	// "redhat", "suse", "amazon-linux"). Required.
 	DistName *string `protobuf:"bytes,3,opt,name=dist_name,json=distName,proto3,oneof" json:"dist_name,omitempty"`
-	// dist_version is the distribution version (e.g., "13", "24.04", "3.22", "10", "16.0", "2023")
+	// dist_version is the distribution version (e.g., "13", "24.04", "3.22",
+	// "10", "16.0", "2023"). When empty, the newest known version applies. When
+	// unknown, the closest known version applies. Versions are compared as
+	// numbers, so a codename such as "bookworm" resolves to the oldest known
+	// version.
 	DistVersion *string `protobuf:"bytes,4,opt,name=dist_version,json=distVersion,proto3,oneof" json:"dist_version,omitempty"`
-	// arch is the architecture ("x86_64")
+	// arch is the architecture ("x86_64" or "aarch64"; "amd64" and "arm64" are
+	// accepted as aliases). Required.
 	Arch *string `protobuf:"bytes,5,opt,name=arch,proto3,oneof" json:"arch,omitempty"`
-	// count is the maximum number of recommendations to return (default: 10)
+	// count is the maximum number of recommendations to return (default: 10,
+	// also used when count is 0 or negative)
 	Count *int32 `protobuf:"varint,6,opt,name=count,proto3,oneof" json:"count,omitempty"`
-	// threshold is the minimum probability score (0-100) to report images (default: 50.0)
+	// threshold is the minimum probability score (0-100) to report images
+	// (default: 50.0, also used when threshold is 0 or negative)
 	Threshold     *float64 `protobuf:"fixed64,7,opt,name=threshold,proto3,oneof" json:"threshold,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -128,7 +136,7 @@ func (x *MatchImageRequest) GetThreshold() float64 {
 
 type SBOM struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// individaul sbom components
+	// sbom_components are the SBOM components. At least one is required.
 	SbomComponents []*SBOMComponent `protobuf:"bytes,1,rep,name=sbom_components,json=sbomComponents,proto3" json:"sbom_components,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -174,7 +182,8 @@ func (x *SBOM) GetSbomComponents() []*SBOMComponent {
 type SBOMComponent struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// single item within the package
-	Type          string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	Type string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
+	// purl is the package URL of the component. Required.
 	Purl          string `protobuf:"bytes,2,opt,name=purl,proto3" json:"purl,omitempty"`
 	Name          string `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
 	Cpe           string `protobuf:"bytes,4,opt,name=cpe,proto3" json:"cpe,omitempty"`

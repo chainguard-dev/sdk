@@ -33,7 +33,21 @@ const (
 // ImageMatcher (code name Crystal Ball) recommends chainguard images equivalent to popular images
 type ImageMatcherClient interface {
 	// MatchImage takes a list of SBOM components and returns a list of Chainguard
-	// images ranked by similarity to original SBOM components
+	// images ranked by similarity to original SBOM components.
+	//
+	// Components of the distribution's package type (deb for "debian" and
+	// "ubuntu", rpm for "redhat", "suse" and "amazon-linux", apk for "alpine")
+	// map to their Chainguard equivalents. A component whose CPE or purl matches
+	// a known equivalence rule maps to the Chainguard package of that rule. A
+	// language or generic component, such as pkg:npm, pkg:pypi or pkg:generic,
+	// maps by name when a Chainguard image has a main package with that name. A
+	// pkg:golang component does not map by name.
+	//
+	// It returns INVALID_ARGUMENT when a required field is missing, the
+	// distribution or architecture is unknown, or no component has the
+	// distribution's package type or matches an equivalence rule. It returns
+	// NOT_FOUND when no component maps to a Chainguard package, and
+	// DEADLINE_EXCEEDED when the recommendation times out.
 	MatchImage(ctx context.Context, in *MatchImageRequest, opts ...grpc.CallOption) (*MatchImageResponse, error)
 }
 
@@ -62,7 +76,21 @@ func (c *imageMatcherClient) MatchImage(ctx context.Context, in *MatchImageReque
 // ImageMatcher (code name Crystal Ball) recommends chainguard images equivalent to popular images
 type ImageMatcherServer interface {
 	// MatchImage takes a list of SBOM components and returns a list of Chainguard
-	// images ranked by similarity to original SBOM components
+	// images ranked by similarity to original SBOM components.
+	//
+	// Components of the distribution's package type (deb for "debian" and
+	// "ubuntu", rpm for "redhat", "suse" and "amazon-linux", apk for "alpine")
+	// map to their Chainguard equivalents. A component whose CPE or purl matches
+	// a known equivalence rule maps to the Chainguard package of that rule. A
+	// language or generic component, such as pkg:npm, pkg:pypi or pkg:generic,
+	// maps by name when a Chainguard image has a main package with that name. A
+	// pkg:golang component does not map by name.
+	//
+	// It returns INVALID_ARGUMENT when a required field is missing, the
+	// distribution or architecture is unknown, or no component has the
+	// distribution's package type or matches an equivalence rule. It returns
+	// NOT_FOUND when no component maps to a Chainguard package, and
+	// DEADLINE_EXCEEDED when the recommendation times out.
 	MatchImage(context.Context, *MatchImageRequest) (*MatchImageResponse, error)
 	mustEmbedUnimplementedImageMatcherServer()
 }

@@ -15,7 +15,21 @@ import "annotations/auth.proto";
 // ImageMatcher (code name Crystal Ball) recommends chainguard images equivalent to popular images
 service ImageMatcher {
   // MatchImage takes a list of SBOM components and returns a list of Chainguard
-  // images ranked by similarity to original SBOM components
+  // images ranked by similarity to original SBOM components.
+  //
+  // Components of the distribution's package type (deb for "debian" and
+  // "ubuntu", rpm for "redhat", "suse" and "amazon-linux", apk for "alpine")
+  // map to their Chainguard equivalents. A component whose CPE or purl matches
+  // a known equivalence rule maps to the Chainguard package of that rule. A
+  // language or generic component, such as pkg:npm, pkg:pypi or pkg:generic,
+  // maps by name when a Chainguard image has a main package with that name. A
+  // pkg:golang component does not map by name.
+  //
+  // It returns INVALID_ARGUMENT when a required field is missing, the
+  // distribution or architecture is unknown, or no component has the
+  // distribution's package type or matches an equivalence rule. It returns
+  // NOT_FOUND when no component maps to a Chainguard package, and
+  // DEADLINE_EXCEEDED when the recommendation times out.
   rpc MatchImage(MatchImageRequest) returns (MatchImageResponse) {
     option (google.api.http) = {
       post: "/image-recommendation/v1/match"
@@ -36,30 +50,39 @@ message MatchImageRequest {
   // sbom is the SBOM components
   SBOM sbom = 2;
 
-  // dist_name is the distribution name ("debian", "ubuntu", "alpine", "redhat", "suse", "amazon-linux")
+  // dist_name is the distribution name ("debian", "ubuntu", "alpine",
+  // "redhat", "suse", "amazon-linux"). Required.
   optional string dist_name = 3;
 
-  // dist_version is the distribution version (e.g., "13", "24.04", "3.22", "10", "16.0", "2023")
+  // dist_version is the distribution version (e.g., "13", "24.04", "3.22",
+  // "10", "16.0", "2023"). When empty, the newest known version applies. When
+  // unknown, the closest known version applies. Versions are compared as
+  // numbers, so a codename such as "bookworm" resolves to the oldest known
+  // version.
   optional string dist_version = 4;
 
-  // arch is the architecture ("x86_64")
+  // arch is the architecture ("x86_64" or "aarch64"; "amd64" and "arm64" are
+  // accepted as aliases). Required.
   optional string arch = 5;
 
-  // count is the maximum number of recommendations to return (default: 10)
+  // count is the maximum number of recommendations to return (default: 10,
+  // also used when count is 0 or negative)
   optional int32 count = 6;
 
-  // threshold is the minimum probability score (0-100) to report images (default: 50.0)
+  // threshold is the minimum probability score (0-100) to report images
+  // (default: 50.0, also used when threshold is 0 or negative)
   optional double threshold = 7;
 }
 
 message SBOM {
-  // individaul sbom components
+  // sbom_components are the SBOM components. At least one is required.
   repeated SBOMComponent sbom_components = 1;
 }
 
 message SBOMComponent {
   // single item within the package
   string type = 1;
+  // purl is the package URL of the component. Required.
   string purl = 2;
   string name = 3;
   string cpe = 4;
