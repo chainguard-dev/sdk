@@ -549,8 +549,8 @@ type ListLibrariesResponse struct {
 	// plus skip. With used_only, skip (at most total_count) on a request
 	// without a token, and on a request with one, the offset the token
 	// carries: the previous page's offset plus its number of libraries. 0 with
-	// patch_lines_only alone. A token issued before used_only paged by offset
-	// carries none, and its pages read 0.
+	// patch_lines_only alone. A used_only token issued before tokens carried
+	// an offset has none, and its pages read 0.
 	Skipped int32 `protobuf:"varint,4,opt,name=skipped,proto3" json:"skipped,omitempty"`
 	// Set when the Patch Lines could not be read for this page. The page is
 	// otherwise whole: its libraries, order, next_page_token, total_count and

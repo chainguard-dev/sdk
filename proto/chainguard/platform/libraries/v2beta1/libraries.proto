@@ -359,8 +359,8 @@ message ListLibrariesResponse {
   // plus skip. With used_only, skip (at most total_count) on a request
   // without a token, and on a request with one, the offset the token
   // carries: the previous page's offset plus its number of libraries. 0 with
-  // patch_lines_only alone. A token issued before used_only paged by offset
-  // carries none, and its pages read 0.
+  // patch_lines_only alone. A used_only token issued before tokens carried
+  // an offset has none, and its pages read 0.
   int32 skipped = 4;
 
   // Set when the Patch Lines could not be read for this page. The page is
