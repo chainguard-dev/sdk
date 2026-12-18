@@ -274,7 +274,9 @@ service Waivers {
   //
   // Errors:
   //   - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a
-  //     field the Waiver message refuses.
+  //     field the Waiver message refuses, including an image waiver whose
+  //     repository_id isn't under the organization or doesn't hold the
+  //     image's digest.
   //   - ALREADY_EXISTS when the organization already has an open waiver for
   //     the artifact, whoever filed it. A google.rpc.ResourceInfo detail's
   //     resource_name is that waiver's id, which the caller may not be able
@@ -284,7 +286,7 @@ service Waivers {
   //   - FAILED_PRECONDITION when waivers, or library waivers, aren't on for
   //     the organization, when its plan doesn't include policy exceptions, or
   //     when an image waiver names no policies and none denied the image in
-  //     the last 7 days.
+  //     its repository in the last 7 days.
   rpc CreateWaiver(CreateWaiverRequest) returns (Waiver) {
     option (google.api.http) = {
       post: "/policies/v1/waivers/{parent_id=**}"
@@ -303,7 +305,8 @@ service Waivers {
   // GetWaiver returns one waiver. Reading takes policies.waiver.create: with
   // it, the requester can read their own waivers, and a caller who also holds
   // policies.waiver.list in the organization can read any. A waiver the
-  // caller can't read returns NOT_FOUND.
+  // caller can't read returns NOT_FOUND. Only GetWaiver sets
+  // platform_image_digests.
   rpc GetWaiver(GetWaiverRequest) returns (Waiver) {
     option (google.api.http) = {
       get: "/policies/v1/waivers/{id=**}"
@@ -1178,6 +1181,8 @@ enum WaiverSource {
   // The Chainguard Console.
   WAIVER_SOURCE_CONSOLE = 3;
   WAIVER_SOURCE_OTHER = 4;
+  // chainctl, run without a command copied from a block message.
+  WAIVER_SOURCE_CHAINCTL = 5;
 }
 
 // The decision on one policy of a waiver.
@@ -1260,10 +1265,24 @@ message Waiver {
   // The policies the artifact should be let through, and the decision on
   // each. Create reads only each policy_id. A library waiver must name its
   // policies. An image waiver may leave them out, and the server fills in
-  // the policies that recently denied the image in ENFORCED mode. Each policy
-  // must apply to the organization for the artifact's resource type. The
-  // system malware policy can't be on a waiver.
+  // the policies that recently denied the image in ENFORCED mode in its
+  // repository. Each policy must apply to the organization for the
+  // artifact's resource type. The system malware policy can't be on a waiver.
   repeated WaiverPolicy policies = 14;
+
+  // The repository the image was denied in. Required for an image waiver,
+  // and refused for a library waiver. It must be under the organization the
+  // waiver is filed in, and the image's digest must be in it. An approval
+  // still writes its Policy Overrides under the organization, so they let
+  // the image through in every repository of the organization.
+  string repository_id = 15;
+
+  // When artifact_id is an index's digest, the digests of the platform
+  // images the index lists. A Policy Override on an index also covers those
+  // platform images, so an approval lets them through too. Empty for a
+  // platform image or a library, and in ListWaivers responses.
+  repeated string platform_image_digests = 16
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // One policy on a waiver, and the decision on it.

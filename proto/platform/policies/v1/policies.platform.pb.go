@@ -454,6 +454,8 @@ const (
 	// The Chainguard Console.
 	WaiverSource_WAIVER_SOURCE_CONSOLE WaiverSource = 3
 	WaiverSource_WAIVER_SOURCE_OTHER   WaiverSource = 4
+	// chainctl, run without a command copied from a block message.
+	WaiverSource_WAIVER_SOURCE_CHAINCTL WaiverSource = 5
 )
 
 // Enum value maps for WaiverSource.
@@ -464,6 +466,7 @@ var (
 		2: "WAIVER_SOURCE_DECISION_LIST",
 		3: "WAIVER_SOURCE_CONSOLE",
 		4: "WAIVER_SOURCE_OTHER",
+		5: "WAIVER_SOURCE_CHAINCTL",
 	}
 	WaiverSource_value = map[string]int32{
 		"WAIVER_SOURCE_UNSPECIFIED":   0,
@@ -471,6 +474,7 @@ var (
 		"WAIVER_SOURCE_DECISION_LIST": 2,
 		"WAIVER_SOURCE_CONSOLE":       3,
 		"WAIVER_SOURCE_OTHER":         4,
+		"WAIVER_SOURCE_CHAINCTL":      5,
 	}
 )
 
@@ -2930,12 +2934,23 @@ type Waiver struct {
 	// The policies the artifact should be let through, and the decision on
 	// each. Create reads only each policy_id. A library waiver must name its
 	// policies. An image waiver may leave them out, and the server fills in
-	// the policies that recently denied the image in ENFORCED mode. Each policy
-	// must apply to the organization for the artifact's resource type. The
-	// system malware policy can't be on a waiver.
-	Policies      []*WaiverPolicy `protobuf:"bytes,14,rep,name=policies,proto3" json:"policies,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// the policies that recently denied the image in ENFORCED mode in its
+	// repository. Each policy must apply to the organization for the
+	// artifact's resource type. The system malware policy can't be on a waiver.
+	Policies []*WaiverPolicy `protobuf:"bytes,14,rep,name=policies,proto3" json:"policies,omitempty"`
+	// The repository the image was denied in. Required for an image waiver,
+	// and refused for a library waiver. It must be under the organization the
+	// waiver is filed in, and the image's digest must be in it. An approval
+	// still writes its Policy Overrides under the organization, so they let
+	// the image through in every repository of the organization.
+	RepositoryId string `protobuf:"bytes,15,opt,name=repository_id,json=repositoryId,proto3" json:"repository_id,omitempty"`
+	// When artifact_id is an index's digest, the digests of the platform
+	// images the index lists. A Policy Override on an index also covers those
+	// platform images, so an approval lets them through too. Empty for a
+	// platform image or a library, and in ListWaivers responses.
+	PlatformImageDigests []string `protobuf:"bytes,16,rep,name=platform_image_digests,json=platformImageDigests,proto3" json:"platform_image_digests,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *Waiver) Reset() {
@@ -3062,6 +3077,20 @@ func (x *Waiver) GetClosedAt() *timestamppb.Timestamp {
 func (x *Waiver) GetPolicies() []*WaiverPolicy {
 	if x != nil {
 		return x.Policies
+	}
+	return nil
+}
+
+func (x *Waiver) GetRepositoryId() string {
+	if x != nil {
+		return x.RepositoryId
+	}
+	return ""
+}
+
+func (x *Waiver) GetPlatformImageDigests() []string {
+	if x != nil {
+		return x.PlatformImageDigests
 	}
 	return nil
 }
@@ -4450,7 +4479,7 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\tpermanent\x18\x04 \x01(\bR\tpermanent\"G\n" +
 	"\x15DeleteOverrideRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x16\n" +
-	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xfc\x05\n" +
+	"\x06reason\x18\x02 \x01(\tR\x06reason\"\xdd\x06\n" +
 	"\x06Waiver\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\x02id\x12\x1f\n" +
 	"\vartifact_id\x18\x02 \x01(\tR\n" +
@@ -4471,7 +4500,9 @@ const file_policies_platform_proto_rawDesc = "" +
 	"\n" +
 	"timeout_at\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\ttimeoutAt\x12=\n" +
 	"\tclosed_at\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\bclosedAt\x12I\n" +
-	"\bpolicies\x18\x0e \x03(\v2-.chainguard.platform.policies.v1.WaiverPolicyR\bpolicies\"\xa7\x04\n" +
+	"\bpolicies\x18\x0e \x03(\v2-.chainguard.platform.policies.v1.WaiverPolicyR\bpolicies\x12#\n" +
+	"\rrepository_id\x18\x0f \x01(\tR\frepositoryId\x12:\n" +
+	"\x16platform_image_digests\x18\x10 \x03(\tB\x04\xe2A\x01\x03R\x14platformImageDigests\"\xa7\x04\n" +
 	"\fWaiverPolicy\x12\x1b\n" +
 	"\tpolicy_id\x18\x01 \x01(\tR\bpolicyId\x12%\n" +
 	"\vpolicy_name\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\n" +
@@ -4612,13 +4643,14 @@ const file_policies_platform_proto_rawDesc = "" +
 	"+WAIVER_REASON_CATEGORY_COMPENSATING_CONTROL\x10\x02\x12(\n" +
 	"$WAIVER_REASON_CATEGORY_EMERGENCY_FIX\x10\x03\x12(\n" +
 	"$WAIVER_REASON_CATEGORY_ACCEPTED_RISK\x10\x04\x12 \n" +
-	"\x1cWAIVER_REASON_CATEGORY_OTHER\x10\x05*\xa3\x01\n" +
+	"\x1cWAIVER_REASON_CATEGORY_OTHER\x10\x05*\xbf\x01\n" +
 	"\fWaiverSource\x12\x1d\n" +
 	"\x19WAIVER_SOURCE_UNSPECIFIED\x10\x00\x12\x1f\n" +
 	"\x1bWAIVER_SOURCE_BLOCK_MESSAGE\x10\x01\x12\x1f\n" +
 	"\x1bWAIVER_SOURCE_DECISION_LIST\x10\x02\x12\x19\n" +
 	"\x15WAIVER_SOURCE_CONSOLE\x10\x03\x12\x17\n" +
-	"\x13WAIVER_SOURCE_OTHER\x10\x04*\x88\x01\n" +
+	"\x13WAIVER_SOURCE_OTHER\x10\x04\x12\x1a\n" +
+	"\x16WAIVER_SOURCE_CHAINCTL\x10\x05*\x88\x01\n" +
 	"\x0eWaiverDecision\x12\x1f\n" +
 	"\x1bWAIVER_DECISION_UNSPECIFIED\x10\x00\x12\x1b\n" +
 	"\x17WAIVER_DECISION_PENDING\x10\x01\x12\x1c\n" +

@@ -968,7 +968,9 @@ type WaiversClient interface {
 	//
 	// Errors:
 	//   - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a
-	//     field the Waiver message refuses.
+	//     field the Waiver message refuses, including an image waiver whose
+	//     repository_id isn't under the organization or doesn't hold the
+	//     image's digest.
 	//   - ALREADY_EXISTS when the organization already has an open waiver for
 	//     the artifact, whoever filed it. A google.rpc.ResourceInfo detail's
 	//     resource_name is that waiver's id, which the caller may not be able
@@ -978,12 +980,13 @@ type WaiversClient interface {
 	//   - FAILED_PRECONDITION when waivers, or library waivers, aren't on for
 	//     the organization, when its plan doesn't include policy exceptions, or
 	//     when an image waiver names no policies and none denied the image in
-	//     the last 7 days.
+	//     its repository in the last 7 days.
 	CreateWaiver(ctx context.Context, in *CreateWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
 	// GetWaiver returns one waiver. Reading takes policies.waiver.create: with
 	// it, the requester can read their own waivers, and a caller who also holds
 	// policies.waiver.list in the organization can read any. A waiver the
-	// caller can't read returns NOT_FOUND.
+	// caller can't read returns NOT_FOUND. Only GetWaiver sets
+	// platform_image_digests.
 	GetWaiver(ctx context.Context, in *GetWaiverRequest, opts ...grpc.CallOption) (*Waiver, error)
 	// ListWaivers returns the caller's own waivers, and every waiver in the
 	// organizations where the caller also holds policies.waiver.list. As for
@@ -1110,7 +1113,9 @@ type WaiversServer interface {
 	//
 	// Errors:
 	//   - INVALID_ARGUMENT for a parent_id that isn't an organization, or for a
-	//     field the Waiver message refuses.
+	//     field the Waiver message refuses, including an image waiver whose
+	//     repository_id isn't under the organization or doesn't hold the
+	//     image's digest.
 	//   - ALREADY_EXISTS when the organization already has an open waiver for
 	//     the artifact, whoever filed it. A google.rpc.ResourceInfo detail's
 	//     resource_name is that waiver's id, which the caller may not be able
@@ -1120,12 +1125,13 @@ type WaiversServer interface {
 	//   - FAILED_PRECONDITION when waivers, or library waivers, aren't on for
 	//     the organization, when its plan doesn't include policy exceptions, or
 	//     when an image waiver names no policies and none denied the image in
-	//     the last 7 days.
+	//     its repository in the last 7 days.
 	CreateWaiver(context.Context, *CreateWaiverRequest) (*Waiver, error)
 	// GetWaiver returns one waiver. Reading takes policies.waiver.create: with
 	// it, the requester can read their own waivers, and a caller who also holds
 	// policies.waiver.list in the organization can read any. A waiver the
-	// caller can't read returns NOT_FOUND.
+	// caller can't read returns NOT_FOUND. Only GetWaiver sets
+	// platform_image_digests.
 	GetWaiver(context.Context, *GetWaiverRequest) (*Waiver, error)
 	// ListWaivers returns the caller's own waivers, and every waiver in the
 	// organizations where the caller also holds policies.waiver.list. As for

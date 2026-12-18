@@ -573,8 +573,8 @@ func TestWaiver_CloudEventsExtension(t *testing.T) {
 func TestWaiver_CloudEventsRedact(t *testing.T) {
 	full := &Waiver{
 		Id:             "abc123/waiver789",
-		ArtifactId:     "pkg:npm/left-pad@1.3.0",
-		ResourceType:   "libraries.chainguard.dev/JavaScript@v1",
+		ArtifactId:     "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+		ResourceType:   "registry.chainguard.dev/Repo@v1",
 		State:          WaiverState_WAIVER_STATE_APPROVED,
 		Duration:       durationpb.New(7 * 24 * time.Hour),
 		TicketRef:      "CHG-1234",
@@ -591,6 +591,8 @@ func TestWaiver_CloudEventsRedact(t *testing.T) {
 			DecidedBy: "abc123/approver",
 			Reason:    "Confirmed with the security team",
 		}},
+		RepositoryId:         "abc123/repo456",
+		PlatformImageDigests: []string{"sha256:fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210"},
 	}
 	// Every field is set, so whoever adds a field to Waiver also decides here
 	// whether its events carry it.
