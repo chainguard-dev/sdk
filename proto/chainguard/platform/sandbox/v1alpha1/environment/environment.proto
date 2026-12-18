@@ -180,6 +180,9 @@ message Service {
 enum KernelModuleLoader {
   KERNEL_MODULE_LOADER_UNSPECIFIED = 0;
   KERNEL_MODULE_LOADER_PLATFORM = 1;
+  // The guest's modprobe loads modules from the selected module view.
+  // Module parameters must be empty.
+  KERNEL_MODULE_LOADER_ROOTFS = 2;
 }
 
 // KernelModules records requested roots, without resolving backend defaults.
@@ -191,7 +194,8 @@ message KernelModules {
 }
 
 message KernelModuleConfig {
-  // Literal printable ASCII, at most 4096 bytes; interpreted by the backend.
+  // Literal printable ASCII, at most 4096 bytes. The backend interprets it.
+  // Must be empty when the loader is KERNEL_MODULE_LOADER_ROOTFS.
   string params = 1;
 }
 

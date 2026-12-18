@@ -25,7 +25,9 @@ func TestKernelModulesValidate(t *testing.T) {
 		{name: "tun", params: "a\nb"},
 		{name: "tun", params: "\x7f"},
 		{name: "tun", params: "é"},
-		{name: "tun", loader: 2},
+		{name: "tun", loader: KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS, valid: true},
+		{name: "tun", loader: KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS, params: "x=1"},
+		{name: "tun", loader: 99},
 		{name: "tun", loader: -1},
 		{name: "../tun"}, {name: "/tun"}, {name: "tun.ko"}, {name: "foo-bar"}, {name: ""},
 	} {
@@ -48,7 +50,7 @@ func TestParseKernelModuleLoader(t *testing.T) {
 		{input: "platform", want: KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM, valid: true},
 		{input: "unknown"},
 		{input: "view"},
-		{input: "rootfs"},
+		{input: "rootfs", want: KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS, valid: true},
 	} {
 		t.Run(tc.input, func(t *testing.T) {
 			got, err := ParseKernelModuleLoader(tc.input)
@@ -79,6 +81,42 @@ func TestKernelModuleOverrides(t *testing.T) {
 			}
 			if base.Modules["dummy"].Params != "numdummies=3" || base.Loader != 1 || len(base.Modules) != 1 {
 				t.Errorf("Apply(%v) modified inherited selection: %v", edits, base)
+			}
+		})
+	}
+}
+
+func TestRootfsKernelModuleOverrides(t *testing.T) {
+	base := &KernelModules{Loader: KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM, Modules: map[string]*KernelModuleConfig{"dummy": {Params: "numdummies=3"}}}
+	for _, tc := range []struct {
+		name  string
+		edit  *KernelModuleOverride
+		valid bool
+	}{
+		{name: "inherited parameters"},
+		{name: "preserved parameters", edit: &KernelModuleOverride{}},
+		{name: "cleared parameters", edit: &KernelModuleOverride{Params: new("")}, valid: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			edits := &KernelModuleOverrides{Loader: new(KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS)}
+			if tc.edit != nil {
+				edits.Modules = map[string]*KernelModuleOverride{"dummy": tc.edit}
+			}
+			got, err := edits.Apply(base)
+			if (err == nil) != tc.valid {
+				t.Fatalf("Apply(%v, %v) returned (%v, %v), expected valid=%t", edits, base, got, err, tc.valid)
+			}
+			if wantErr := `kernel module "dummy": loader rootfs takes no parameters, and "numdummies=3" is inherited; clear it`; !tc.valid && err.Error() != wantErr {
+				t.Errorf("Apply(%v, %v) returned error %q, expected %q", edits, base, err, wantErr)
+			}
+			if tc.valid {
+				want := &KernelModules{Loader: KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS, Modules: map[string]*KernelModuleConfig{"dummy": {}}}
+				if !proto.Equal(got, want) {
+					t.Errorf("Apply(%v, %v) returned %v, expected %v", edits, base, got, want)
+				}
+			}
+			if base.GetLoader() != KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM || base.Modules["dummy"].GetParams() != "numdummies=3" {
+				t.Errorf("Apply(%v) changed base to %v, expected platform/dummy/numdummies=3", edits, base)
 			}
 		})
 	}

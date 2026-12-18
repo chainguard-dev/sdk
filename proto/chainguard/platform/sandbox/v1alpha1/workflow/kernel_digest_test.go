@@ -22,6 +22,7 @@ func TestKernelModuleIdentity(t *testing.T) {
 		{Modules: map[string]*environmentv1alpha1.KernelModuleConfig{"tun": {}, "dummy": {Params: "x"}}},
 		{Modules: map[string]*environmentv1alpha1.KernelModuleConfig{"dummy": {Params: "y"}, "tun": {}}},
 		{Modules: map[string]*environmentv1alpha1.KernelModuleConfig{"dummy": {Params: "x"}, "ifb": {}}},
+		{Loader: environmentv1alpha1.KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS},
 	}
 	for _, tc := range []struct {
 		name string
@@ -49,7 +50,7 @@ func TestKernelModuleIdentity(t *testing.T) {
 					t.Errorf("ContentDigest(kernel=%v, %v) returned %q and %q, expected equal hashes", selections[pair[0]], selections[pair[1]], hashes[pair[0]], hashes[pair[1]])
 				}
 			}
-			for _, pair := range [][2]int{{0, 3}, {0, 4}, {4, 6}, {4, 7}} {
+			for _, pair := range [][2]int{{0, 3}, {0, 4}, {4, 6}, {4, 7}, {0, 8}, {3, 8}} {
 				if hashes[pair[0]] == hashes[pair[1]] {
 					t.Errorf("ContentDigest(kernel=%v, %v) returned %q and %q, expected different hashes", selections[pair[0]], selections[pair[1]], hashes[pair[0]], hashes[pair[1]])
 				}

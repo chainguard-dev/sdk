@@ -16,7 +16,7 @@ import (
 // Validate rejects options that ACID cannot carry into a new guest.
 func (k *KernelModules) Validate() error {
 	switch k.GetLoader() {
-	case KernelModuleLoader_KERNEL_MODULE_LOADER_UNSPECIFIED, KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM:
+	case KernelModuleLoader_KERNEL_MODULE_LOADER_UNSPECIFIED, KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM, KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS:
 	default:
 		return fmt.Errorf("unsupported kernel module loader %v", k.GetLoader())
 	}
@@ -30,6 +30,9 @@ func (k *KernelModules) Validate() error {
 			}
 		}
 		params := k.Modules[name].GetParams()
+		if k.GetLoader() == KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS && params != "" {
+			return fmt.Errorf("kernel module %q: loader rootfs takes no parameters", name)
+		}
 		if len(params) > 4096 {
 			return fmt.Errorf("kernel module %q parameters exceed 4096 bytes", name)
 		}
@@ -49,8 +52,10 @@ func ParseKernelModuleLoader(s string) (KernelModuleLoader, error) {
 		return KernelModuleLoader_KERNEL_MODULE_LOADER_UNSPECIFIED, nil
 	case "platform":
 		return KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM, nil
+	case "rootfs":
+		return KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS, nil
 	default:
-		return 0, fmt.Errorf("unsupported kernel module loader %q (allowed: platform)", s)
+		return 0, fmt.Errorf("unsupported kernel module loader %q (allowed: platform, rootfs)", s)
 	}
 }
 
@@ -86,6 +91,15 @@ func (o *KernelModuleOverrides) Apply(inherited *KernelModules) (*KernelModules,
 			config.Params = *edit.Params
 		}
 		out.Modules[name] = config
+	}
+	if out.GetLoader() == KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS {
+		// The Validate error does not tell the caller that a parameter is inherited.
+		for _, name := range slices.Sorted(maps.Keys(out.GetModules())) {
+			params := out.Modules[name].GetParams()
+			if edit := o.GetModules()[name]; params != "" && (edit == nil || edit.Params == nil) {
+				return nil, fmt.Errorf("kernel module %q: loader rootfs takes no parameters, and %q is inherited; clear it", name, params)
+			}
+		}
 	}
 	if err := out.Validate(); err != nil {
 		return nil, err

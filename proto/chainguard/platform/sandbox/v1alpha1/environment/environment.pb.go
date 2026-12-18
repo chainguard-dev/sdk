@@ -98,6 +98,9 @@ type KernelModuleLoader int32
 const (
 	KernelModuleLoader_KERNEL_MODULE_LOADER_UNSPECIFIED KernelModuleLoader = 0
 	KernelModuleLoader_KERNEL_MODULE_LOADER_PLATFORM    KernelModuleLoader = 1
+	// The guest's modprobe loads modules from the selected module view.
+	// Module parameters must be empty.
+	KernelModuleLoader_KERNEL_MODULE_LOADER_ROOTFS KernelModuleLoader = 2
 )
 
 // Enum value maps for KernelModuleLoader.
@@ -105,10 +108,12 @@ var (
 	KernelModuleLoader_name = map[int32]string{
 		0: "KERNEL_MODULE_LOADER_UNSPECIFIED",
 		1: "KERNEL_MODULE_LOADER_PLATFORM",
+		2: "KERNEL_MODULE_LOADER_ROOTFS",
 	}
 	KernelModuleLoader_value = map[string]int32{
 		"KERNEL_MODULE_LOADER_UNSPECIFIED": 0,
 		"KERNEL_MODULE_LOADER_PLATFORM":    1,
+		"KERNEL_MODULE_LOADER_ROOTFS":      2,
 	}
 )
 
@@ -593,7 +598,8 @@ func (x *KernelModules) GetLoader() KernelModuleLoader {
 
 type KernelModuleConfig struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Literal printable ASCII, at most 4096 bytes; interpreted by the backend.
+	// Literal printable ASCII, at most 4096 bytes. The backend interprets it.
+	// Must be empty when the loader is KERNEL_MODULE_LOADER_ROOTFS.
 	Params        string `protobuf:"bytes,1,opt,name=params,proto3" json:"params,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -785,10 +791,11 @@ const file_chainguard_platform_sandbox_v1alpha1_environment_environment_proto_ra
 	"\vNetworkMode\x12\x1c\n" +
 	"\x18NETWORK_MODE_UNSPECIFIED\x10\x00\x12\x14\n" +
 	"\x10NETWORK_MODE_OFF\x10\x01\x12\x19\n" +
-	"\x15NETWORK_MODE_EXTERNAL\x10\x02*]\n" +
+	"\x15NETWORK_MODE_EXTERNAL\x10\x02*~\n" +
 	"\x12KernelModuleLoader\x12$\n" +
 	" KERNEL_MODULE_LOADER_UNSPECIFIED\x10\x00\x12!\n" +
-	"\x1dKERNEL_MODULE_LOADER_PLATFORM\x10\x01B_Z]chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/environment;environmentv1alpha1b\x06proto3"
+	"\x1dKERNEL_MODULE_LOADER_PLATFORM\x10\x01\x12\x1f\n" +
+	"\x1bKERNEL_MODULE_LOADER_ROOTFS\x10\x02B_Z]chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/environment;environmentv1alpha1b\x06proto3"
 
 var (
 	file_chainguard_platform_sandbox_v1alpha1_environment_environment_proto_rawDescOnce sync.Once
