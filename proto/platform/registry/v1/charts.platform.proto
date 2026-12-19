@@ -12,7 +12,7 @@ import "registry.platform.proto";
 
 service Charts {
   // AddChart adds a Helm chart and its image dependencies as synced repos in
-  // the destination organization.
+  // the destination organization or folder.
   rpc AddChart(AddChartRequest) returns (AddChartResponse) {
     option (google.api.http) = {
       post: "/registry/v1/repos/{parent_id=**}:addChart"
@@ -20,7 +20,7 @@ service Charts {
     };
     // AddChart authorizes charts-add OR (repo-create AND group-create) at
     // the requested destination and establishes its scope in the handler.
-    // Adding a chart that entitles images also requires image-add.
+    // Entitling new images also requires image-add on the organization.
     option (chainguard.annotations.iam) = { enabled: {} };
     option (chainguard.annotations.events) = {
       type: "dev.chainguard.api.platform.registry.chart.added.v1"
@@ -122,7 +122,8 @@ message ChartImageDependency {
 }
 
 message AddChartRequest {
-  // The UIDP of the destination organization.
+  // The UIDP of the destination organization or folder. Image slots belong
+  // to the organization, even when the destination is a folder.
   string parent_id = 1 [(chainguard.annotations.iam_scope) = true];
   // The UIDP of the source chart repo (e.g., from the catalog).
   string source_repo_id = 2;
@@ -151,10 +152,9 @@ message AddChartResponse {
 
 // AddChartResult describes what happened to a single repo during AddChart.
 message AddChartResult {
-  // Path of the repo relative to the destination organization. The chart
-  // itself lives under the catalog folder (e.g. "charts/argo-cd"); image
-  // dependencies are created at the org root, so their path is the bare repo
-  // name (e.g. "nginx").
+  // Path relative to parent_id. The chart lives under the catalog folder
+  // (for example, "charts/argo-cd"). Images are direct children of parent_id
+  // (for example, "nginx").
   string name = 1;
   // True if the repo was newly created by this call; false if it already
   // existed (or, on a dry run, would not need to be created).

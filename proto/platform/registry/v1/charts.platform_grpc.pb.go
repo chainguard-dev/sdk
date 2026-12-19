@@ -29,7 +29,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ChartsClient interface {
 	// AddChart adds a Helm chart and its image dependencies as synced repos in
-	// the destination organization.
+	// the destination organization or folder.
 	AddChart(ctx context.Context, in *AddChartRequest, opts ...grpc.CallOption) (*AddChartResponse, error)
 	// FindChart resolves a chart name to its source repo within a managed chart
 	// catalog. The lookup runs server-side under the catalog identity, so callers
@@ -86,7 +86,7 @@ func (c *chartsClient) GetChartSyncStatus(ctx context.Context, in *GetChartSyncS
 // for forward compatibility.
 type ChartsServer interface {
 	// AddChart adds a Helm chart and its image dependencies as synced repos in
-	// the destination organization.
+	// the destination organization or folder.
 	AddChart(context.Context, *AddChartRequest) (*AddChartResponse, error)
 	// FindChart resolves a chart name to its source repo within a managed chart
 	// catalog. The lookup runs server-side under the catalog identity, so callers

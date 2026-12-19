@@ -367,7 +367,8 @@ func (x *ChartImageDependency) GetRequirement() ChartImageRequirement {
 
 type AddChartRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The UIDP of the destination organization.
+	// The UIDP of the destination organization or folder. Image slots belong
+	// to the organization, even when the destination is a folder.
 	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
 	// The UIDP of the source chart repo (e.g., from the catalog).
 	SourceRepoId string `protobuf:"bytes,2,opt,name=source_repo_id,json=sourceRepoId,proto3" json:"source_repo_id,omitempty"`
@@ -511,10 +512,9 @@ func (x *AddChartResponse) GetRepos() []*AddChartResult {
 // AddChartResult describes what happened to a single repo during AddChart.
 type AddChartResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Path of the repo relative to the destination organization. The chart
-	// itself lives under the catalog folder (e.g. "charts/argo-cd"); image
-	// dependencies are created at the org root, so their path is the bare repo
-	// name (e.g. "nginx").
+	// Path relative to parent_id. The chart lives under the catalog folder
+	// (for example, "charts/argo-cd"). Images are direct children of parent_id
+	// (for example, "nginx").
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// True if the repo was newly created by this call; false if it already
 	// existed (or, on a dry run, would not need to be created).
