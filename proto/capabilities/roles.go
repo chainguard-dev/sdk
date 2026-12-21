@@ -516,6 +516,19 @@ var (
 		Capability_CAP_INTERNAL,
 	})
 
+	// LibrariesHotSeatArgosOperatorCaps grants the HotSeat operator verbs on the
+	// argos deployment's rebuilder-api. It excludes the public HotSeat pair
+	// (CAP_LIBRARIES_HOTSEAT_READ and CAP_LIBRARIES_HOTSEAT_WRITE), and no other
+	// bundle carries the argos pair. CAP_INTERNAL is here because the pair is
+	// internal_only; code that checks CAP_INTERNAL on its own gives a holder
+	// more than the pair at the binding's scope, so that effect belongs in the
+	// review of the role's first bindings.
+	LibrariesHotSeatArgosOperatorCaps = SortCaps([]Capability{
+		Capability_CAP_LIBRARIES_HOTSEAT_ARGOS_READ,
+		Capability_CAP_LIBRARIES_HOTSEAT_ARGOS_WRITE,
+		Capability_CAP_INTERNAL,
+	})
+
 	// The rebuilder capabilities are all (internal_only), so every rebuilder
 	// bundle must also grant CAP_INTERNAL — the internal-only validation enforces
 	// that pairing, which keeps these capabilities off customer-grantable roles.

@@ -313,6 +313,20 @@ enum Capability {
     (internal_only) = true
   ];
 
+  // The same verbs on the argos deployment, which keeps its own operator
+  // set: its rebuilder-api is to require these in place of the pair above,
+  // so holding one tier's pair opens nothing on the other's.
+  CAP_LIBRARIES_HOTSEAT_ARGOS_READ = 1897 [
+    (name) = "libraries.hotseat.argos.read",
+    (bit) = 291,
+    (internal_only) = true
+  ];
+  CAP_LIBRARIES_HOTSEAT_ARGOS_WRITE = 1898 [
+    (name) = "libraries.hotseat.argos.write",
+    (bit) = 292,
+    (internal_only) = true
+  ];
+
   // AWS Marketplace Subscriptions (Chainguard Libraries on AWS Security Hub Extended)
   CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_CREATE = 1870 [(name) = "libraries.aws_marketplace.subscriptions.create", (bit) = 165];
   CAP_LIBRARIES_AWS_MARKETPLACE_SUBSCRIPTIONS_UPDATE = 1871 [(name) = "libraries.aws_marketplace.subscriptions.update", (bit) = 166];
@@ -852,5 +866,5 @@ enum Capability {
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 291
+  // next bit: 293
 }
