@@ -369,6 +369,15 @@ message UsedLibraryVersion {
   // customer-facing text from a fixed dictionary. Empty for a version
   // Chainguard has not built yet, is building, or failed to build.
   string not_built_reason = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The one remediation state to show for this version, and what to use
+  // instead. It refines remediation_status and never conflicts with it (see
+  // VersionRemediation.State). Unset means not computed: then show
+  // remediation_status.
+  //
+  // Declared ahead of use: the service does not fill it yet.
+  VersionRemediation remediation = 16
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // Subversion is one Chainguard remediated build of a version: a published
@@ -411,6 +420,14 @@ message Subversion {
   // High and Critical CVEs of the base version that remain open in this
   // subversion. Set only when fix_data_state is KNOWN.
   CveCounts open_cves = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // True when the version has a recommended build of its own (a
+  // SAME_VERSION_FIX recommendation in UsedLibraryVersion.remediation) and
+  // this subversion is marked as superseded by it. Never true for the
+  // recommended build itself.
+  //
+  // Declared ahead of use: the service does not set it yet, so it reads false.
+  bool superseded = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // CveCounts counts High and Critical CVEs. Medium, low and unrated CVEs are
@@ -759,6 +776,16 @@ message PatchLine {
   // subversion of it, with known fix data, fixes. Every CVE counted here is
   // also counted in cves, in the same band. Unset when cves is unset.
   CveCounts fixed_cves = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The remediation of the version, from its CVEs and published public fixes
+  // only, the same for every organization. It refines remediation_status and
+  // never conflicts with it. Unset when the Patch Line names no version
+  // (NOT_ASSESSED), or when it is not computed: then show
+  // remediation_status.
+  //
+  // Declared ahead of use: the service does not fill it yet.
+  VersionRemediation remediation = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // PatchLineLibrary is one library that has at least one Active Patch Line.
@@ -953,6 +980,111 @@ message ListPublishedSubversionsResponse {
   // One list per named version with at least one published public
   // subversion. A named version with none is left out.
   repeated PublishedSubversionList published_subversion_lists = 1;
+}
+
+// VersionRemediation is one version's remediation state and what to use
+// instead of it. It is computed from CVE and published public fix
+// data only, never from what the organization pulled, so two organizations
+// using one version read the same remediation.
+//
+// Declared ahead of use: the service does not return it yet.
+message VersionRemediation {
+  // State is the one remediation state to show for a version. It refines the
+  // version's RemediationStatus and never conflicts with it. Exactly one
+  // value applies:
+  //
+  //   - PENDING, NO_HIGH_CRITICAL_CVES, REMEDIATION_AVAILABLE and WONT_BUILD
+  //     read exactly where RemediationStatus reads the value of the same name.
+  //   - Where RemediationStatus reads OPEN_CVES, the first match wins:
+  //     FIX_DATA_PENDING, then USE_PATCH_LINE, then UNDER_INVESTIGATION.
+  //
+  // The state does not depend on the recommendations, which are chosen on
+  // their own: FIX_DATA_PENDING, for one, can carry PATCH_LINE
+  // recommendations.
+  //
+  // proto3 enums are open: treat a value this client does not know as
+  // UNSPECIFIED, and show RemediationStatus instead.
+  enum State {
+    // Not computed: show RemediationStatus.
+    STATE_UNSPECIFIED = 0;
+
+    // No answer yet, as RemediationStatus PENDING.
+    STATE_PENDING = 1;
+
+    // Checked, and no High or Critical CVE affects the version.
+    STATE_NO_HIGH_CRITICAL_CVES = 2;
+
+    // High or Critical CVEs affect the version, and a published public
+    // Chainguard build of it with known fix data fixes at least one of them.
+    STATE_REMEDIATION_AVAILABLE = 3;
+
+    // High or Critical CVEs affect the version, no build of it is known to
+    // fix any, no published public build of it has fix data UNKNOWN (that is
+    // FIX_DATA_PENDING), and an Active Patch Line of the library is offered
+    // instead.
+    STATE_USE_PATCH_LINE = 4;
+
+    // High or Critical CVEs affect the version, no build of it is known to
+    // fix any, no published public build of it has fix data UNKNOWN (that is
+    // FIX_DATA_PENDING), and no Patch Line is offered instead.
+    STATE_UNDER_INVESTIGATION = 5;
+
+    // Chainguard will not build the version, as RemediationStatus WONT_BUILD.
+    STATE_WONT_BUILD = 6;
+
+    // High or Critical CVEs affect the version, no build of it is known to
+    // fix any, but at least one published public build of it has fix data
+    // UNKNOWN: what it fixes is not recorded yet. It applies whether or not a
+    // Patch Line is offered.
+    STATE_FIX_DATA_PENDING = 7;
+  }
+
+  // The state to show for the version.
+  State state = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // What to use instead of the version, in the order to show them. Empty
+  // when there is nothing to recommend. Any state can carry recommendations,
+  // and later releases can add entries and reasons: keep the order, and skip
+  // an entry whose reason this client does not know.
+  repeated RemediationRecommendation recommendations = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// RemediationRecommendation is one thing to use instead of a version.
+message RemediationRecommendation {
+  // Why this is recommended.
+  RecommendationReason reason = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The version to use, as the ecosystem spells it: the version itself for
+  // SAME_VERSION_FIX, the Patch Line version for PATCH_LINE. Never a
+  // subversion string.
+  string version = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The build of version to use, as served ("7.0.7-0.cgr.2"): always a
+  // published public subversion. Empty when no build is recommended. Its fix
+  // data can be UNKNOWN: read fix_data_state before showing what it fixes.
+  string subversion = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // For PATCH_LINE, the slots of the Active Patch Lines that maintain
+  // version, such as "latest" or "5.x". Empty for any other reason.
+  repeated string patch_line_slots = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The fix data state of subversion: KNOWN, or UNKNOWN when the build is
+  // recommended but what it fixes is not recorded yet. UNSPECIFIED when
+  // subversion is empty.
+  FixDataState fix_data_state = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // For SAME_VERSION_FIX, the High and Critical CVEs of the version that
+  // subversion fixes. Unset for any other reason, and when fix_data_state is
+  // not KNOWN.
+  CveCounts fixed_cves = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The High and Critical CVEs still open in what is recommended: in
+  // subversion when it is set, otherwise in version itself. Unset when not
+  // known, as for a subversion whose fix_data_state is not KNOWN: never read
+  // an unset count as zero.
+  CveCounts open_cves = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // RemediationStatus is the High and Critical CVE status of a version in use,
@@ -1163,4 +1295,22 @@ enum CveSeverityFilter {
 
   // Checked against advisory data, with no High or Critical CVE.
   CVE_SEVERITY_FILTER_NONE = 4;
+}
+
+// RecommendationReason says why a RemediationRecommendation is made.
+//
+// Declared ahead of use: the service does not return it yet.
+//
+// proto3 enums are open: skip a recommendation whose reason this client does
+// not know.
+enum RecommendationReason {
+  // Not computed.
+  RECOMMENDATION_REASON_UNSPECIFIED = 0;
+
+  // A published public Chainguard build of the same version. Its fix data
+  // can be UNKNOWN (see RemediationRecommendation.fix_data_state).
+  RECOMMENDATION_REASON_SAME_VERSION_FIX = 1;
+
+  // An Active Patch Line version of the same library.
+  RECOMMENDATION_REASON_PATCH_LINE = 2;
 }
