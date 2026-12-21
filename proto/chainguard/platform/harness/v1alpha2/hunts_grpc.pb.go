@@ -64,10 +64,11 @@ type HuntsClient interface {
 	// resolved model, and no report_public_key or the hunt's own) returns that
 	// hunt rather than starting another, and Uploads.DeleteUpload refuses those
 	// uploads. A request over the same uploads with a different resolved model
-	// fails with FAILED_PRECONDITION. So does one with a different
-	// report_public_key, including a key for a hunt that has none. Until the
-	// harness serves report_public_key, a request carrying one fails with
-	// UNIMPLEMENTED instead, whatever key the hunt holds.
+	// fails with FAILED_PRECONDITION. Until the harness enforces that, it starts
+	// another hunt instead. A request with a different report_public_key,
+	// including a key for a hunt that has none, also fails with
+	// FAILED_PRECONDITION. Until the harness serves report_public_key, a request
+	// carrying one fails with UNIMPLEMENTED instead, whatever key the hunt holds.
 	//
 	// It fails with PERMISSION_DENIED for an organization not enabled for the
 	// harness. Each field's comment lists the errors for that field.
@@ -76,9 +77,12 @@ type HuntsClient interface {
 	// "hunts/{hunt_id}".
 	//
 	// (-- api-linter: core::0131::response-message-name=disabled
-	//     aip.dev/not-precedent: A hunt is an operation, not a resource. --)
+	//
+	//	aip.dev/not-precedent: A hunt is an operation, not a resource. --)
+	//
 	// (-- api-linter: core::0151::operation-info=disabled
-	//     aip.dev/not-precedent: CreateHunt names the types. --)
+	//
+	//	aip.dev/not-precedent: CreateHunt names the types. --)
 	GetHuntOperation(ctx context.Context, in *GetHuntOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// ListHuntOperations lists an organization's hunts, newest first, including
 	// ones a Chainguard operator started.
@@ -92,7 +96,8 @@ type HuntsClient interface {
 	// does a hunt an operator started after the caller last read it.
 	//
 	// (-- api-linter: core::0151::operation-info=disabled
-	//     aip.dev/not-precedent: CreateHunt names the types. --)
+	//
+	//	aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(ctx context.Context, in *CancelHuntOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// GetReportPublicKey returns a customer key registered for the
 	// organization. Which key it returns, and how it relates to the keys hunts
@@ -209,10 +214,11 @@ type HuntsServer interface {
 	// resolved model, and no report_public_key or the hunt's own) returns that
 	// hunt rather than starting another, and Uploads.DeleteUpload refuses those
 	// uploads. A request over the same uploads with a different resolved model
-	// fails with FAILED_PRECONDITION. So does one with a different
-	// report_public_key, including a key for a hunt that has none. Until the
-	// harness serves report_public_key, a request carrying one fails with
-	// UNIMPLEMENTED instead, whatever key the hunt holds.
+	// fails with FAILED_PRECONDITION. Until the harness enforces that, it starts
+	// another hunt instead. A request with a different report_public_key,
+	// including a key for a hunt that has none, also fails with
+	// FAILED_PRECONDITION. Until the harness serves report_public_key, a request
+	// carrying one fails with UNIMPLEMENTED instead, whatever key the hunt holds.
 	//
 	// It fails with PERMISSION_DENIED for an organization not enabled for the
 	// harness. Each field's comment lists the errors for that field.
@@ -221,9 +227,12 @@ type HuntsServer interface {
 	// "hunts/{hunt_id}".
 	//
 	// (-- api-linter: core::0131::response-message-name=disabled
-	//     aip.dev/not-precedent: A hunt is an operation, not a resource. --)
+	//
+	//	aip.dev/not-precedent: A hunt is an operation, not a resource. --)
+	//
 	// (-- api-linter: core::0151::operation-info=disabled
-	//     aip.dev/not-precedent: CreateHunt names the types. --)
+	//
+	//	aip.dev/not-precedent: CreateHunt names the types. --)
 	GetHuntOperation(context.Context, *GetHuntOperationRequest) (*longrunningpb.Operation, error)
 	// ListHuntOperations lists an organization's hunts, newest first, including
 	// ones a Chainguard operator started.
@@ -237,7 +246,8 @@ type HuntsServer interface {
 	// does a hunt an operator started after the caller last read it.
 	//
 	// (-- api-linter: core::0151::operation-info=disabled
-	//     aip.dev/not-precedent: CreateHunt names the types. --)
+	//
+	//	aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(context.Context, *CancelHuntOperationRequest) (*longrunningpb.Operation, error)
 	// GetReportPublicKey returns a customer key registered for the
 	// organization. Which key it returns, and how it relates to the keys hunts
