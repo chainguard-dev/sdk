@@ -77,12 +77,9 @@ type HuntsClient interface {
 	// "hunts/{hunt_id}".
 	//
 	// (-- api-linter: core::0131::response-message-name=disabled
-	//
-	//	aip.dev/not-precedent: A hunt is an operation, not a resource. --)
-	//
+	//     aip.dev/not-precedent: A hunt is an operation, not a resource. --)
 	// (-- api-linter: core::0151::operation-info=disabled
-	//
-	//	aip.dev/not-precedent: CreateHunt names the types. --)
+	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	GetHuntOperation(ctx context.Context, in *GetHuntOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// ListHuntOperations lists an organization's hunts, newest first, including
 	// ones a Chainguard operator started.
@@ -96,8 +93,7 @@ type HuntsClient interface {
 	// does a hunt an operator started after the caller last read it.
 	//
 	// (-- api-linter: core::0151::operation-info=disabled
-	//
-	//	aip.dev/not-precedent: CreateHunt names the types. --)
+	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(ctx context.Context, in *CancelHuntOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 	// GetReportPublicKey returns a customer key registered for the
 	// organization. Which key it returns, and how it relates to the keys hunts
@@ -227,12 +223,9 @@ type HuntsServer interface {
 	// "hunts/{hunt_id}".
 	//
 	// (-- api-linter: core::0131::response-message-name=disabled
-	//
-	//	aip.dev/not-precedent: A hunt is an operation, not a resource. --)
-	//
+	//     aip.dev/not-precedent: A hunt is an operation, not a resource. --)
 	// (-- api-linter: core::0151::operation-info=disabled
-	//
-	//	aip.dev/not-precedent: CreateHunt names the types. --)
+	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	GetHuntOperation(context.Context, *GetHuntOperationRequest) (*longrunningpb.Operation, error)
 	// ListHuntOperations lists an organization's hunts, newest first, including
 	// ones a Chainguard operator started.
@@ -246,8 +239,7 @@ type HuntsServer interface {
 	// does a hunt an operator started after the caller last read it.
 	//
 	// (-- api-linter: core::0151::operation-info=disabled
-	//
-	//	aip.dev/not-precedent: CreateHunt names the types. --)
+	//     aip.dev/not-precedent: CreateHunt names the types. --)
 	CancelHuntOperation(context.Context, *CancelHuntOperationRequest) (*longrunningpb.Operation, error)
 	// GetReportPublicKey returns a customer key registered for the
 	// organization. Which key it returns, and how it relates to the keys hunts
