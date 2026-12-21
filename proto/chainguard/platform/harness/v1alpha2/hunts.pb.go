@@ -121,7 +121,8 @@ type CreateHuntRequest struct {
 	//
 	//	*CreateHuntRequest_Uploads
 	Target isCreateHuntRequest_Target `protobuf_oneof:"target"`
-	// models picks the model to hunt with. Unset uses the default.
+	// models picks the model to hunt with. Unset uses ListHuntModels'
+	// default_model.
 	//
 	// Types that are valid to be assigned to Models:
 	//
@@ -252,10 +253,10 @@ type isCreateHuntRequest_Models interface {
 }
 
 type CreateHuntRequest_Model struct {
-	// model is a model name, e.g. "mythos", or an exact version. A name
-	// resolves to its exact version when the hunt is created, and
-	// HuntMetadata.model records it. A model the server doesn't offer fails
-	// with INVALID_ARGUMENT.
+	// model is the name or alias of a model ListHuntModels returns for the
+	// organization. It resolves to the model's name when the hunt is created,
+	// and HuntMetadata.model records it. An empty value uses default_model.
+	// Any other value fails with INVALID_ARGUMENT.
 	Model string `protobuf:"bytes,4,opt,name=model,proto3,oneof"`
 }
 
@@ -911,6 +912,197 @@ func (x *ReportPublicKey) GetAlgorithm() string {
 	return ""
 }
 
+// ListHuntModelsRequest names the organization whose offered models to list.
+//
+// (-- api-linter: core::0158::request-page-size-field=disabled
+//
+//	aip.dev/not-precedent: The model list is short and bounded. --)
+//
+// (-- api-linter: core::0158::request-page-token-field=disabled
+//
+//	aip.dev/not-precedent: The model list is short and bounded. --)
+type ListHuntModelsRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// parent_id is the UIDP of the organization, and the IAM scope.
+	ParentId      string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListHuntModelsRequest) Reset() {
+	*x = ListHuntModelsRequest{}
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListHuntModelsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListHuntModelsRequest) ProtoMessage() {}
+
+func (x *ListHuntModelsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListHuntModelsRequest.ProtoReflect.Descriptor instead.
+func (*ListHuntModelsRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListHuntModelsRequest) GetParentId() string {
+	if x != nil {
+		return x.ParentId
+	}
+	return ""
+}
+
+// ListHuntModelsResponse is the models an organization may run a new hunt on.
+//
+// (-- api-linter: core::0158::response-next-page-token-field=disabled
+//
+//	aip.dev/not-precedent: The model list is short and bounded. --)
+type ListHuntModelsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// models are the models the organization may pick, the default first.
+	Models []*HuntModel `protobuf:"bytes,1,rep,name=models,proto3" json:"models,omitempty"`
+	// default_model is the name of the model CreateHunt runs when the request
+	// names none. Matches models[0].name.
+	DefaultModel  string `protobuf:"bytes,2,opt,name=default_model,json=defaultModel,proto3" json:"default_model,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListHuntModelsResponse) Reset() {
+	*x = ListHuntModelsResponse{}
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListHuntModelsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListHuntModelsResponse) ProtoMessage() {}
+
+func (x *ListHuntModelsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListHuntModelsResponse.ProtoReflect.Descriptor instead.
+func (*ListHuntModelsResponse) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *ListHuntModelsResponse) GetModels() []*HuntModel {
+	if x != nil {
+		return x.Models
+	}
+	return nil
+}
+
+func (x *ListHuntModelsResponse) GetDefaultModel() string {
+	if x != nil {
+		return x.DefaultModel
+	}
+	return ""
+}
+
+// HuntModel describes one model a hunt may run on.
+type HuntModel struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// name is the exact model version, such as "claude-mythos-5-2". Unique within
+	// a response. Matches HuntMetadata.model.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// alias is an optional floating shorthand for this model line, such as
+	// "mythos". When set, unique within a response and accepted by
+	// CreateHuntRequest.model.
+	Alias string `protobuf:"bytes,2,opt,name=alias,proto3" json:"alias,omitempty"`
+	// family is the model family for grouping, such as "claude" or "gemini". May
+	// not be unique.
+	Family string `protobuf:"bytes,3,opt,name=family,proto3" json:"family,omitempty"`
+	// display_name is the label to show a person, such as "Claude Mythos".
+	DisplayName   string `protobuf:"bytes,4,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HuntModel) Reset() {
+	*x = HuntModel{}
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HuntModel) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HuntModel) ProtoMessage() {}
+
+func (x *HuntModel) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HuntModel.ProtoReflect.Descriptor instead.
+func (*HuntModel) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *HuntModel) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *HuntModel) GetAlias() string {
+	if x != nil {
+		return x.Alias
+	}
+	return ""
+}
+
+func (x *HuntModel) GetFamily() string {
+	if x != nil {
+		return x.Family
+	}
+	return ""
+}
+
+func (x *HuntModel) GetDisplayName() string {
+	if x != nil {
+		return x.DisplayName
+	}
+	return ""
+}
+
 // HuntSummary is a hunt as an upload lists it.
 type HuntSummary struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -926,7 +1118,7 @@ type HuntSummary struct {
 
 func (x *HuntSummary) Reset() {
 	*x = HuntSummary{}
-	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -938,7 +1130,7 @@ func (x *HuntSummary) String() string {
 func (*HuntSummary) ProtoMessage() {}
 
 func (x *HuntSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -951,7 +1143,7 @@ func (x *HuntSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HuntSummary.ProtoReflect.Descriptor instead.
 func (*HuntSummary) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *HuntSummary) GetHuntId() string {
@@ -1045,7 +1237,18 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\x0fReportPublicKey\x12*\n" +
 	"\x11report_public_key\x18\x01 \x01(\fR\x0freportPublicKey\x12.\n" +
 	"\x13customer_key_sha256\x18\x02 \x01(\tR\x11customerKeySha256\x12\x1c\n" +
-	"\talgorithm\x18\x03 \x01(\tR\talgorithm\"\xa2\x01\n" +
+	"\talgorithm\x18\x03 \x01(\tR\talgorithm\"@\n" +
+	"\x15ListHuntModelsRequest\x12'\n" +
+	"\tparent_id\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\"\x86\x01\n" +
+	"\x16ListHuntModelsResponse\x12G\n" +
+	"\x06models\x18\x01 \x03(\v2/.chainguard.platform.harness.v1alpha2.HuntModelR\x06models\x12#\n" +
+	"\rdefault_model\x18\x02 \x01(\tR\fdefaultModel\"p\n" +
+	"\tHuntModel\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
+	"\x05alias\x18\x02 \x01(\tR\x05alias\x12\x16\n" +
+	"\x06family\x18\x03 \x01(\tR\x06family\x12!\n" +
+	"\fdisplay_name\x18\x04 \x01(\tR\vdisplayName\"\xa2\x01\n" +
 	"\vHuntSummary\x12\x1d\n" +
 	"\ahunt_id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x06huntId\x12'\n" +
 	"\fdisplay_name\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\vdisplayName\x12K\n" +
@@ -1058,7 +1261,7 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\x14HUNT_PHASE_IN_REVIEW\x10\x04\x12\x18\n" +
 	"\x14HUNT_PHASE_SUCCEEDED\x10\x05\x12\x15\n" +
 	"\x11HUNT_PHASE_FAILED\x10\x06\x12\x18\n" +
-	"\x14HUNT_PHASE_CANCELLED\x10\a2\xa0\v\n" +
+	"\x14HUNT_PHASE_CANCELLED\x10\a2\xd1\r\n" +
 	"\x05Hunts\x12\x93\x02\n" +
 	"\n" +
 	"CreateHunt\x127.chainguard.platform.harness.v1alpha2.CreateHuntRequest\x1a\x1d.google.longrunning.Operation\"\xac\x01\xcaAd\n" +
@@ -1074,7 +1277,10 @@ const file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc = "" +
 	"\x02\xce\x1a\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xda\x02\n" +
 	"\x12GetReportPublicKey\x12?.chainguard.platform.harness.v1alpha2.GetReportPublicKeyRequest\x1a5.chainguard.platform.harness.v1alpha2.ReportPublicKey\"\xcb\x01\x82\xd3\xe4\x93\x027\x125/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xc9\x1a\x9a\xaf\xa8\xd2\x05|\n" +
-	"rGet a harness customer key registered for an organization, and its SHA-256 fingerprint. Returns a public key only.\x18\x01 \x00(\x010\x00Bw\n" +
+	"rGet a harness customer key registered for an organization, and its SHA-256 fingerprint. Returns a public key only.\x18\x01 \x00(\x010\x00\x12\xae\x02\n" +
+	"\x0eListHuntModels\x12;.chainguard.platform.harness.v1alpha2.ListHuntModelsRequest\x1a<.chainguard.platform.harness.v1alpha2.ListHuntModelsResponse\"\xa0\x01\x82\xd3\xe4\x93\x02\x1e\x12\x1c/harness/v1alpha2/huntModels\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\xc9\x1a\x9a\xaf\xa8\xd2\x05j\n" +
+	"`List the models an organization can pick for a new harness hunt, and which model is the default.\x18\x01 \x00(\x010\x00Bw\n" +
 	"(com.chainguard.platform.harness.v1alpha2B\n" +
 	"HuntsProtoP\x01Z=chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2b\x06proto3"
 
@@ -1091,7 +1297,7 @@ func file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDescGZIP() []byte 
 }
 
 var file_chainguard_platform_harness_v1alpha2_hunts_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_chainguard_platform_harness_v1alpha2_hunts_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_chainguard_platform_harness_v1alpha2_hunts_proto_goTypes = []any{
 	(HuntPhase)(0),                     // 0: chainguard.platform.harness.v1alpha2.HuntPhase
 	(*CreateHuntRequest)(nil),          // 1: chainguard.platform.harness.v1alpha2.CreateHuntRequest
@@ -1104,36 +1310,42 @@ var file_chainguard_platform_harness_v1alpha2_hunts_proto_goTypes = []any{
 	(*ListHuntOperationsResponse)(nil), // 8: chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse
 	(*GetReportPublicKeyRequest)(nil),  // 9: chainguard.platform.harness.v1alpha2.GetReportPublicKeyRequest
 	(*ReportPublicKey)(nil),            // 10: chainguard.platform.harness.v1alpha2.ReportPublicKey
-	(*HuntSummary)(nil),                // 11: chainguard.platform.harness.v1alpha2.HuntSummary
-	(*timestamppb.Timestamp)(nil),      // 12: google.protobuf.Timestamp
-	(*longrunningpb.Operation)(nil),    // 13: google.longrunning.Operation
+	(*ListHuntModelsRequest)(nil),      // 11: chainguard.platform.harness.v1alpha2.ListHuntModelsRequest
+	(*ListHuntModelsResponse)(nil),     // 12: chainguard.platform.harness.v1alpha2.ListHuntModelsResponse
+	(*HuntModel)(nil),                  // 13: chainguard.platform.harness.v1alpha2.HuntModel
+	(*HuntSummary)(nil),                // 14: chainguard.platform.harness.v1alpha2.HuntSummary
+	(*timestamppb.Timestamp)(nil),      // 15: google.protobuf.Timestamp
+	(*longrunningpb.Operation)(nil),    // 16: google.longrunning.Operation
 }
 var file_chainguard_platform_harness_v1alpha2_hunts_proto_depIdxs = []int32{
 	2,  // 0: chainguard.platform.harness.v1alpha2.CreateHuntRequest.uploads:type_name -> chainguard.platform.harness.v1alpha2.UploadSet
 	0,  // 1: chainguard.platform.harness.v1alpha2.HuntMetadata.phase:type_name -> chainguard.platform.harness.v1alpha2.HuntPhase
-	12, // 2: chainguard.platform.harness.v1alpha2.HuntMetadata.create_time:type_name -> google.protobuf.Timestamp
-	12, // 3: chainguard.platform.harness.v1alpha2.HuntMetadata.update_time:type_name -> google.protobuf.Timestamp
-	12, // 4: chainguard.platform.harness.v1alpha2.HuntMetadata.expire_time:type_name -> google.protobuf.Timestamp
-	12, // 5: chainguard.platform.harness.v1alpha2.HuntResult.release_time:type_name -> google.protobuf.Timestamp
-	12, // 6: chainguard.platform.harness.v1alpha2.HuntResult.expire_time:type_name -> google.protobuf.Timestamp
+	15, // 2: chainguard.platform.harness.v1alpha2.HuntMetadata.create_time:type_name -> google.protobuf.Timestamp
+	15, // 3: chainguard.platform.harness.v1alpha2.HuntMetadata.update_time:type_name -> google.protobuf.Timestamp
+	15, // 4: chainguard.platform.harness.v1alpha2.HuntMetadata.expire_time:type_name -> google.protobuf.Timestamp
+	15, // 5: chainguard.platform.harness.v1alpha2.HuntResult.release_time:type_name -> google.protobuf.Timestamp
+	15, // 6: chainguard.platform.harness.v1alpha2.HuntResult.expire_time:type_name -> google.protobuf.Timestamp
 	0,  // 7: chainguard.platform.harness.v1alpha2.ListHuntOperationsRequest.phase:type_name -> chainguard.platform.harness.v1alpha2.HuntPhase
-	13, // 8: chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse.operations:type_name -> google.longrunning.Operation
-	0,  // 9: chainguard.platform.harness.v1alpha2.HuntSummary.phase:type_name -> chainguard.platform.harness.v1alpha2.HuntPhase
-	1,  // 10: chainguard.platform.harness.v1alpha2.Hunts.CreateHunt:input_type -> chainguard.platform.harness.v1alpha2.CreateHuntRequest
-	5,  // 11: chainguard.platform.harness.v1alpha2.Hunts.GetHuntOperation:input_type -> chainguard.platform.harness.v1alpha2.GetHuntOperationRequest
-	7,  // 12: chainguard.platform.harness.v1alpha2.Hunts.ListHuntOperations:input_type -> chainguard.platform.harness.v1alpha2.ListHuntOperationsRequest
-	6,  // 13: chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperation:input_type -> chainguard.platform.harness.v1alpha2.CancelHuntOperationRequest
-	9,  // 14: chainguard.platform.harness.v1alpha2.Hunts.GetReportPublicKey:input_type -> chainguard.platform.harness.v1alpha2.GetReportPublicKeyRequest
-	13, // 15: chainguard.platform.harness.v1alpha2.Hunts.CreateHunt:output_type -> google.longrunning.Operation
-	13, // 16: chainguard.platform.harness.v1alpha2.Hunts.GetHuntOperation:output_type -> google.longrunning.Operation
-	8,  // 17: chainguard.platform.harness.v1alpha2.Hunts.ListHuntOperations:output_type -> chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse
-	13, // 18: chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperation:output_type -> google.longrunning.Operation
-	10, // 19: chainguard.platform.harness.v1alpha2.Hunts.GetReportPublicKey:output_type -> chainguard.platform.harness.v1alpha2.ReportPublicKey
-	15, // [15:20] is the sub-list for method output_type
-	10, // [10:15] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	16, // 8: chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse.operations:type_name -> google.longrunning.Operation
+	13, // 9: chainguard.platform.harness.v1alpha2.ListHuntModelsResponse.models:type_name -> chainguard.platform.harness.v1alpha2.HuntModel
+	0,  // 10: chainguard.platform.harness.v1alpha2.HuntSummary.phase:type_name -> chainguard.platform.harness.v1alpha2.HuntPhase
+	1,  // 11: chainguard.platform.harness.v1alpha2.Hunts.CreateHunt:input_type -> chainguard.platform.harness.v1alpha2.CreateHuntRequest
+	5,  // 12: chainguard.platform.harness.v1alpha2.Hunts.GetHuntOperation:input_type -> chainguard.platform.harness.v1alpha2.GetHuntOperationRequest
+	7,  // 13: chainguard.platform.harness.v1alpha2.Hunts.ListHuntOperations:input_type -> chainguard.platform.harness.v1alpha2.ListHuntOperationsRequest
+	6,  // 14: chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperation:input_type -> chainguard.platform.harness.v1alpha2.CancelHuntOperationRequest
+	9,  // 15: chainguard.platform.harness.v1alpha2.Hunts.GetReportPublicKey:input_type -> chainguard.platform.harness.v1alpha2.GetReportPublicKeyRequest
+	11, // 16: chainguard.platform.harness.v1alpha2.Hunts.ListHuntModels:input_type -> chainguard.platform.harness.v1alpha2.ListHuntModelsRequest
+	16, // 17: chainguard.platform.harness.v1alpha2.Hunts.CreateHunt:output_type -> google.longrunning.Operation
+	16, // 18: chainguard.platform.harness.v1alpha2.Hunts.GetHuntOperation:output_type -> google.longrunning.Operation
+	8,  // 19: chainguard.platform.harness.v1alpha2.Hunts.ListHuntOperations:output_type -> chainguard.platform.harness.v1alpha2.ListHuntOperationsResponse
+	16, // 20: chainguard.platform.harness.v1alpha2.Hunts.CancelHuntOperation:output_type -> google.longrunning.Operation
+	10, // 21: chainguard.platform.harness.v1alpha2.Hunts.GetReportPublicKey:output_type -> chainguard.platform.harness.v1alpha2.ReportPublicKey
+	12, // 22: chainguard.platform.harness.v1alpha2.Hunts.ListHuntModels:output_type -> chainguard.platform.harness.v1alpha2.ListHuntModelsResponse
+	17, // [17:23] is the sub-list for method output_type
+	11, // [11:17] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_harness_v1alpha2_hunts_proto_init() }
@@ -1152,7 +1364,7 @@ func file_chainguard_platform_harness_v1alpha2_hunts_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc), len(file_chainguard_platform_harness_v1alpha2_hunts_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   11,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
