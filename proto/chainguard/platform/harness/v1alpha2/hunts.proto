@@ -44,14 +44,12 @@ service Hunts {
   //
   // A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
   // While it does, the same request (the same uploads in any order, the same
-  // resolved model, and no report_public_key or the hunt's own) returns that
-  // hunt rather than starting another, and Uploads.DeleteUpload refuses those
-  // uploads. A request over the same uploads with a different resolved model
-  // fails with FAILED_PRECONDITION. Until the harness enforces that, it starts
-  // another hunt instead. A request with a different report_public_key,
-  // including a key for a hunt that has none, also fails with
-  // FAILED_PRECONDITION. Until the harness serves report_public_key, a request
-  // carrying one fails with UNIMPLEMENTED instead, whatever key the hunt holds.
+  // model, and no report_public_key or the hunt's own) returns that hunt
+  // rather than starting another, and Uploads.DeleteUpload refuses those
+  // uploads. The same request with a different report_public_key, including
+  // a key for a hunt that has none, fails with FAILED_PRECONDITION. Until the
+  // harness serves report_public_key, a request carrying one fails with
+  // UNIMPLEMENTED instead, whatever key the hunt holds.
   //
   // It fails with PERMISSION_DENIED for an organization not enabled for the
   // harness. Each field's comment lists the errors for that field.
@@ -175,28 +173,6 @@ service Hunts {
       open_world: false
     };
   }
-
-  // ListHuntModels lists the models an organization may run a new hunt on,
-  // with the default first. The list is short and bounded, so it is not
-  // paginated. It fails with PERMISSION_DENIED for an organization not enabled
-  // for the harness. Until the harness serves it, it fails with UNIMPLEMENTED.
-  rpc ListHuntModels(ListHuntModelsRequest) returns (ListHuntModelsResponse) {
-    option (google.api.http) = {get: "/harness/v1alpha2/huntModels"};
-    option (chainguard.annotations.iam) = {
-      enabled: {
-        capabilities: [CAP_HARNESS_HUNTS_CREATE]
-      }
-    };
-    option (chainguard.annotations.mcp) = {
-      description:
-        "List the models an organization can pick for a new harness hunt, "
-        "and which model is the default."
-      read_only: true
-      destructive: false
-      idempotent: true
-      open_world: false
-    };
-  }
 }
 
 // CreateHuntRequest names what to hunt and the model to hunt it with.
@@ -217,13 +193,12 @@ message CreateHuntRequest {
     // Field 3 is reserved for hunting an application.
   }
 
-  // models picks the model to hunt with. Unset uses ListHuntModels'
-  // default_model.
+  // models picks the model to hunt with. Unset uses the default.
   oneof models {
-    // model is the family or name of a model ListHuntModels returns for the
-    // organization. It resolves to the model's name when the hunt is created,
-    // and HuntMetadata.model records it. An empty value uses default_model.
-    // Any other value fails with INVALID_ARGUMENT.
+    // model is a model name, e.g. "mythos", or an exact version. A name
+    // resolves to its exact version when the hunt is created, and
+    // HuntMetadata.model records it. A model the server doesn't offer fails
+    // with INVALID_ARGUMENT.
     string model = 4;
 
     // Field 5 is reserved for running several models in one request.
@@ -433,46 +408,6 @@ message ReportPublicKey {
   // spelled as the Cloud KMS CryptoKeyVersionAlgorithm enum spells it, like
   // OrgPublicKey.algorithm. Show an unknown value as is.
   string algorithm = 3;
-}
-
-// ListHuntModelsRequest names the organization whose offered models to list.
-//
-// (-- api-linter: core::0158::request-page-size-field=disabled
-//     aip.dev/not-precedent: The model list is short and bounded. --)
-// (-- api-linter: core::0158::request-page-token-field=disabled
-//     aip.dev/not-precedent: The model list is short and bounded. --)
-message ListHuntModelsRequest {
-  // parent_id is the UIDP of the organization, and the IAM scope.
-  string parent_id = 1 [
-    (google.api.field_behavior) = REQUIRED,
-    (chainguard.annotations.iam_scope) = true
-  ];
-}
-
-// ListHuntModelsResponse is the models an organization may run a new hunt on.
-//
-// (-- api-linter: core::0158::response-next-page-token-field=disabled
-//     aip.dev/not-precedent: The model list is short and bounded. --)
-message ListHuntModelsResponse {
-  // models are the models the organization may pick, the default first.
-  repeated HuntModel models = 1;
-
-  // default_model is the family of the model CreateHunt runs when the request
-  // names none. Matches models[0].family.
-  string default_model = 2;
-}
-
-// HuntModel describes one model a hunt may run on.
-message HuntModel {
-  // family is the model family, such as "mythos". Unique within a response.
-  string family = 1;
-
-  // name is the exact model version the family runs today, such as
-  // "claude-mythos-5-2". Unique within a response.
-  string name = 2;
-
-  // display_name is the label to show a person, such as "Claude Mythos".
-  string display_name = 3;
 }
 
 // HuntSummary is a hunt as an upload lists it.

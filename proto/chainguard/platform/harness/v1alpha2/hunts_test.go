@@ -99,11 +99,6 @@ func TestHuntsMethods(t *testing.T) {
 		wantCap:   create,
 		wantRoute: &annotations.HttpRule{Pattern: &annotations.HttpRule_Get{Get: "/harness/v1alpha2/orgs/{parent_id=**}/reportPublicKey"}},
 		wantMCP:   readOnly,
-	}, {
-		method:    "ListHuntModels",
-		wantCap:   create,
-		wantRoute: &annotations.HttpRule{Pattern: &annotations.HttpRule_Get{Get: "/harness/v1alpha2/huntModels"}},
-		wantMCP:   readOnly,
 	}}
 	if got, want := huntsService().Methods().Len(), len(tests); got != want {
 		t.Errorf("Hunts methods: got = %d, want = %d", got, want)
@@ -202,11 +197,6 @@ func (r *huntsRecorder) GetReportPublicKey(_ context.Context, req *GetReportPubl
 	return &ReportPublicKey{}, nil
 }
 
-func (r *huntsRecorder) ListHuntModels(_ context.Context, req *ListHuntModelsRequest) (*ListHuntModelsResponse, error) {
-	r.req = req
-	return &ListHuntModelsResponse{}, nil
-}
-
 // TestHuntsHTTPRoutesReachTheirRPC pins which RPC answers each route, and what
 // it decodes. The get route sits under the list route's path, so a looser
 // pattern would take the list route's requests.
@@ -251,10 +241,6 @@ func TestHuntsHTTPRoutesReachTheirRPC(t *testing.T) {
 		name:   "report public key",
 		method: http.MethodGet, target: "/harness/v1alpha2/orgs/" + org + "/reportPublicKey",
 		wantReq: &GetReportPublicKeyRequest{ParentId: org},
-	}, {
-		name:   "hunt models",
-		method: http.MethodGet, target: "/harness/v1alpha2/huntModels?parent_id=" + org,
-		wantReq: &ListHuntModelsRequest{ParentId: org},
 	}, {
 		// Uploads.GetOrgPublicKey's route, which only the Uploads handlers
 		// answer.
