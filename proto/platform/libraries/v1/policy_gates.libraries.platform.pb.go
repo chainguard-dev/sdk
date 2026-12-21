@@ -1019,8 +1019,8 @@ type LibraryPolicyBlockEvent struct {
 	// listing omission. Only serve binaries that stamp the block site count
 	// requests, so rows recorded before that rollout read zero.
 	RequestCount int32 `protobuf:"varint,14,opt,name=request_count,json=requestCount,proto3" json:"request_count,omitempty"`
-	// Both set when request_count > 0. first_requested_at never moves once
-	// set; last_requested_at advances with each request-site block.
+	// Both set when request_count > 0. They bound recorded request-site event
+	// times, including observations delivered out of order.
 	FirstRequestedAt *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=first_requested_at,json=firstRequestedAt,proto3" json:"first_requested_at,omitempty"`
 	LastRequestedAt  *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=last_requested_at,json=lastRequestedAt,proto3" json:"last_requested_at,omitempty"`
 	// Qualifies reason for the row's window. Empty means the reason stands

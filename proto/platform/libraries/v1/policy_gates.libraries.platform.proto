@@ -425,8 +425,8 @@ message LibraryPolicyBlockEvent {
   // listing omission. Only serve binaries that stamp the block site count
   // requests, so rows recorded before that rollout read zero.
   int32 request_count = 14;
-  // Both set when request_count > 0. first_requested_at never moves once
-  // set; last_requested_at advances with each request-site block.
+  // Both set when request_count > 0. They bound recorded request-site event
+  // times, including observations delivered out of order.
   google.protobuf.Timestamp first_requested_at = 15;
   google.protobuf.Timestamp last_requested_at = 16;
   // Qualifies reason for the row's window. Empty means the reason stands
