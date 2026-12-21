@@ -28,6 +28,7 @@ const (
 	Hunts_ListHuntOperations_FullMethodName  = "/chainguard.platform.harness.v1alpha2.Hunts/ListHuntOperations"
 	Hunts_CancelHuntOperation_FullMethodName = "/chainguard.platform.harness.v1alpha2.Hunts/CancelHuntOperation"
 	Hunts_GetReportPublicKey_FullMethodName  = "/chainguard.platform.harness.v1alpha2.Hunts/GetReportPublicKey"
+	Hunts_ListHuntModels_FullMethodName      = "/chainguard.platform.harness.v1alpha2.Hunts/ListHuntModels"
 )
 
 // HuntsClient is the client API for Hunts service.
@@ -60,10 +61,11 @@ type HuntsClient interface {
 	//
 	// A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
 	// While it does, the same request (the same uploads in any order, the same
-	// model, and no report_public_key or the hunt's own) returns that hunt
-	// rather than starting another, and Uploads.DeleteUpload refuses those
-	// uploads. The same request with a different report_public_key, including
-	// a key for a hunt that has none, fails with FAILED_PRECONDITION. Until the
+	// resolved model, and no report_public_key or the hunt's own) returns that
+	// hunt rather than starting another, and Uploads.DeleteUpload refuses those
+	// uploads. A request over the same uploads with a different resolved model
+	// fails with FAILED_PRECONDITION. So does one with a different
+	// report_public_key, including a key for a hunt that has none. Until the
 	// harness serves report_public_key, a request carrying one fails with
 	// UNIMPLEMENTED instead, whatever key the hunt holds.
 	//
@@ -99,6 +101,11 @@ type HuntsClient interface {
 	// organization not enabled for the harness. Until the harness serves it,
 	// it fails with UNIMPLEMENTED.
 	GetReportPublicKey(ctx context.Context, in *GetReportPublicKeyRequest, opts ...grpc.CallOption) (*ReportPublicKey, error)
+	// ListHuntModels lists the models an organization may run a new hunt on,
+	// with the default first. The list is short and bounded, so it is not
+	// paginated. It fails with PERMISSION_DENIED for an organization not enabled
+	// for the harness. Until the harness serves it, it fails with UNIMPLEMENTED.
+	ListHuntModels(ctx context.Context, in *ListHuntModelsRequest, opts ...grpc.CallOption) (*ListHuntModelsResponse, error)
 }
 
 type huntsClient struct {
@@ -159,6 +166,16 @@ func (c *huntsClient) GetReportPublicKey(ctx context.Context, in *GetReportPubli
 	return out, nil
 }
 
+func (c *huntsClient) ListHuntModels(ctx context.Context, in *ListHuntModelsRequest, opts ...grpc.CallOption) (*ListHuntModelsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListHuntModelsResponse)
+	err := c.cc.Invoke(ctx, Hunts_ListHuntModels_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HuntsServer is the server API for Hunts service.
 // All implementations must embed UnimplementedHuntsServer
 // for forward compatibility.
@@ -189,10 +206,11 @@ type HuntsServer interface {
 	//
 	// A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
 	// While it does, the same request (the same uploads in any order, the same
-	// model, and no report_public_key or the hunt's own) returns that hunt
-	// rather than starting another, and Uploads.DeleteUpload refuses those
-	// uploads. The same request with a different report_public_key, including
-	// a key for a hunt that has none, fails with FAILED_PRECONDITION. Until the
+	// resolved model, and no report_public_key or the hunt's own) returns that
+	// hunt rather than starting another, and Uploads.DeleteUpload refuses those
+	// uploads. A request over the same uploads with a different resolved model
+	// fails with FAILED_PRECONDITION. So does one with a different
+	// report_public_key, including a key for a hunt that has none. Until the
 	// harness serves report_public_key, a request carrying one fails with
 	// UNIMPLEMENTED instead, whatever key the hunt holds.
 	//
@@ -228,6 +246,11 @@ type HuntsServer interface {
 	// organization not enabled for the harness. Until the harness serves it,
 	// it fails with UNIMPLEMENTED.
 	GetReportPublicKey(context.Context, *GetReportPublicKeyRequest) (*ReportPublicKey, error)
+	// ListHuntModels lists the models an organization may run a new hunt on,
+	// with the default first. The list is short and bounded, so it is not
+	// paginated. It fails with PERMISSION_DENIED for an organization not enabled
+	// for the harness. Until the harness serves it, it fails with UNIMPLEMENTED.
+	ListHuntModels(context.Context, *ListHuntModelsRequest) (*ListHuntModelsResponse, error)
 	mustEmbedUnimplementedHuntsServer()
 }
 
@@ -252,6 +275,9 @@ func (UnimplementedHuntsServer) CancelHuntOperation(context.Context, *CancelHunt
 }
 func (UnimplementedHuntsServer) GetReportPublicKey(context.Context, *GetReportPublicKeyRequest) (*ReportPublicKey, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetReportPublicKey not implemented")
+}
+func (UnimplementedHuntsServer) ListHuntModels(context.Context, *ListHuntModelsRequest) (*ListHuntModelsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListHuntModels not implemented")
 }
 func (UnimplementedHuntsServer) mustEmbedUnimplementedHuntsServer() {}
 func (UnimplementedHuntsServer) testEmbeddedByValue()               {}
@@ -364,6 +390,24 @@ func _Hunts_GetReportPublicKey_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Hunts_ListHuntModels_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListHuntModelsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HuntsServer).ListHuntModels(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Hunts_ListHuntModels_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HuntsServer).ListHuntModels(ctx, req.(*ListHuntModelsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Hunts_ServiceDesc is the grpc.ServiceDesc for Hunts service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -390,6 +434,10 @@ var Hunts_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetReportPublicKey",
 			Handler:    _Hunts_GetReportPublicKey_Handler,
+		},
+		{
+			MethodName: "ListHuntModels",
+			Handler:    _Hunts_ListHuntModels_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
