@@ -220,16 +220,6 @@ message LibraryVersion {
   // patch_lines is non-empty.
   PublishedSubversionList published_subversions = 8
       [(google.api.field_behavior) = OUTPUT_ONLY];
-
-  // The one remediation to show for this row: usage.remediation when the
-  // organization uses the version, otherwise the remediation of the Active
-  // Patch Line the version is on. Unset for any other version, which reads
-  // "Not assessed", and when it is not computed: then read the statuses in
-  // usage and patch_lines.
-  //
-  // Declared ahead of use: the service does not fill it yet.
-  VersionRemediation remediation = 9
-      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ListLibrariesRequest lists the libraries of one ecosystem.

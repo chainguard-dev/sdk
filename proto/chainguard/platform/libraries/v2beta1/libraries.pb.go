@@ -219,16 +219,8 @@ type LibraryVersion struct {
 	// It is no status: the version still reads "Not assessed" unless
 	// patch_lines is non-empty.
 	PublishedSubversions *PublishedSubversionList `protobuf:"bytes,8,opt,name=published_subversions,json=publishedSubversions,proto3" json:"published_subversions,omitempty"`
-	// The one remediation to show for this row: usage.remediation when the
-	// organization uses the version, otherwise the remediation of the Active
-	// Patch Line the version is on. Unset for any other version, which reads
-	// "Not assessed", and when it is not computed: then read the statuses in
-	// usage and patch_lines.
-	//
-	// Declared ahead of use: the service does not fill it yet.
-	Remediation   *VersionRemediation `protobuf:"bytes,9,opt,name=remediation,proto3" json:"remediation,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *LibraryVersion) Reset() {
@@ -313,13 +305,6 @@ func (x *LibraryVersion) GetUpstreamPublishTime() *timestamppb.Timestamp {
 func (x *LibraryVersion) GetPublishedSubversions() *PublishedSubversionList {
 	if x != nil {
 		return x.PublishedSubversions
-	}
-	return nil
-}
-
-func (x *LibraryVersion) GetRemediation() *VersionRemediation {
-	if x != nil {
-		return x.Remediation
 	}
 	return nil
 }
@@ -895,7 +880,7 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\rversion_count\x18\t \x01(\x05B\x04\xe2A\x01\x03R\fversionCount\x12A\n" +
 	"\vupdate_time\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"updateTime\"\xf6\x05\n" +
+	"updateTime\"\x93\x05\n" +
 	"\x0eLibraryVersion\x12\x1e\n" +
 	"\aversion\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\aversion\x12Z\n" +
 	"\fsource_types\x18\x02 \x03(\x0e21.chainguard.platform.libraries.v2beta1.SourceTypeB\x04\xe2A\x01\x03R\vsourceTypes\x12W\n" +
@@ -907,8 +892,7 @@ const file_chainguard_platform_libraries_v2beta1_libraries_proto_rawDesc = "" +
 	"\vupdate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"updateTime\x12T\n" +
 	"\x15upstream_publish_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\x13upstreamPublishTime\x12y\n" +
-	"\x15published_subversions\x18\b \x01(\v2>.chainguard.platform.libraries.v2beta1.PublishedSubversionListB\x04\xe2A\x01\x03R\x14publishedSubversions\x12a\n" +
-	"\vremediation\x18\t \x01(\v29.chainguard.platform.libraries.v2beta1.VersionRemediationB\x04\xe2A\x01\x03R\vremediation\"\xff\x05\n" +
+	"\x15published_subversions\x18\b \x01(\v2>.chainguard.platform.libraries.v2beta1.PublishedSubversionListB\x04\xe2A\x01\x03R\x14publishedSubversions\"\xff\x05\n" +
 	"\x14ListLibrariesRequest\x12\"\n" +
 	"\x06parent\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x06parent\x12T\n" +
@@ -993,10 +977,9 @@ var file_chainguard_platform_libraries_v2beta1_libraries_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil),       // 11: google.protobuf.Timestamp
 	(*UsedLibraryVersion)(nil),          // 12: chainguard.platform.libraries.v2beta1.UsedLibraryVersion
 	(*PublishedSubversionList)(nil),     // 13: chainguard.platform.libraries.v2beta1.PublishedSubversionList
-	(*VersionRemediation)(nil),          // 14: chainguard.platform.libraries.v2beta1.VersionRemediation
-	(LibraryBuildFilter)(0),             // 15: chainguard.platform.libraries.v2beta1.LibraryBuildFilter
-	(VersionBuildFilter)(0),             // 16: chainguard.platform.libraries.v2beta1.VersionBuildFilter
-	(CveSeverityFilter)(0),              // 17: chainguard.platform.libraries.v2beta1.CveSeverityFilter
+	(LibraryBuildFilter)(0),             // 14: chainguard.platform.libraries.v2beta1.LibraryBuildFilter
+	(VersionBuildFilter)(0),             // 15: chainguard.platform.libraries.v2beta1.VersionBuildFilter
+	(CveSeverityFilter)(0),              // 16: chainguard.platform.libraries.v2beta1.CveSeverityFilter
 }
 var file_chainguard_platform_libraries_v2beta1_libraries_proto_depIdxs = []int32{
 	6,  // 0: chainguard.platform.libraries.v2beta1.Library.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
@@ -1012,27 +995,26 @@ var file_chainguard_platform_libraries_v2beta1_libraries_proto_depIdxs = []int32
 	11, // 10: chainguard.platform.libraries.v2beta1.LibraryVersion.update_time:type_name -> google.protobuf.Timestamp
 	11, // 11: chainguard.platform.libraries.v2beta1.LibraryVersion.upstream_publish_time:type_name -> google.protobuf.Timestamp
 	13, // 12: chainguard.platform.libraries.v2beta1.LibraryVersion.published_subversions:type_name -> chainguard.platform.libraries.v2beta1.PublishedSubversionList
-	14, // 13: chainguard.platform.libraries.v2beta1.LibraryVersion.remediation:type_name -> chainguard.platform.libraries.v2beta1.VersionRemediation
-	6,  // 14: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	9,  // 15: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.remediation_statuses:type_name -> chainguard.platform.libraries.v2beta1.RemediationStatus
-	11, // 16: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.last_pull_after:type_name -> google.protobuf.Timestamp
-	7,  // 17: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
-	15, // 18: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.LibraryBuildFilter
-	0,  // 19: chainguard.platform.libraries.v2beta1.ListLibrariesResponse.libraries:type_name -> chainguard.platform.libraries.v2beta1.Library
-	6,  // 20: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
-	16, // 21: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.VersionBuildFilter
-	17, // 22: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.cve_filter:type_name -> chainguard.platform.libraries.v2beta1.CveSeverityFilter
-	7,  // 23: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
-	1,  // 24: chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse.library_versions:type_name -> chainguard.platform.libraries.v2beta1.LibraryVersion
-	2,  // 25: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:input_type -> chainguard.platform.libraries.v2beta1.ListLibrariesRequest
-	4,  // 26: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:input_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest
-	3,  // 27: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:output_type -> chainguard.platform.libraries.v2beta1.ListLibrariesResponse
-	5,  // 28: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:output_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse
-	27, // [27:29] is the sub-list for method output_type
-	25, // [25:27] is the sub-list for method input_type
-	25, // [25:25] is the sub-list for extension type_name
-	25, // [25:25] is the sub-list for extension extendee
-	0,  // [0:25] is the sub-list for field type_name
+	6,  // 13: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
+	9,  // 14: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.remediation_statuses:type_name -> chainguard.platform.libraries.v2beta1.RemediationStatus
+	11, // 15: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.last_pull_after:type_name -> google.protobuf.Timestamp
+	7,  // 16: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
+	14, // 17: chainguard.platform.libraries.v2beta1.ListLibrariesRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.LibraryBuildFilter
+	0,  // 18: chainguard.platform.libraries.v2beta1.ListLibrariesResponse.libraries:type_name -> chainguard.platform.libraries.v2beta1.Library
+	6,  // 19: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.ecosystem:type_name -> chainguard.platform.libraries.v2beta1.Ecosystem
+	15, // 20: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.build_filter:type_name -> chainguard.platform.libraries.v2beta1.VersionBuildFilter
+	16, // 21: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.cve_filter:type_name -> chainguard.platform.libraries.v2beta1.CveSeverityFilter
+	7,  // 22: chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest.source_types:type_name -> chainguard.platform.libraries.v2beta1.SourceType
+	1,  // 23: chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse.library_versions:type_name -> chainguard.platform.libraries.v2beta1.LibraryVersion
+	2,  // 24: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:input_type -> chainguard.platform.libraries.v2beta1.ListLibrariesRequest
+	4,  // 25: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:input_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsRequest
+	3,  // 26: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraries:output_type -> chainguard.platform.libraries.v2beta1.ListLibrariesResponse
+	5,  // 27: chainguard.platform.libraries.v2beta1.LibrariesService.ListLibraryVersions:output_type -> chainguard.platform.libraries.v2beta1.ListLibraryVersionsResponse
+	26, // [26:28] is the sub-list for method output_type
+	24, // [24:26] is the sub-list for method input_type
+	24, // [24:24] is the sub-list for extension type_name
+	24, // [24:24] is the sub-list for extension extendee
+	0,  // [0:24] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_libraries_v2beta1_libraries_proto_init() }
