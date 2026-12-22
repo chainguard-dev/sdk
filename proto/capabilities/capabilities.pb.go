@@ -416,7 +416,9 @@ const (
 	// submit, and cancel can be granted independently. Customer-facing: an org
 	// member holds these on the target group named by `chainctl skills harden
 	// --group`.
-	//   read   -> GetHardenOperation, ListHardenOperations
+	//   read   -> GetHardenOperation, ListHardenOperations,
+	//             GetHardenRejectedDiff (with GetSkillFile's capabilities,
+	//             since the diff carries the submitter's skill content)
 	//   write  -> HardenSkill (submit)
 	//   cancel -> CancelHardenOperation
 	// These let a customer kick off and track a harden; they do NOT let the caller

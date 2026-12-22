@@ -425,6 +425,109 @@ func (x *GetHardenOperationRequest) GetName() string {
 	return ""
 }
 
+type GetHardenRejectedDiffRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// group is the owning group UIDP; the IAM scope. Must match the UIDP embedded
+	// in the operation name.
+	Group string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	// name is the operation name as returned by HardenSkill (harden/{uidp}/{id}).
+	Name          string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetHardenRejectedDiffRequest) Reset() {
+	*x = GetHardenRejectedDiffRequest{}
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetHardenRejectedDiffRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetHardenRejectedDiffRequest) ProtoMessage() {}
+
+func (x *GetHardenRejectedDiffRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetHardenRejectedDiffRequest.ProtoReflect.Descriptor instead.
+func (*GetHardenRejectedDiffRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *GetHardenRejectedDiffRequest) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *GetHardenRejectedDiffRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+// HardenRejectedDiff is the diff GetHardenRejectedDiff returns.
+type HardenRejectedDiff struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// diff is a unified diff of the submitted skill (a/) against the rejected
+	// rewrite (b/), at most 1 MiB. A file that is not UTF-8 text is listed as
+	// differing without its content.
+	Diff          []byte `protobuf:"bytes,1,opt,name=diff,proto3" json:"diff,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HardenRejectedDiff) Reset() {
+	*x = HardenRejectedDiff{}
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HardenRejectedDiff) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HardenRejectedDiff) ProtoMessage() {}
+
+func (x *HardenRejectedDiff) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use HardenRejectedDiff.ProtoReflect.Descriptor instead.
+func (*HardenRejectedDiff) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *HardenRejectedDiff) GetDiff() []byte {
+	if x != nil {
+		return x.Diff
+	}
+	return nil
+}
+
 type ListHardenOperationsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// group is the group UIDP whose operations are listed; the IAM scope. Only
@@ -449,7 +552,7 @@ type ListHardenOperationsRequest struct {
 
 func (x *ListHardenOperationsRequest) Reset() {
 	*x = ListHardenOperationsRequest{}
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[3]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -461,7 +564,7 @@ func (x *ListHardenOperationsRequest) String() string {
 func (*ListHardenOperationsRequest) ProtoMessage() {}
 
 func (x *ListHardenOperationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[3]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -474,7 +577,7 @@ func (x *ListHardenOperationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHardenOperationsRequest.ProtoReflect.Descriptor instead.
 func (*ListHardenOperationsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{3}
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ListHardenOperationsRequest) GetGroup() string {
@@ -518,7 +621,7 @@ type ListHardenOperationsResponse struct {
 
 func (x *ListHardenOperationsResponse) Reset() {
 	*x = ListHardenOperationsResponse{}
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[4]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -530,7 +633,7 @@ func (x *ListHardenOperationsResponse) String() string {
 func (*ListHardenOperationsResponse) ProtoMessage() {}
 
 func (x *ListHardenOperationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[4]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -543,7 +646,7 @@ func (x *ListHardenOperationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListHardenOperationsResponse.ProtoReflect.Descriptor instead.
 func (*ListHardenOperationsResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{4}
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *ListHardenOperationsResponse) GetOperations() []*longrunningpb.Operation {
@@ -574,7 +677,7 @@ type CancelHardenOperationRequest struct {
 
 func (x *CancelHardenOperationRequest) Reset() {
 	*x = CancelHardenOperationRequest{}
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[5]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -586,7 +689,7 @@ func (x *CancelHardenOperationRequest) String() string {
 func (*CancelHardenOperationRequest) ProtoMessage() {}
 
 func (x *CancelHardenOperationRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[5]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -599,7 +702,7 @@ func (x *CancelHardenOperationRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelHardenOperationRequest.ProtoReflect.Descriptor instead.
 func (*CancelHardenOperationRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{5}
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *CancelHardenOperationRequest) GetGroup() string {
@@ -664,7 +767,7 @@ type HardenOperationMetadata struct {
 
 func (x *HardenOperationMetadata) Reset() {
 	*x = HardenOperationMetadata{}
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[6]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -676,7 +779,7 @@ func (x *HardenOperationMetadata) String() string {
 func (*HardenOperationMetadata) ProtoMessage() {}
 
 func (x *HardenOperationMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[6]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -689,7 +792,7 @@ func (x *HardenOperationMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HardenOperationMetadata.ProtoReflect.Descriptor instead.
 func (*HardenOperationMetadata) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{6}
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *HardenOperationMetadata) GetJobId() string {
@@ -808,7 +911,7 @@ type HardenOperationResponse struct {
 
 func (x *HardenOperationResponse) Reset() {
 	*x = HardenOperationResponse{}
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[7]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -820,7 +923,7 @@ func (x *HardenOperationResponse) String() string {
 func (*HardenOperationResponse) ProtoMessage() {}
 
 func (x *HardenOperationResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[7]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -833,7 +936,7 @@ func (x *HardenOperationResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HardenOperationResponse.ProtoReflect.Descriptor instead.
 func (*HardenOperationResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{7}
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *HardenOperationResponse) GetHardenedRef() string {
@@ -870,7 +973,7 @@ type HardenOperationMetadata_PhaseChange struct {
 
 func (x *HardenOperationMetadata_PhaseChange) Reset() {
 	*x = HardenOperationMetadata_PhaseChange{}
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[8]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -882,7 +985,7 @@ func (x *HardenOperationMetadata_PhaseChange) String() string {
 func (*HardenOperationMetadata_PhaseChange) ProtoMessage() {}
 
 func (x *HardenOperationMetadata_PhaseChange) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[8]
+	mi := &file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -895,7 +998,7 @@ func (x *HardenOperationMetadata_PhaseChange) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use HardenOperationMetadata_PhaseChange.ProtoReflect.Descriptor instead.
 func (*HardenOperationMetadata_PhaseChange) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{6, 0}
+	return file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP(), []int{8, 0}
 }
 
 func (x *HardenOperationMetadata_PhaseChange) GetPhase() HardenPhase {
@@ -930,7 +1033,13 @@ const file_chainguard_platform_skills_v1alpha1_harden_proto_rawDesc = "" +
 	"\x19GetHardenOperationRequest\x12 \n" +
 	"\x05group\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12\x18\n" +
-	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04name\"\xa5\x01\n" +
+	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04name\"Z\n" +
+	"\x1cGetHardenRejectedDiffRequest\x12 \n" +
+	"\x05group\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12\x18\n" +
+	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x04name\"(\n" +
+	"\x12HardenRejectedDiff\x12\x12\n" +
+	"\x04diff\x18\x01 \x01(\fR\x04diff\"\xa5\x01\n" +
 	"\x1bListHardenOperationsRequest\x12 \n" +
 	"\x05group\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12\x1c\n" +
@@ -989,8 +1098,7 @@ const file_chainguard_platform_skills_v1alpha1_harden_proto_rawDesc = "" +
 	"\x13HARDEN_STAGE_REVIEW\x10\x03\x12\x17\n" +
 	"\x13HARDEN_STAGE_HARDEN\x10\x04\x12\x1a\n" +
 	"\x16HARDEN_STAGE_POST_EVAL\x10\x05\x12\x18\n" +
-	"\x14HARDEN_STAGE_PUBLISH\x10\x062\xbe\n" +
-	"\n" +
+	"\x14HARDEN_STAGE_PUBLISH\x10\x062\xb1\f\n" +
 	"\fSkillsHarden\x12\xb9\x03\n" +
 	"\vHardenSkill\x127.chainguard.platform.skills.v1alpha1.HardenSkillRequest\x1a\x1d.google.longrunning.Operation\"\xd1\x02\xcaAz\n" +
 	";chainguard.platform.skills.v1alpha1.HardenOperationResponse\x12;chainguard.platform.skills.v1alpha1.HardenOperationMetadata\x82\xd3\xe4\x93\x02\x1c:\x01*\"\x17/skills/v1alpha1/harden\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
@@ -1004,7 +1112,9 @@ const file_chainguard_platform_skills_v1alpha1_harden_proto_rawDesc = "" +
 	"xList the skill-harden long-running operations of a group, optionally filtered by actor, skill name, phase or completion.\x18\x01 \x00(\x010\x00\x12\x91\x02\n" +
 	"\x15CancelHardenOperation\x12A.chainguard.platform.skills.v1alpha1.CancelHardenOperationRequest\x1a\x1d.google.longrunning.Operation\"\x95\x01\x82\xd3\xe4\x93\x02,:\x01*\"'/skills/v1alpha1/harden/{job_id}:cancel\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\xce\x13\x9a\xaf\xa8\xd2\x05Q\n" +
-	"IRequest cancellation of a running skill-harden job by its operation name. \x01(\x010\x00Bv\n" +
+	"IRequest cancellation of a running skill-harden job by its operation name. \x01(\x010\x00\x12\xf0\x01\n" +
+	"\x15GetHardenRejectedDiff\x12A.chainguard.platform.skills.v1alpha1.GetHardenRejectedDiffRequest\x1a7.chainguard.platform.skills.v1alpha1.HardenRejectedDiff\"[\x82\xd3\xe4\x93\x026\x124/skills/v1alpha1/hardenRejectedDiff/{name=harden/**}\x8a\xaf\xa8\xd2\x05\x11\x12\x0f\n" +
+	"\r\xcc\x13\xcb\x13g\xc5\f\xcd\f\xc9\f\xc0\f\x9a\xaf\xa8\xd2\x05\x02\x10\x01Bv\n" +
 	"'com.chainguard.platform.skills.v1alpha1B\vHardenProtoP\x01Z<chainguard.dev/sdk/proto/chainguard/platform/skills/v1alpha1b\x06proto3"
 
 var (
@@ -1020,7 +1130,7 @@ func file_chainguard_platform_skills_v1alpha1_harden_proto_rawDescGZIP() []byte 
 }
 
 var file_chainguard_platform_skills_v1alpha1_harden_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_chainguard_platform_skills_v1alpha1_harden_proto_goTypes = []any{
 	(HardenPhase)(0),                            // 0: chainguard.platform.skills.v1alpha1.HardenPhase
 	(HardenTrigger)(0),                          // 1: chainguard.platform.skills.v1alpha1.HardenTrigger
@@ -1028,36 +1138,40 @@ var file_chainguard_platform_skills_v1alpha1_harden_proto_goTypes = []any{
 	(*HardenFailure)(nil),                       // 3: chainguard.platform.skills.v1alpha1.HardenFailure
 	(*HardenSkillRequest)(nil),                  // 4: chainguard.platform.skills.v1alpha1.HardenSkillRequest
 	(*GetHardenOperationRequest)(nil),           // 5: chainguard.platform.skills.v1alpha1.GetHardenOperationRequest
-	(*ListHardenOperationsRequest)(nil),         // 6: chainguard.platform.skills.v1alpha1.ListHardenOperationsRequest
-	(*ListHardenOperationsResponse)(nil),        // 7: chainguard.platform.skills.v1alpha1.ListHardenOperationsResponse
-	(*CancelHardenOperationRequest)(nil),        // 8: chainguard.platform.skills.v1alpha1.CancelHardenOperationRequest
-	(*HardenOperationMetadata)(nil),             // 9: chainguard.platform.skills.v1alpha1.HardenOperationMetadata
-	(*HardenOperationResponse)(nil),             // 10: chainguard.platform.skills.v1alpha1.HardenOperationResponse
-	(*HardenOperationMetadata_PhaseChange)(nil), // 11: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange
-	(*longrunningpb.Operation)(nil),             // 12: google.longrunning.Operation
-	(*timestamppb.Timestamp)(nil),               // 13: google.protobuf.Timestamp
+	(*GetHardenRejectedDiffRequest)(nil),        // 6: chainguard.platform.skills.v1alpha1.GetHardenRejectedDiffRequest
+	(*HardenRejectedDiff)(nil),                  // 7: chainguard.platform.skills.v1alpha1.HardenRejectedDiff
+	(*ListHardenOperationsRequest)(nil),         // 8: chainguard.platform.skills.v1alpha1.ListHardenOperationsRequest
+	(*ListHardenOperationsResponse)(nil),        // 9: chainguard.platform.skills.v1alpha1.ListHardenOperationsResponse
+	(*CancelHardenOperationRequest)(nil),        // 10: chainguard.platform.skills.v1alpha1.CancelHardenOperationRequest
+	(*HardenOperationMetadata)(nil),             // 11: chainguard.platform.skills.v1alpha1.HardenOperationMetadata
+	(*HardenOperationResponse)(nil),             // 12: chainguard.platform.skills.v1alpha1.HardenOperationResponse
+	(*HardenOperationMetadata_PhaseChange)(nil), // 13: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange
+	(*longrunningpb.Operation)(nil),             // 14: google.longrunning.Operation
+	(*timestamppb.Timestamp)(nil),               // 15: google.protobuf.Timestamp
 }
 var file_chainguard_platform_skills_v1alpha1_harden_proto_depIdxs = []int32{
-	12, // 0: chainguard.platform.skills.v1alpha1.ListHardenOperationsResponse.operations:type_name -> google.longrunning.Operation
+	14, // 0: chainguard.platform.skills.v1alpha1.ListHardenOperationsResponse.operations:type_name -> google.longrunning.Operation
 	1,  // 1: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.trigger:type_name -> chainguard.platform.skills.v1alpha1.HardenTrigger
-	13, // 2: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.create_time:type_name -> google.protobuf.Timestamp
-	13, // 3: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.update_time:type_name -> google.protobuf.Timestamp
+	15, // 2: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.create_time:type_name -> google.protobuf.Timestamp
+	15, // 3: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.update_time:type_name -> google.protobuf.Timestamp
 	0,  // 4: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.phase:type_name -> chainguard.platform.skills.v1alpha1.HardenPhase
-	11, // 5: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.phase_changes:type_name -> chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange
+	13, // 5: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.phase_changes:type_name -> chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange
 	2,  // 6: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.stage:type_name -> chainguard.platform.skills.v1alpha1.HardenStage
 	3,  // 7: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.failure:type_name -> chainguard.platform.skills.v1alpha1.HardenFailure
 	0,  // 8: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange.phase:type_name -> chainguard.platform.skills.v1alpha1.HardenPhase
-	13, // 9: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange.time:type_name -> google.protobuf.Timestamp
+	15, // 9: chainguard.platform.skills.v1alpha1.HardenOperationMetadata.PhaseChange.time:type_name -> google.protobuf.Timestamp
 	4,  // 10: chainguard.platform.skills.v1alpha1.SkillsHarden.HardenSkill:input_type -> chainguard.platform.skills.v1alpha1.HardenSkillRequest
 	5,  // 11: chainguard.platform.skills.v1alpha1.SkillsHarden.GetHardenOperation:input_type -> chainguard.platform.skills.v1alpha1.GetHardenOperationRequest
-	6,  // 12: chainguard.platform.skills.v1alpha1.SkillsHarden.ListHardenOperations:input_type -> chainguard.platform.skills.v1alpha1.ListHardenOperationsRequest
-	8,  // 13: chainguard.platform.skills.v1alpha1.SkillsHarden.CancelHardenOperation:input_type -> chainguard.platform.skills.v1alpha1.CancelHardenOperationRequest
-	12, // 14: chainguard.platform.skills.v1alpha1.SkillsHarden.HardenSkill:output_type -> google.longrunning.Operation
-	12, // 15: chainguard.platform.skills.v1alpha1.SkillsHarden.GetHardenOperation:output_type -> google.longrunning.Operation
-	7,  // 16: chainguard.platform.skills.v1alpha1.SkillsHarden.ListHardenOperations:output_type -> chainguard.platform.skills.v1alpha1.ListHardenOperationsResponse
-	12, // 17: chainguard.platform.skills.v1alpha1.SkillsHarden.CancelHardenOperation:output_type -> google.longrunning.Operation
-	14, // [14:18] is the sub-list for method output_type
-	10, // [10:14] is the sub-list for method input_type
+	8,  // 12: chainguard.platform.skills.v1alpha1.SkillsHarden.ListHardenOperations:input_type -> chainguard.platform.skills.v1alpha1.ListHardenOperationsRequest
+	10, // 13: chainguard.platform.skills.v1alpha1.SkillsHarden.CancelHardenOperation:input_type -> chainguard.platform.skills.v1alpha1.CancelHardenOperationRequest
+	6,  // 14: chainguard.platform.skills.v1alpha1.SkillsHarden.GetHardenRejectedDiff:input_type -> chainguard.platform.skills.v1alpha1.GetHardenRejectedDiffRequest
+	14, // 15: chainguard.platform.skills.v1alpha1.SkillsHarden.HardenSkill:output_type -> google.longrunning.Operation
+	14, // 16: chainguard.platform.skills.v1alpha1.SkillsHarden.GetHardenOperation:output_type -> google.longrunning.Operation
+	9,  // 17: chainguard.platform.skills.v1alpha1.SkillsHarden.ListHardenOperations:output_type -> chainguard.platform.skills.v1alpha1.ListHardenOperationsResponse
+	14, // 18: chainguard.platform.skills.v1alpha1.SkillsHarden.CancelHardenOperation:output_type -> google.longrunning.Operation
+	7,  // 19: chainguard.platform.skills.v1alpha1.SkillsHarden.GetHardenRejectedDiff:output_type -> chainguard.platform.skills.v1alpha1.HardenRejectedDiff
+	15, // [15:20] is the sub-list for method output_type
+	10, // [10:15] is the sub-list for method input_type
 	10, // [10:10] is the sub-list for extension type_name
 	10, // [10:10] is the sub-list for extension extendee
 	0,  // [0:10] is the sub-list for field type_name
@@ -1068,14 +1182,14 @@ func file_chainguard_platform_skills_v1alpha1_harden_proto_init() {
 	if File_chainguard_platform_skills_v1alpha1_harden_proto != nil {
 		return
 	}
-	file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[7].OneofWrappers = []any{}
+	file_chainguard_platform_skills_v1alpha1_harden_proto_msgTypes[9].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_skills_v1alpha1_harden_proto_rawDesc), len(file_chainguard_platform_skills_v1alpha1_harden_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   9,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

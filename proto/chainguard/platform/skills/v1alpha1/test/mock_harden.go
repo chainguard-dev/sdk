@@ -24,6 +24,7 @@ type MockHardenClient struct {
 	OnGetHardenOperation    []HardenOnGetOperation
 	OnCancelHardenOperation []HardenOnCancelOperation
 	OnListHardenOperations  []HardenOnListOperations
+	OnGetHardenRejectedDiff []HardenOnGetRejectedDiff
 }
 
 type HardenOnHardenSkill struct {
@@ -42,6 +43,12 @@ type HardenOnCancelOperation struct {
 	Given     *skills.CancelHardenOperationRequest
 	Operation *longrunningpb.Operation
 	Error     error
+}
+
+type HardenOnGetRejectedDiff struct {
+	Given *skills.GetHardenRejectedDiffRequest
+	Diff  *skills.HardenRejectedDiff
+	Error error
 }
 
 type HardenOnListOperations struct {
@@ -81,6 +88,15 @@ func (m MockHardenClient) ListHardenOperations(_ context.Context, given *skills.
 	for _, o := range m.OnListHardenOperations {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.List, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m MockHardenClient) GetHardenRejectedDiff(_ context.Context, given *skills.GetHardenRejectedDiffRequest, _ ...grpc.CallOption) (*skills.HardenRejectedDiff, error) {
+	for _, o := range m.OnGetHardenRejectedDiff {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Diff, o.Error
 		}
 	}
 	return nil, fmt.Errorf("mock not found for %v", given)

@@ -122,6 +122,42 @@ service SkillsHarden {
       open_world: false
     };
   }
+
+  // GetHardenRejectedDiff returns, for a harden operation whose rewrite the
+  // post-hardening scan rejected, a unified diff of the submitted skill against
+  // that rejected rewrite. The rewrite was not published and has not been
+  // reviewed; the published skill's HARDENING.md says why it was rejected. It
+  // returns NOT_FOUND when the operation has no diff: the skill passed, the
+  // diff was too large to keep, or the job predates diffs. The operation name
+  // embeds the owning group's UIDP; group must match and is the IAM scope.
+  //
+  // The diff carries the submitter's skill content, so beyond
+  // CAP_SKILLS_HARDEN_READ it takes the capabilities GetSkillFile takes to
+  // read a skill's files. A member who can only track harden jobs, such as
+  // the skills.hardener role alone, cannot read it.
+  rpc GetHardenRejectedDiff(GetHardenRejectedDiffRequest)
+      returns (HardenRejectedDiff) {
+    option (google.api.http) = {
+      get: "/skills/v1alpha1/hardenRejectedDiff/{name=harden/**}"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [
+          CAP_SKILLS_HARDEN_READ,
+          CAP_SKILLS_LIST,
+          CAP_IAM_GROUPS_LIST,
+          CAP_REPO_LIST,
+          CAP_TAG_LIST,
+          CAP_MANIFEST_LIST,
+          CAP_REPO_BLOBS_GET
+        ]
+      }
+    };
+    // The diff is unreviewed content the scan rejected, possibly the injected
+    // instructions that caused the rejection, so keep it off the agent/MCP
+    // tool surface.
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
 }
 
 // HardenPhase tracks a harden job's lifecycle progress only. The terminal
@@ -233,6 +269,26 @@ message GetHardenOperationRequest {
 
   // name is the operation name as returned by HardenSkill (harden/{uidp}/{id}).
   string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+message GetHardenRejectedDiffRequest {
+  // group is the owning group UIDP; the IAM scope. Must match the UIDP embedded
+  // in the operation name.
+  string group = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // name is the operation name as returned by HardenSkill (harden/{uidp}/{id}).
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// HardenRejectedDiff is the diff GetHardenRejectedDiff returns.
+message HardenRejectedDiff {
+  // diff is a unified diff of the submitted skill (a/) against the rejected
+  // rewrite (b/), at most 1 MiB. A file that is not UTF-8 text is listed as
+  // differing without its content.
+  bytes diff = 1;
 }
 
 message ListHardenOperationsRequest {

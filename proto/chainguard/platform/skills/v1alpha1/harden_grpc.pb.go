@@ -27,6 +27,7 @@ const (
 	SkillsHarden_GetHardenOperation_FullMethodName    = "/chainguard.platform.skills.v1alpha1.SkillsHarden/GetHardenOperation"
 	SkillsHarden_ListHardenOperations_FullMethodName  = "/chainguard.platform.skills.v1alpha1.SkillsHarden/ListHardenOperations"
 	SkillsHarden_CancelHardenOperation_FullMethodName = "/chainguard.platform.skills.v1alpha1.SkillsHarden/CancelHardenOperation"
+	SkillsHarden_GetHardenRejectedDiff_FullMethodName = "/chainguard.platform.skills.v1alpha1.SkillsHarden/GetHardenRejectedDiff"
 )
 
 // SkillsHardenClient is the client API for SkillsHarden service.
@@ -66,6 +67,19 @@ type SkillsHardenClient interface {
 	// returns the operation. Idempotent: cancelling an already-terminal operation
 	// is a no-op that returns it unchanged.
 	CancelHardenOperation(ctx context.Context, in *CancelHardenOperationRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
+	// GetHardenRejectedDiff returns, for a harden operation whose rewrite the
+	// post-hardening scan rejected, a unified diff of the submitted skill against
+	// that rejected rewrite. The rewrite was not published and has not been
+	// reviewed; the published skill's HARDENING.md says why it was rejected. It
+	// returns NOT_FOUND when the operation has no diff: the skill passed, the
+	// diff was too large to keep, or the job predates diffs. The operation name
+	// embeds the owning group's UIDP; group must match and is the IAM scope.
+	//
+	// The diff carries the submitter's skill content, so beyond
+	// CAP_SKILLS_HARDEN_READ it takes the capabilities GetSkillFile takes to
+	// read a skill's files. A member who can only track harden jobs, such as
+	// the skills.hardener role alone, cannot read it.
+	GetHardenRejectedDiff(ctx context.Context, in *GetHardenRejectedDiffRequest, opts ...grpc.CallOption) (*HardenRejectedDiff, error)
 }
 
 type skillsHardenClient struct {
@@ -116,6 +130,16 @@ func (c *skillsHardenClient) CancelHardenOperation(ctx context.Context, in *Canc
 	return out, nil
 }
 
+func (c *skillsHardenClient) GetHardenRejectedDiff(ctx context.Context, in *GetHardenRejectedDiffRequest, opts ...grpc.CallOption) (*HardenRejectedDiff, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HardenRejectedDiff)
+	err := c.cc.Invoke(ctx, SkillsHarden_GetHardenRejectedDiff_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SkillsHardenServer is the server API for SkillsHarden service.
 // All implementations must embed UnimplementedSkillsHardenServer
 // for forward compatibility.
@@ -153,6 +177,19 @@ type SkillsHardenServer interface {
 	// returns the operation. Idempotent: cancelling an already-terminal operation
 	// is a no-op that returns it unchanged.
 	CancelHardenOperation(context.Context, *CancelHardenOperationRequest) (*longrunningpb.Operation, error)
+	// GetHardenRejectedDiff returns, for a harden operation whose rewrite the
+	// post-hardening scan rejected, a unified diff of the submitted skill against
+	// that rejected rewrite. The rewrite was not published and has not been
+	// reviewed; the published skill's HARDENING.md says why it was rejected. It
+	// returns NOT_FOUND when the operation has no diff: the skill passed, the
+	// diff was too large to keep, or the job predates diffs. The operation name
+	// embeds the owning group's UIDP; group must match and is the IAM scope.
+	//
+	// The diff carries the submitter's skill content, so beyond
+	// CAP_SKILLS_HARDEN_READ it takes the capabilities GetSkillFile takes to
+	// read a skill's files. A member who can only track harden jobs, such as
+	// the skills.hardener role alone, cannot read it.
+	GetHardenRejectedDiff(context.Context, *GetHardenRejectedDiffRequest) (*HardenRejectedDiff, error)
 	mustEmbedUnimplementedSkillsHardenServer()
 }
 
@@ -174,6 +211,9 @@ func (UnimplementedSkillsHardenServer) ListHardenOperations(context.Context, *Li
 }
 func (UnimplementedSkillsHardenServer) CancelHardenOperation(context.Context, *CancelHardenOperationRequest) (*longrunningpb.Operation, error) {
 	return nil, status.Error(codes.Unimplemented, "method CancelHardenOperation not implemented")
+}
+func (UnimplementedSkillsHardenServer) GetHardenRejectedDiff(context.Context, *GetHardenRejectedDiffRequest) (*HardenRejectedDiff, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetHardenRejectedDiff not implemented")
 }
 func (UnimplementedSkillsHardenServer) mustEmbedUnimplementedSkillsHardenServer() {}
 func (UnimplementedSkillsHardenServer) testEmbeddedByValue()                      {}
@@ -268,6 +308,24 @@ func _SkillsHarden_CancelHardenOperation_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SkillsHarden_GetHardenRejectedDiff_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetHardenRejectedDiffRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SkillsHardenServer).GetHardenRejectedDiff(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SkillsHarden_GetHardenRejectedDiff_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SkillsHardenServer).GetHardenRejectedDiff(ctx, req.(*GetHardenRejectedDiffRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SkillsHarden_ServiceDesc is the grpc.ServiceDesc for SkillsHarden service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -290,6 +348,10 @@ var SkillsHarden_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CancelHardenOperation",
 			Handler:    _SkillsHarden_CancelHardenOperation_Handler,
+		},
+		{
+			MethodName: "GetHardenRejectedDiff",
+			Handler:    _SkillsHarden_GetHardenRejectedDiff_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

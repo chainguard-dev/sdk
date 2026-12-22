@@ -45,6 +45,11 @@ func (r *hardenRouteRecorder) ListHardenOperations(_ context.Context, req *skill
 	return &skills.ListHardenOperationsResponse{}, nil
 }
 
+func (r *hardenRouteRecorder) GetHardenRejectedDiff(_ context.Context, req *skills.GetHardenRejectedDiffRequest) (*skills.HardenRejectedDiff, error) {
+	r.called, r.req = "GetHardenRejectedDiff", req
+	return &skills.HardenRejectedDiff{}, nil
+}
+
 func (r *hardenRouteRecorder) CancelHardenOperation(_ context.Context, req *skills.CancelHardenOperationRequest) (*longrunningpb.Operation, error) {
 	r.called, r.req = "CancelHardenOperation", req
 	return &longrunningpb.Operation{}, nil
@@ -96,6 +101,11 @@ func TestSkillsHarden_HTTPRoutesReachTheirRPC(t *testing.T) {
 			PageSize:  7,
 			PageToken: "tok",
 		},
+	}, {
+		name:   "rejected diff of a nested folder's operation",
+		method: http.MethodGet, path: "/skills/v1alpha1/hardenRejectedDiff/harden/" + folder + "/" + job + "?group=" + folder,
+		want:    "GetHardenRejectedDiff",
+		wantReq: &skills.GetHardenRejectedDiffRequest{Group: folder, Name: "harden/" + folder + "/" + job},
 	}, {
 		name:   "cancel",
 		method: http.MethodPost, path: "/skills/v1alpha1/harden/" + job + ":cancel", want: "CancelHardenOperation",
