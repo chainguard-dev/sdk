@@ -2109,12 +2109,29 @@ func (*Output_Path) isOutput_Value() {}
 // wants shell features is an explicit `cmd: [sh, -c, ...]`. `uses:`
 // (registered step blocks) is reserved.
 type Step struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // makes the step addressable in logs/UI
-	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	Cmd           []string               `protobuf:"bytes,5,rep,name=cmd,proto3" json:"cmd,omitempty"` // argv authored as a list; cmd[0] is the program.
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"` // makes the step addressable in logs/UI
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	Cmd   []string               `protobuf:"bytes,5,rep,name=cmd,proto3" json:"cmd,omitempty"` // argv authored as a list; cmd[0] is the program.
+	// Environment variables for this step alone, set over the job's variables
+	// for its command. Literal values; no interpolation and no bindings.
+	// Authored as the step's `vars:`. A step cannot set a variable the
+	// platform sets for steps (the base revision, a workflow identity's
+	// credentials, GITHUB_TOKEN, GOFLAGS) or one a cloud SDK reads ahead of a
+	// workflow identity when the job has one. Empty leaves the job's
+	// environment as it is. A component that predates this field refuses a
+	// stored document that sets it.
+	Variables map[string]string `protobuf:"bytes,6,rep,name=variables,proto3" json:"variables,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Workspace-relative directory this step runs in, replacing the job's
+	// working_directory (and a foreach instance's) for this step alone. A
+	// literal path that neither escapes nor names the workspace root. Authored
+	// as the step's `workdir:`, resolved inside its file's subtree scope like
+	// the job's. Empty runs the step in the job's working directory. A
+	// component that predates this field refuses a stored document that sets
+	// it.
+	WorkingDirectory string `protobuf:"bytes,7,opt,name=working_directory,json=workingDirectory,proto3" json:"working_directory,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *Step) Reset() {
@@ -2166,6 +2183,20 @@ func (x *Step) GetCmd() []string {
 		return x.Cmd
 	}
 	return nil
+}
+
+func (x *Step) GetVariables() map[string]string {
+	if x != nil {
+		return x.Variables
+	}
+	return nil
+}
+
+func (x *Step) GetWorkingDirectory() string {
+	if x != nil {
+		return x.WorkingDirectory
+	}
+	return ""
 }
 
 // Instance is shared by literal foreach entries and decoded planner output.
@@ -2521,11 +2552,16 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"expression\x18\x01 \x01(\tH\x00R\n" +
 	"expression\x12\x14\n" +
 	"\x04path\x18\x02 \x01(\tH\x00R\x04pathB\a\n" +
-	"\x05value\"S\n" +
+	"\x05value\"\xa0\x02\n" +
 	"\x04Step\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x10\n" +
-	"\x03cmd\x18\x05 \x03(\tR\x03cmdJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x03runR\x04args*x\n" +
+	"\x03cmd\x18\x05 \x03(\tR\x03cmd\x12`\n" +
+	"\tvariables\x18\x06 \x03(\v2B.chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntryR\tvariables\x12+\n" +
+	"\x11working_directory\x18\a \x01(\tR\x10workingDirectory\x1a<\n" +
+	"\x0eVariablesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05R\x03runR\x04args*x\n" +
 	"\bAutoKnob\x12\x19\n" +
 	"\x15AUTO_KNOB_UNSPECIFIED\x10\x00\x12\x12\n" +
 	"\x0eAUTO_KNOB_LEAN\x10\x01\x12\x16\n" +
@@ -2568,7 +2604,7 @@ func file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZ
 }
 
 var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
 var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_goTypes = []any{
 	(AutoKnob)(0),                     // 0: chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
 	(CheckPolicy)(0),                  // 1: chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
@@ -2609,8 +2645,9 @@ var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_goTypes = 
 	nil,                               // 36: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
 	nil,                               // 37: chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
 	nil,                               // 38: chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
-	(*durationpb.Duration)(nil),       // 39: google.protobuf.Duration
-	(*environment.KernelModules)(nil), // 40: chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	nil,                               // 39: chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
+	(*durationpb.Duration)(nil),       // 40: google.protobuf.Duration
+	(*environment.KernelModules)(nil), // 41: chainguard.platform.sandbox.v1alpha1.environment.KernelModules
 }
 var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_depIdxs = []int32{
 	25, // 0: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.jobs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry
@@ -2630,7 +2667,7 @@ var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_depIdxs = 
 	29, // 14: chainguard.platform.sandbox.v1alpha1.workflow.Job.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
 	17, // 15: chainguard.platform.sandbox.v1alpha1.workflow.Job.foreach:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach
 	30, // 16: chainguard.platform.sandbox.v1alpha1.workflow.Job.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
-	39, // 17: chainguard.platform.sandbox.v1alpha1.workflow.Job.timeout:type_name -> google.protobuf.Duration
+	40, // 17: chainguard.platform.sandbox.v1alpha1.workflow.Job.timeout:type_name -> google.protobuf.Duration
 	2,  // 18: chainguard.platform.sandbox.v1alpha1.workflow.Job.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
 	3,  // 19: chainguard.platform.sandbox.v1alpha1.workflow.Job.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.NetworkMode
 	4,  // 20: chainguard.platform.sandbox.v1alpha1.workflow.Job.egress_policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.EgressViolation
@@ -2646,29 +2683,30 @@ var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_depIdxs = 
 	33, // 30: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.entries:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
 	37, // 31: chainguard.platform.sandbox.v1alpha1.workflow.Environment.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
 	19, // 32: chainguard.platform.sandbox.v1alpha1.workflow.Environment.services:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service
-	40, // 33: chainguard.platform.sandbox.v1alpha1.workflow.Environment.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	41, // 33: chainguard.platform.sandbox.v1alpha1.workflow.Environment.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
 	38, // 34: chainguard.platform.sandbox.v1alpha1.workflow.Service.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
 	21, // 35: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.git:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Git
 	22, // 36: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.dataplane:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
-	11, // 37: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job
-	10, // 38: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan
-	8,  // 39: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass
-	23, // 40: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
-	23, // 41: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
-	12, // 42: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	14, // 43: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
-	16, // 44: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
-	34, // 45: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
-	39, // 46: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.timeout:type_name -> google.protobuf.Duration
-	35, // 47: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
-	36, // 48: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
-	7,  // 49: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
-	12, // 50: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	51, // [51:51] is the sub-list for method output_type
-	51, // [51:51] is the sub-list for method input_type
-	51, // [51:51] is the sub-list for extension type_name
-	51, // [51:51] is the sub-list for extension extendee
-	0,  // [0:51] is the sub-list for field type_name
+	39, // 37: chainguard.platform.sandbox.v1alpha1.workflow.Step.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
+	11, // 38: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job
+	10, // 39: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan
+	8,  // 40: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass
+	23, // 41: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
+	23, // 42: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
+	12, // 43: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	14, // 44: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
+	16, // 45: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
+	34, // 46: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
+	40, // 47: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.timeout:type_name -> google.protobuf.Duration
+	35, // 48: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
+	36, // 49: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
+	7,  // 50: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
+	12, // 51: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	52, // [52:52] is the sub-list for method output_type
+	52, // [52:52] is the sub-list for method input_type
+	52, // [52:52] is the sub-list for extension type_name
+	52, // [52:52] is the sub-list for extension extendee
+	0,  // [0:52] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_init() }
@@ -2692,7 +2730,7 @@ func file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc), len(file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   33,
+			NumMessages:   34,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

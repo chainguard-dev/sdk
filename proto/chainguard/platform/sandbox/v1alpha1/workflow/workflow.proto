@@ -715,4 +715,23 @@ message Step {
   reserved 3, 4;
   reserved "run", "args";
   repeated string cmd = 5;  // argv authored as a list; cmd[0] is the program.
+
+  // Environment variables for this step alone, set over the job's variables
+  // for its command. Literal values; no interpolation and no bindings.
+  // Authored as the step's `vars:`. A step cannot set a variable the
+  // platform sets for steps (the base revision, a workflow identity's
+  // credentials, GITHUB_TOKEN, GOFLAGS) or one a cloud SDK reads ahead of a
+  // workflow identity when the job has one. Empty leaves the job's
+  // environment as it is. A component that predates this field refuses a
+  // stored document that sets it.
+  map<string, string> variables = 6;
+
+  // Workspace-relative directory this step runs in, replacing the job's
+  // working_directory (and a foreach instance's) for this step alone. A
+  // literal path that neither escapes nor names the workspace root. Authored
+  // as the step's `workdir:`, resolved inside its file's subtree scope like
+  // the job's. Empty runs the step in the job's working directory. A
+  // component that predates this field refuses a stored document that sets
+  // it.
+  string working_directory = 7;
 }
