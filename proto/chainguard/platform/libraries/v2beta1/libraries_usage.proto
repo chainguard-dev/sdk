@@ -374,8 +374,6 @@ message UsedLibraryVersion {
   // instead. It refines remediation_status and never conflicts with it (see
   // VersionRemediation.State). Unset means not computed: then show
   // remediation_status.
-  //
-  // Declared ahead of use: the service does not fill it yet.
   VersionRemediation remediation = 16
       [(google.api.field_behavior) = OUTPUT_ONLY];
 }
@@ -425,8 +423,6 @@ message Subversion {
   // SAME_VERSION_FIX recommendation in UsedLibraryVersion.remediation) and
   // this subversion is marked as superseded by it. Never true for the
   // recommended build itself.
-  //
-  // Declared ahead of use: the service does not set it yet, so it reads false.
   bool superseded = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
@@ -782,8 +778,6 @@ message PatchLine {
   // never conflicts with it. Unset when the Patch Line names no version
   // (NOT_ASSESSED), or when it is not computed: then show
   // remediation_status.
-  //
-  // Declared ahead of use: the service does not fill it yet.
   VersionRemediation remediation = 7
       [(google.api.field_behavior) = OUTPUT_ONLY];
 }
@@ -986,8 +980,6 @@ message ListPublishedSubversionsResponse {
 // instead of it. It is computed from CVE and published public fix
 // data only, never from what the organization pulled, so two organizations
 // using one version read the same remediation.
-//
-// Declared ahead of use: the service does not return it yet.
 message VersionRemediation {
   // State is the one remediation state to show for a version. It refines the
   // version's RemediationStatus and never conflicts with it. Exactly one
@@ -1298,8 +1290,6 @@ enum CveSeverityFilter {
 }
 
 // RecommendationReason says why a RemediationRecommendation is made.
-//
-// Declared ahead of use: the service does not return it yet.
 //
 // proto3 enums are open: skip a recommendation whose reason this client does
 // not know.

@@ -546,8 +546,6 @@ func (CveSeverityFilter) EnumDescriptor() ([]byte, []int) {
 
 // RecommendationReason says why a RemediationRecommendation is made.
 //
-// Declared ahead of use: the service does not return it yet.
-//
 // proto3 enums are open: skip a recommendation whose reason this client does
 // not know.
 type RecommendationReason int32
@@ -934,8 +932,6 @@ type UsedLibraryVersion struct {
 	// instead. It refines remediation_status and never conflicts with it (see
 	// VersionRemediation.State). Unset means not computed: then show
 	// remediation_status.
-	//
-	// Declared ahead of use: the service does not fill it yet.
 	Remediation   *VersionRemediation `protobuf:"bytes,16,opt,name=remediation,proto3" json:"remediation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1120,8 +1116,6 @@ type Subversion struct {
 	// SAME_VERSION_FIX recommendation in UsedLibraryVersion.remediation) and
 	// this subversion is marked as superseded by it. Never true for the
 	// recommended build itself.
-	//
-	// Declared ahead of use: the service does not set it yet, so it reads false.
 	Superseded    bool `protobuf:"varint,8,opt,name=superseded,proto3" json:"superseded,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2169,8 +2163,6 @@ type PatchLine struct {
 	// never conflicts with it. Unset when the Patch Line names no version
 	// (NOT_ASSESSED), or when it is not computed: then show
 	// remediation_status.
-	//
-	// Declared ahead of use: the service does not fill it yet.
 	Remediation   *VersionRemediation `protobuf:"bytes,7,opt,name=remediation,proto3" json:"remediation,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2967,8 +2959,6 @@ func (x *ListPublishedSubversionsResponse) GetPublishedSubversionLists() []*Publ
 // instead of it. It is computed from CVE and published public fix
 // data only, never from what the organization pulled, so two organizations
 // using one version read the same remediation.
-//
-// Declared ahead of use: the service does not return it yet.
 type VersionRemediation struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The state to show for the version.
