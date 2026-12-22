@@ -435,6 +435,80 @@ service WorkflowRuns {
 
 
 
+  // Approves the pull request head a Run checked, so the checks held for
+  // review approval of that head run, without an approving GitHub review.
+  // An approving review of a pull request also counts toward merging it;
+  // this approves running its checks alone.
+  //
+  // The approval names the GitHub account the caller linked to the
+  // platform (`chainctl develop github login`), and the review gate holds
+  // that account to every rule it holds a GitHub reviewer to: write access
+  // to the repository, not the pull request's author, not an account that
+  // pushed its head, and, for an identity at a ring-1 subring, an author of
+  // that subring. An approval that fails a rule is
+  // recorded but approves nothing, and the held check names why. It
+  // approves exactly `head_sha`: a push needs a new approval. As with an
+  // approving review, a later review on GitHub by that account requesting
+  // changes, or a dismissal of its review of that head, withdraws it.
+  // GitHub keeps no dismissal time, so once that account's review of the
+  // head is dismissed, none of its approvals of the head through ApproveRun
+  // count, even one made later: approve on GitHub instead.
+  //
+  // Once recorded, it asks the GitHub reconciler to rerun the held checks
+  // of that head, as an approving review does. Approving the same head
+  // again replaces the caller's earlier approval, taking the account's
+  // current login and the new time, and asks again.
+  //
+  // `name` is a pull request's Run, or its WorkflowRun outside any Run, as
+  // RerunRun takes. The pull request and head come from the stored run.
+  // FAILED_PRECONDITION when the run is not a pull request's, `head_sha` is
+  // not the head it checked, its repository has no platform ID yet, or the
+  // caller has no usable linked GitHub account. UNIMPLEMENTED when the
+  // deployment does not reach both the GitHub reconciler and the linked
+  // accounts. PERMISSION_DENIED for a delegated token, such as a develop
+  // session agent's: an approval stands for a person's review. It takes
+  // CreateRun's authorization.
+  rpc ApproveRun(ApproveRunRequest) returns (RunApproval) {
+    option (google.api.http) = {
+      post: "/sandbox/v1alpha1/{name=instances/*/runs/*}:approve"
+      body: "*"
+      additional_bindings {
+        post: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:approve"
+        body: "*"
+      }
+      additional_bindings {
+        post: "/v1/{name=instances/*/runs/*}:approve"
+        body: "*"
+      }
+      additional_bindings {
+        post: "/v1/{name=instances/*/workflowRuns/*}:approve"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name,head_sha";
+  }
+
+  // Lists the approvals made through ApproveRun of the pull request head a
+  // Run checked, oldest first. It lists what was recorded, not what the
+  // review gate counts: the held check says whether an approval counted.
+  // It takes ListRuns' authorization.
+  rpc ListRunApprovals(ListRunApprovalsRequest)
+      returns (ListRunApprovalsResponse) {
+    option (google.api.http) = {
+      get: "/sandbox/v1alpha1/{name=instances/*/runs/*}/approvals"
+      additional_bindings {
+        get: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}/approvals"
+      }
+      additional_bindings {
+        get: "/v1/{name=instances/*/runs/*}/approvals"
+      }
+      additional_bindings {
+        get: "/v1/{name=instances/*/workflowRuns/*}/approvals"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
   // Reports what stops the platform from running an instance's checks on a
   // GitHub repository, for a client that found no Run where it expected
   // one. It reads, and changes nothing. The checks run in this order:
@@ -3133,6 +3207,60 @@ message RerunRunRequest {
   // Refused for a pull request's Run, whose rerun the GitHub reconciler
   // creates and names.
   string run_id = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The request message for WorkflowRuns.ApproveRun.
+message ApproveRunRequest {
+  // Required. A pull request's Run, `instances/{instance}/runs/{run}`, or
+  // its WorkflowRun outside any Run,
+  // `instances/{instance}/workflowRuns/{workflow_run}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+
+  // Required. The full commit SHA of the pull request head being approved:
+  // the head the run checked, as the caller was shown it. A run of another
+  // head is refused, so an approval never covers a commit its approver did
+  // not see named.
+  string head_sha = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// RunApproval is one approval, made through ApproveRun, of the pull request
+// head a run checked.
+message RunApproval {
+  // The pull request, `https://github.com/{owner}/{repo}/pull/{number}`.
+  string pull_request_url = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The full commit SHA of the head approved.
+  string head_sha = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The GitHub account the approver linked, which the review gate holds to
+  // a reviewer's rules.
+  string github_login = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+  int64 github_user_id = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The Chainguard identity that approved.
+  string approver = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // When the account last approved this head; a repeat approval replaces it.
+  google.protobuf.Timestamp create_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// The request message for WorkflowRuns.ListRunApprovals.
+message ListRunApprovalsRequest {
+  // Required. As ApproveRunRequest.name.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = { type: "sandbox.chainguard.dev/Run" }
+  ];
+}
+
+// The response message for WorkflowRuns.ListRunApprovals.
+message ListRunApprovalsResponse {
+  // The approvals of the head the run checked, oldest first.
+  repeated RunApproval approvals = 1;
 }
 
 // The request message for WorkflowRuns.RerunWorkflowRun.

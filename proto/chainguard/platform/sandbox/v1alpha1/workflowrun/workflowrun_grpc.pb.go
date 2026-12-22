@@ -238,6 +238,8 @@ const (
 	WorkflowRuns_PlanRun_FullMethodName              = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/PlanRun"
 	WorkflowRuns_RerunRun_FullMethodName             = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/RerunRun"
 	WorkflowRuns_RerunWorkflowRun_FullMethodName     = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/RerunWorkflowRun"
+	WorkflowRuns_ApproveRun_FullMethodName           = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/ApproveRun"
+	WorkflowRuns_ListRunApprovals_FullMethodName     = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/ListRunApprovals"
 	WorkflowRuns_DiagnoseRepository_FullMethodName   = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/DiagnoseRepository"
 	WorkflowRuns_CancelWorkflowRun_FullMethodName    = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/CancelWorkflowRun"
 	WorkflowRuns_GetJobLog_FullMethodName            = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/GetJobLog"
@@ -439,6 +441,45 @@ type WorkflowRunsClient interface {
 	// Run was finished and the instance holds its limit of outstanding runs. It
 	// takes CreateRun's authorization.
 	RerunWorkflowRun(ctx context.Context, in *RerunWorkflowRunRequest, opts ...grpc.CallOption) (*WorkflowRun, error)
+	// Approves the pull request head a Run checked, so the checks held for
+	// review approval of that head run, without an approving GitHub review.
+	// An approving review of a pull request also counts toward merging it;
+	// this approves running its checks alone.
+	//
+	// The approval names the GitHub account the caller linked to the
+	// platform (`chainctl develop github login`), and the review gate holds
+	// that account to every rule it holds a GitHub reviewer to: write access
+	// to the repository, not the pull request's author, not an account that
+	// pushed its head, and, for an identity at a ring-1 subring, an author of
+	// that subring. An approval that fails a rule is
+	// recorded but approves nothing, and the held check names why. It
+	// approves exactly `head_sha`: a push needs a new approval. As with an
+	// approving review, a later review on GitHub by that account requesting
+	// changes, or a dismissal of its review of that head, withdraws it.
+	// GitHub keeps no dismissal time, so once that account's review of the
+	// head is dismissed, none of its approvals of the head through ApproveRun
+	// count, even one made later: approve on GitHub instead.
+	//
+	// Once recorded, it asks the GitHub reconciler to rerun the held checks
+	// of that head, as an approving review does. Approving the same head
+	// again replaces the caller's earlier approval, taking the account's
+	// current login and the new time, and asks again.
+	//
+	// `name` is a pull request's Run, or its WorkflowRun outside any Run, as
+	// RerunRun takes. The pull request and head come from the stored run.
+	// FAILED_PRECONDITION when the run is not a pull request's, `head_sha` is
+	// not the head it checked, its repository has no platform ID yet, or the
+	// caller has no usable linked GitHub account. UNIMPLEMENTED when the
+	// deployment does not reach both the GitHub reconciler and the linked
+	// accounts. PERMISSION_DENIED for a delegated token, such as a develop
+	// session agent's: an approval stands for a person's review. It takes
+	// CreateRun's authorization.
+	ApproveRun(ctx context.Context, in *ApproveRunRequest, opts ...grpc.CallOption) (*RunApproval, error)
+	// Lists the approvals made through ApproveRun of the pull request head a
+	// Run checked, oldest first. It lists what was recorded, not what the
+	// review gate counts: the held check says whether an approval counted.
+	// It takes ListRuns' authorization.
+	ListRunApprovals(ctx context.Context, in *ListRunApprovalsRequest, opts ...grpc.CallOption) (*ListRunApprovalsResponse, error)
 	// Reports what stops the platform from running an instance's checks on a
 	// GitHub repository, for a client that found no Run where it expected
 	// one. It reads, and changes nothing. The checks run in this order:
@@ -660,6 +701,26 @@ func (c *workflowRunsClient) RerunWorkflowRun(ctx context.Context, in *RerunWork
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(WorkflowRun)
 	err := c.cc.Invoke(ctx, WorkflowRuns_RerunWorkflowRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workflowRunsClient) ApproveRun(ctx context.Context, in *ApproveRunRequest, opts ...grpc.CallOption) (*RunApproval, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RunApproval)
+	err := c.cc.Invoke(ctx, WorkflowRuns_ApproveRun_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *workflowRunsClient) ListRunApprovals(ctx context.Context, in *ListRunApprovalsRequest, opts ...grpc.CallOption) (*ListRunApprovalsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListRunApprovalsResponse)
+	err := c.cc.Invoke(ctx, WorkflowRuns_ListRunApprovals_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -937,6 +998,45 @@ type WorkflowRunsServer interface {
 	// Run was finished and the instance holds its limit of outstanding runs. It
 	// takes CreateRun's authorization.
 	RerunWorkflowRun(context.Context, *RerunWorkflowRunRequest) (*WorkflowRun, error)
+	// Approves the pull request head a Run checked, so the checks held for
+	// review approval of that head run, without an approving GitHub review.
+	// An approving review of a pull request also counts toward merging it;
+	// this approves running its checks alone.
+	//
+	// The approval names the GitHub account the caller linked to the
+	// platform (`chainctl develop github login`), and the review gate holds
+	// that account to every rule it holds a GitHub reviewer to: write access
+	// to the repository, not the pull request's author, not an account that
+	// pushed its head, and, for an identity at a ring-1 subring, an author of
+	// that subring. An approval that fails a rule is
+	// recorded but approves nothing, and the held check names why. It
+	// approves exactly `head_sha`: a push needs a new approval. As with an
+	// approving review, a later review on GitHub by that account requesting
+	// changes, or a dismissal of its review of that head, withdraws it.
+	// GitHub keeps no dismissal time, so once that account's review of the
+	// head is dismissed, none of its approvals of the head through ApproveRun
+	// count, even one made later: approve on GitHub instead.
+	//
+	// Once recorded, it asks the GitHub reconciler to rerun the held checks
+	// of that head, as an approving review does. Approving the same head
+	// again replaces the caller's earlier approval, taking the account's
+	// current login and the new time, and asks again.
+	//
+	// `name` is a pull request's Run, or its WorkflowRun outside any Run, as
+	// RerunRun takes. The pull request and head come from the stored run.
+	// FAILED_PRECONDITION when the run is not a pull request's, `head_sha` is
+	// not the head it checked, its repository has no platform ID yet, or the
+	// caller has no usable linked GitHub account. UNIMPLEMENTED when the
+	// deployment does not reach both the GitHub reconciler and the linked
+	// accounts. PERMISSION_DENIED for a delegated token, such as a develop
+	// session agent's: an approval stands for a person's review. It takes
+	// CreateRun's authorization.
+	ApproveRun(context.Context, *ApproveRunRequest) (*RunApproval, error)
+	// Lists the approvals made through ApproveRun of the pull request head a
+	// Run checked, oldest first. It lists what was recorded, not what the
+	// review gate counts: the held check says whether an approval counted.
+	// It takes ListRuns' authorization.
+	ListRunApprovals(context.Context, *ListRunApprovalsRequest) (*ListRunApprovalsResponse, error)
 	// Reports what stops the platform from running an instance's checks on a
 	// GitHub repository, for a client that found no Run where it expected
 	// one. It reads, and changes nothing. The checks run in this order:
@@ -1086,6 +1186,12 @@ func (UnimplementedWorkflowRunsServer) RerunRun(context.Context, *RerunRunReques
 }
 func (UnimplementedWorkflowRunsServer) RerunWorkflowRun(context.Context, *RerunWorkflowRunRequest) (*WorkflowRun, error) {
 	return nil, status.Error(codes.Unimplemented, "method RerunWorkflowRun not implemented")
+}
+func (UnimplementedWorkflowRunsServer) ApproveRun(context.Context, *ApproveRunRequest) (*RunApproval, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApproveRun not implemented")
+}
+func (UnimplementedWorkflowRunsServer) ListRunApprovals(context.Context, *ListRunApprovalsRequest) (*ListRunApprovalsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListRunApprovals not implemented")
 }
 func (UnimplementedWorkflowRunsServer) DiagnoseRepository(context.Context, *DiagnoseRepositoryRequest) (*DiagnoseRepositoryResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DiagnoseRepository not implemented")
@@ -1330,6 +1436,42 @@ func _WorkflowRuns_RerunWorkflowRun_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkflowRuns_ApproveRun_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApproveRunRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkflowRunsServer).ApproveRun(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkflowRuns_ApproveRun_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkflowRunsServer).ApproveRun(ctx, req.(*ApproveRunRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _WorkflowRuns_ListRunApprovals_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListRunApprovalsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkflowRunsServer).ListRunApprovals(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkflowRuns_ListRunApprovals_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkflowRunsServer).ListRunApprovals(ctx, req.(*ListRunApprovalsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _WorkflowRuns_DiagnoseRepository_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DiagnoseRepositoryRequest)
 	if err := dec(in); err != nil {
@@ -1524,6 +1666,14 @@ var WorkflowRuns_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RerunWorkflowRun",
 			Handler:    _WorkflowRuns_RerunWorkflowRun_Handler,
+		},
+		{
+			MethodName: "ApproveRun",
+			Handler:    _WorkflowRuns_ApproveRun_Handler,
+		},
+		{
+			MethodName: "ListRunApprovals",
+			Handler:    _WorkflowRuns_ListRunApprovals_Handler,
 		},
 		{
 			MethodName: "DiagnoseRepository",
