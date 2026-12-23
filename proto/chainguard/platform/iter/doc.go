@@ -19,7 +19,7 @@ can use the iterators to process items one at a time in a for-range loop.
   - Automatic cursor-based pagination handling
   - Context-aware cancellation support
   - Clean error handling with resource-specific error messages
-  - Zero-allocation iteration using Go 1.23+ iter.Seq2
+  - Lazy iteration using Go 1.23+ iter.Seq2
 
 # Usage
 
