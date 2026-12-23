@@ -132,9 +132,11 @@ type CreateHuntRequest struct {
 	// printable characters and need not be unique. Anything else fails with
 	// INVALID_ARGUMENT.
 	//
-	// Left empty, a hunt over one named upload takes that upload's
-	// display_name. Otherwise it's "hunt-" and the create time, e.g.
-	// "hunt-20261203-1542". The label doesn't change after the hunt is created.
+	// Left empty, a hunt over one named upload is labeled "hunt-", the create
+	// date and that upload's display_name, cut to 64 characters with trailing
+	// spaces removed, e.g. "hunt-20261203-my-service". Otherwise it's "hunt-" and
+	// the create time, e.g. "hunt-20261203-1542". Both are in UTC. The label
+	// doesn't change after the hunt is created.
 	DisplayName string `protobuf:"bytes,6,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// report_public_key pins the hunt's customer key: the DER
 	// SubjectPublicKeyInfo of an RSA-OAEP-3072 key, the key the report key is
