@@ -912,14 +912,18 @@ type UsedLibraryVersion struct {
 	// pulled or not, and every other subversion the organization pulled in the
 	// window.
 	//
-	// Newest first: by publish_time, latest first, whether the organization
-	// pulled the subversion or not. Subversions with no publish_time come last.
-	// Ties are broken by version string.
+	// Newest first, whether the organization pulled the subversion or not: the
+	// cgr builds of this version by build number (the N of the cgr.N suffix),
+	// highest first and compared as numbers, so 1.0-0.cgr.10 comes before
+	// 1.0-0.cgr.9. Every other subversion, such as a private one, comes after
+	// them, by publish_time, latest first, with no publish_time last. Remaining
+	// ties are broken by version string.
 	//
 	// Capped at 100, but every subversion the organization pulled is listed.
-	// Past the cap, the oldest subversions it did not pull are left out. The
-	// list then still reads newest first, with gaps where those were.
-	// subversion_count is the total.
+	// Past the cap, the subversions it did not pull that come last in this
+	// order are left out: any that is not a cgr build, then the lowest build
+	// numbers. The list then still reads newest first, with gaps where those
+	// were. subversion_count is the total.
 	Subversions []*Subversion `protobuf:"bytes,12,rep,name=subversions,proto3" json:"subversions,omitempty"`
 	// How many subversions the list above covers, including any beyond the
 	// cap.
@@ -2759,8 +2763,11 @@ type PublishedSubversionList struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The version the subversions were cut from, as the request named it.
 	Version string `protobuf:"bytes,1,opt,name=version,proto3" json:"version,omitempty"`
-	// Newest first, by publish_time; subversions with no publish_time come
-	// last, and ties are broken by version string. Capped at the newest 100;
+	// Newest first, by build number (the N of the cgr.N suffix), highest first
+	// and compared as numbers, so 1.0-0.cgr.10 comes before 1.0-0.cgr.9. A
+	// subversion whose string does not parse as a cgr build of the version
+	// comes after them, by publish_time, with no publish_time last. Remaining
+	// ties are broken by version string. Capped at the first 100 in this order;
 	// subversion_count is the total. Never empty.
 	Subversions []*PublishedSubversion `protobuf:"bytes,2,rep,name=subversions,proto3" json:"subversions,omitempty"`
 	// How many published public subversions the version has, including any

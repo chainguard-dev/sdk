@@ -345,14 +345,18 @@ message UsedLibraryVersion {
   // pulled or not, and every other subversion the organization pulled in the
   // window.
   //
-  // Newest first: by publish_time, latest first, whether the organization
-  // pulled the subversion or not. Subversions with no publish_time come last.
-  // Ties are broken by version string.
+  // Newest first, whether the organization pulled the subversion or not: the
+  // cgr builds of this version by build number (the N of the cgr.N suffix),
+  // highest first and compared as numbers, so 1.0-0.cgr.10 comes before
+  // 1.0-0.cgr.9. Every other subversion, such as a private one, comes after
+  // them, by publish_time, latest first, with no publish_time last. Remaining
+  // ties are broken by version string.
   //
   // Capped at 100, but every subversion the organization pulled is listed.
-  // Past the cap, the oldest subversions it did not pull are left out. The
-  // list then still reads newest first, with gaps where those were.
-  // subversion_count is the total.
+  // Past the cap, the subversions it did not pull that come last in this
+  // order are left out: any that is not a cgr build, then the lowest build
+  // numbers. The list then still reads newest first, with gaps where those
+  // were. subversion_count is the total.
   repeated Subversion subversions = 12
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -926,8 +930,11 @@ message PublishedSubversionList {
   // The version the subversions were cut from, as the request named it.
   string version = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // Newest first, by publish_time; subversions with no publish_time come
-  // last, and ties are broken by version string. Capped at the newest 100;
+  // Newest first, by build number (the N of the cgr.N suffix), highest first
+  // and compared as numbers, so 1.0-0.cgr.10 comes before 1.0-0.cgr.9. A
+  // subversion whose string does not parse as a cgr build of the version
+  // comes after them, by publish_time, with no publish_time last. Remaining
+  // ties are broken by version string. Capped at the first 100 in this order;
   // subversion_count is the total. Never empty.
   repeated PublishedSubversion subversions = 2
       [(google.api.field_behavior) = OUTPUT_ONLY];
