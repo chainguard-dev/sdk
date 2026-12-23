@@ -8250,6 +8250,133 @@ func (x *GetExecTreeResponse) GetDigest() string {
 	return ""
 }
 
+// The request message for
+// [WorkflowRuns.DownloadJobOutput][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DownloadJobOutput].
+type DownloadJobOutputRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Required. The run's resource name, of the form
+	// `instances/{instance}/workflowRuns/{workflow_run}`.
+	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Required. The job's name within the run
+	// ([JobRun.name][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.name]).
+	Job string `protobuf:"bytes,2,opt,name=job,proto3" json:"job,omitempty"`
+	// Optional. Which of the job's attempts, by its
+	// [JobAttempt.number][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.number];
+	// unset reads the current attempt.
+	Attempt *int32 `protobuf:"varint,3,opt,name=attempt,proto3,oneof" json:"attempt,omitempty"`
+	// Required. The output's declared name, a key of
+	// [JobAttempt.outputs][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs].
+	Output        string `protobuf:"bytes,4,opt,name=output,proto3" json:"output,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadJobOutputRequest) Reset() {
+	*x = DownloadJobOutputRequest{}
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[66]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadJobOutputRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadJobOutputRequest) ProtoMessage() {}
+
+func (x *DownloadJobOutputRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[66]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadJobOutputRequest.ProtoReflect.Descriptor instead.
+func (*DownloadJobOutputRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{66}
+}
+
+func (x *DownloadJobOutputRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *DownloadJobOutputRequest) GetJob() string {
+	if x != nil {
+		return x.Job
+	}
+	return ""
+}
+
+func (x *DownloadJobOutputRequest) GetAttempt() int32 {
+	if x != nil && x.Attempt != nil {
+		return *x.Attempt
+	}
+	return 0
+}
+
+func (x *DownloadJobOutputRequest) GetOutput() string {
+	if x != nil {
+		return x.Output
+	}
+	return ""
+}
+
+// One part of the archive
+// [WorkflowRuns.DownloadJobOutput][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DownloadJobOutput]
+// streams.
+type DownloadJobOutputResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The archive's next bytes, at most 1 MiB.
+	Archive       []byte `protobuf:"bytes,1,opt,name=archive,proto3" json:"archive,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DownloadJobOutputResponse) Reset() {
+	*x = DownloadJobOutputResponse{}
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[67]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DownloadJobOutputResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DownloadJobOutputResponse) ProtoMessage() {}
+
+func (x *DownloadJobOutputResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[67]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DownloadJobOutputResponse.ProtoReflect.Descriptor instead.
+func (*DownloadJobOutputResponse) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{67}
+}
+
+func (x *DownloadJobOutputResponse) GetArchive() []byte {
+	if x != nil {
+		return x.Archive
+	}
+	return nil
+}
+
 // Metadata about an ongoing
 // [CreateWorkflowRun][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateWorkflowRun],
 // carried in the [metadata][google.longrunning.Operation.metadata] field of
@@ -8270,7 +8397,7 @@ type OperationMetadata struct {
 
 func (x *OperationMetadata) Reset() {
 	*x = OperationMetadata{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[66]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8282,7 +8409,7 @@ func (x *OperationMetadata) String() string {
 func (*OperationMetadata) ProtoMessage() {}
 
 func (x *OperationMetadata) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[66]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8295,7 +8422,7 @@ func (x *OperationMetadata) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OperationMetadata.ProtoReflect.Descriptor instead.
 func (*OperationMetadata) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{66}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *OperationMetadata) GetTarget() string {
@@ -8343,7 +8470,7 @@ type CreateWorkflowRequest struct {
 
 func (x *CreateWorkflowRequest) Reset() {
 	*x = CreateWorkflowRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[67]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8355,7 +8482,7 @@ func (x *CreateWorkflowRequest) String() string {
 func (*CreateWorkflowRequest) ProtoMessage() {}
 
 func (x *CreateWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[67]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8368,7 +8495,7 @@ func (x *CreateWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*CreateWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{67}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *CreateWorkflowRequest) GetParent() string {
@@ -8400,7 +8527,7 @@ type CreateWorkflowResponse struct {
 
 func (x *CreateWorkflowResponse) Reset() {
 	*x = CreateWorkflowResponse{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[68]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8412,7 +8539,7 @@ func (x *CreateWorkflowResponse) String() string {
 func (*CreateWorkflowResponse) ProtoMessage() {}
 
 func (x *CreateWorkflowResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[68]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8425,7 +8552,7 @@ func (x *CreateWorkflowResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateWorkflowResponse.ProtoReflect.Descriptor instead.
 func (*CreateWorkflowResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{68}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *CreateWorkflowResponse) GetDigest() *digest.Digest {
@@ -8451,7 +8578,7 @@ type GetWorkflowRequest struct {
 
 func (x *GetWorkflowRequest) Reset() {
 	*x = GetWorkflowRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[69]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8463,7 +8590,7 @@ func (x *GetWorkflowRequest) String() string {
 func (*GetWorkflowRequest) ProtoMessage() {}
 
 func (x *GetWorkflowRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[69]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8476,7 +8603,7 @@ func (x *GetWorkflowRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetWorkflowRequest.ProtoReflect.Descriptor instead.
 func (*GetWorkflowRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{69}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *GetWorkflowRequest) GetParent() string {
@@ -8515,7 +8642,7 @@ type HTTPRequestObservation struct {
 
 func (x *HTTPRequestObservation) Reset() {
 	*x = HTTPRequestObservation{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[70]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8527,7 +8654,7 @@ func (x *HTTPRequestObservation) String() string {
 func (*HTTPRequestObservation) ProtoMessage() {}
 
 func (x *HTTPRequestObservation) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[70]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8540,7 +8667,7 @@ func (x *HTTPRequestObservation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HTTPRequestObservation.ProtoReflect.Descriptor instead.
 func (*HTTPRequestObservation) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{70}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *HTTPRequestObservation) GetHost() string {
@@ -8600,7 +8727,7 @@ type GitHubWriteObservation struct {
 
 func (x *GitHubWriteObservation) Reset() {
 	*x = GitHubWriteObservation{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[71]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8612,7 +8739,7 @@ func (x *GitHubWriteObservation) String() string {
 func (*GitHubWriteObservation) ProtoMessage() {}
 
 func (x *GitHubWriteObservation) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[71]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8625,7 +8752,7 @@ func (x *GitHubWriteObservation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubWriteObservation.ProtoReflect.Descriptor instead.
 func (*GitHubWriteObservation) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{71}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *GitHubWriteObservation) GetMethod() string {
@@ -8674,7 +8801,7 @@ type ReadRunEventsRequest struct {
 
 func (x *ReadRunEventsRequest) Reset() {
 	*x = ReadRunEventsRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[72]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8686,7 +8813,7 @@ func (x *ReadRunEventsRequest) String() string {
 func (*ReadRunEventsRequest) ProtoMessage() {}
 
 func (x *ReadRunEventsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[72]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8699,7 +8826,7 @@ func (x *ReadRunEventsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRunEventsRequest.ProtoReflect.Descriptor instead.
 func (*ReadRunEventsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{72}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ReadRunEventsRequest) GetName() string {
@@ -8749,7 +8876,7 @@ type ReadRunEventsResponse struct {
 
 func (x *ReadRunEventsResponse) Reset() {
 	*x = ReadRunEventsResponse{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[73]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8761,7 +8888,7 @@ func (x *ReadRunEventsResponse) String() string {
 func (*ReadRunEventsResponse) ProtoMessage() {}
 
 func (x *ReadRunEventsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[73]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8774,7 +8901,7 @@ func (x *ReadRunEventsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadRunEventsResponse.ProtoReflect.Descriptor instead.
 func (*ReadRunEventsResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{73}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ReadRunEventsResponse) GetStreams() []*RunEventStream {
@@ -8839,7 +8966,7 @@ type RunEventStream struct {
 
 func (x *RunEventStream) Reset() {
 	*x = RunEventStream{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[74]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8851,7 +8978,7 @@ func (x *RunEventStream) String() string {
 func (*RunEventStream) ProtoMessage() {}
 
 func (x *RunEventStream) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[74]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8864,7 +8991,7 @@ func (x *RunEventStream) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RunEventStream.ProtoReflect.Descriptor instead.
 func (*RunEventStream) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{74}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *RunEventStream) GetWorkflowRun() string {
@@ -8950,7 +9077,7 @@ type EventStream struct {
 
 func (x *EventStream) Reset() {
 	*x = EventStream{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[75]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8962,7 +9089,7 @@ func (x *EventStream) String() string {
 func (*EventStream) ProtoMessage() {}
 
 func (x *EventStream) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[75]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8975,7 +9102,7 @@ func (x *EventStream) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EventStream.ProtoReflect.Descriptor instead.
 func (*EventStream) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{75}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *EventStream) GetProducerId() string {
@@ -9013,7 +9140,7 @@ type TreeInput struct {
 
 func (x *TreeInput) Reset() {
 	*x = TreeInput{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[76]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9025,7 +9152,7 @@ func (x *TreeInput) String() string {
 func (*TreeInput) ProtoMessage() {}
 
 func (x *TreeInput) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[76]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9038,7 +9165,7 @@ func (x *TreeInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TreeInput.ProtoReflect.Descriptor instead.
 func (*TreeInput) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{76}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *TreeInput) GetJob() string {
@@ -9081,7 +9208,7 @@ type GetJobLogAnnotationsRequest struct {
 
 func (x *GetJobLogAnnotationsRequest) Reset() {
 	*x = GetJobLogAnnotationsRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[77]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9093,7 +9220,7 @@ func (x *GetJobLogAnnotationsRequest) String() string {
 func (*GetJobLogAnnotationsRequest) ProtoMessage() {}
 
 func (x *GetJobLogAnnotationsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[77]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9106,7 +9233,7 @@ func (x *GetJobLogAnnotationsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetJobLogAnnotationsRequest.ProtoReflect.Descriptor instead.
 func (*GetJobLogAnnotationsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{77}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *GetJobLogAnnotationsRequest) GetName() string {
@@ -9155,7 +9282,7 @@ type JobLogAnnotation struct {
 
 func (x *JobLogAnnotation) Reset() {
 	*x = JobLogAnnotation{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[78]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9167,7 +9294,7 @@ func (x *JobLogAnnotation) String() string {
 func (*JobLogAnnotation) ProtoMessage() {}
 
 func (x *JobLogAnnotation) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[78]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9180,7 +9307,7 @@ func (x *JobLogAnnotation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobLogAnnotation.ProtoReflect.Descriptor instead.
 func (*JobLogAnnotation) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{78}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *JobLogAnnotation) GetOffset() int64 {
@@ -9286,7 +9413,7 @@ type GetJobLogAnnotationsResponse struct {
 
 func (x *GetJobLogAnnotationsResponse) Reset() {
 	*x = GetJobLogAnnotationsResponse{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[79]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9298,7 +9425,7 @@ func (x *GetJobLogAnnotationsResponse) String() string {
 func (*GetJobLogAnnotationsResponse) ProtoMessage() {}
 
 func (x *GetJobLogAnnotationsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[79]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9311,7 +9438,7 @@ func (x *GetJobLogAnnotationsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetJobLogAnnotationsResponse.ProtoReflect.Descriptor instead.
 func (*GetJobLogAnnotationsResponse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{79}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetJobLogAnnotationsResponse) GetParserVersion() string {
@@ -9389,7 +9516,7 @@ type ContextUse struct {
 
 func (x *ContextUse) Reset() {
 	*x = ContextUse{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[80]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9401,7 +9528,7 @@ func (x *ContextUse) String() string {
 func (*ContextUse) ProtoMessage() {}
 
 func (x *ContextUse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[80]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9414,7 +9541,7 @@ func (x *ContextUse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextUse.ProtoReflect.Descriptor instead.
 func (*ContextUse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{80}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *ContextUse) GetBindings() []*ContextBinding {
@@ -9457,7 +9584,7 @@ type BaseContextUse struct {
 
 func (x *BaseContextUse) Reset() {
 	*x = BaseContextUse{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[81]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9469,7 +9596,7 @@ func (x *BaseContextUse) String() string {
 func (*BaseContextUse) ProtoMessage() {}
 
 func (x *BaseContextUse) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[81]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9482,7 +9609,7 @@ func (x *BaseContextUse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BaseContextUse.ProtoReflect.Descriptor instead.
 func (*BaseContextUse) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{81}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *BaseContextUse) GetConditions() []string {
@@ -9514,7 +9641,7 @@ type ContextBinding struct {
 
 func (x *ContextBinding) Reset() {
 	*x = ContextBinding{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[82]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9526,7 +9653,7 @@ func (x *ContextBinding) String() string {
 func (*ContextBinding) ProtoMessage() {}
 
 func (x *ContextBinding) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[82]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9539,7 +9666,7 @@ func (x *ContextBinding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextBinding.ProtoReflect.Descriptor instead.
 func (*ContextBinding) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{82}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *ContextBinding) GetPath() string {
@@ -9568,7 +9695,7 @@ type ContextFilter struct {
 
 func (x *ContextFilter) Reset() {
 	*x = ContextFilter{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[83]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9580,7 +9707,7 @@ func (x *ContextFilter) String() string {
 func (*ContextFilter) ProtoMessage() {}
 
 func (x *ContextFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[83]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9593,7 +9720,7 @@ func (x *ContextFilter) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextFilter.ProtoReflect.Descriptor instead.
 func (*ContextFilter) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{83}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *ContextFilter) GetMatches() []string {
@@ -9615,7 +9742,7 @@ type ScheduledEvent struct {
 
 func (x *ScheduledEvent) Reset() {
 	*x = ScheduledEvent{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[84]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9627,7 +9754,7 @@ func (x *ScheduledEvent) String() string {
 func (*ScheduledEvent) ProtoMessage() {}
 
 func (x *ScheduledEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[84]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9640,7 +9767,7 @@ func (x *ScheduledEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScheduledEvent.ProtoReflect.Descriptor instead.
 func (*ScheduledEvent) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{84}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *ScheduledEvent) GetScheduledAt() *timestamppb.Timestamp {
@@ -9673,7 +9800,7 @@ type SourceAdmission struct {
 
 func (x *SourceAdmission) Reset() {
 	*x = SourceAdmission{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[85]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9685,7 +9812,7 @@ func (x *SourceAdmission) String() string {
 func (*SourceAdmission) ProtoMessage() {}
 
 func (x *SourceAdmission) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[85]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9698,7 +9825,7 @@ func (x *SourceAdmission) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SourceAdmission.ProtoReflect.Descriptor instead.
 func (*SourceAdmission) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{85}
+	return file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *SourceAdmission) GetProducer() string {
@@ -9752,7 +9879,7 @@ type SourceContext_ChangedPaths struct {
 
 func (x *SourceContext_ChangedPaths) Reset() {
 	*x = SourceContext_ChangedPaths{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[92]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9764,7 +9891,7 @@ func (x *SourceContext_ChangedPaths) String() string {
 func (*SourceContext_ChangedPaths) ProtoMessage() {}
 
 func (x *SourceContext_ChangedPaths) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[92]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9796,7 +9923,7 @@ type Context_ChangedPaths struct {
 
 func (x *Context_ChangedPaths) Reset() {
 	*x = Context_ChangedPaths{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[93]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9808,7 +9935,7 @@ func (x *Context_ChangedPaths) String() string {
 func (*Context_ChangedPaths) ProtoMessage() {}
 
 func (x *Context_ChangedPaths) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[93]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9845,7 +9972,7 @@ type GitHubEvent_User struct {
 
 func (x *GitHubEvent_User) Reset() {
 	*x = GitHubEvent_User{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[94]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9857,7 +9984,7 @@ func (x *GitHubEvent_User) String() string {
 func (*GitHubEvent_User) ProtoMessage() {}
 
 func (x *GitHubEvent_User) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[94]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9939,7 +10066,7 @@ type GitHubEvent_PullRequest struct {
 
 func (x *GitHubEvent_PullRequest) Reset() {
 	*x = GitHubEvent_PullRequest{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[95]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9951,7 +10078,7 @@ func (x *GitHubEvent_PullRequest) String() string {
 func (*GitHubEvent_PullRequest) ProtoMessage() {}
 
 func (x *GitHubEvent_PullRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[95]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10083,7 +10210,7 @@ type CreateRunRequest_SkippedWorkflow struct {
 
 func (x *CreateRunRequest_SkippedWorkflow) Reset() {
 	*x = CreateRunRequest_SkippedWorkflow{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[99]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10095,7 +10222,7 @@ func (x *CreateRunRequest_SkippedWorkflow) String() string {
 func (*CreateRunRequest_SkippedWorkflow) ProtoMessage() {}
 
 func (x *CreateRunRequest_SkippedWorkflow) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[99]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10145,7 +10272,7 @@ type CreateRunRequest_WorkflowRunSpec struct {
 
 func (x *CreateRunRequest_WorkflowRunSpec) Reset() {
 	*x = CreateRunRequest_WorkflowRunSpec{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[100]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10157,7 +10284,7 @@ func (x *CreateRunRequest_WorkflowRunSpec) String() string {
 func (*CreateRunRequest_WorkflowRunSpec) ProtoMessage() {}
 
 func (x *CreateRunRequest_WorkflowRunSpec) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[100]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10215,7 +10342,7 @@ type PlanRunRequest_CheckSelector struct {
 
 func (x *PlanRunRequest_CheckSelector) Reset() {
 	*x = PlanRunRequest_CheckSelector{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[102]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[104]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -10227,7 +10354,7 @@ func (x *PlanRunRequest_CheckSelector) String() string {
 func (*PlanRunRequest_CheckSelector) ProtoMessage() {}
 
 func (x *PlanRunRequest_CheckSelector) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[102]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[104]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -10976,7 +11103,17 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\b_attempt\"\x8d\x01\n" +
 	"\x13GetExecTreeResponse\x12^\n" +
 	"\bdocument\x18\x01 \x01(\v2B.chainguard.platform.sandbox.v1alpha1.workflowrun.ExecTreeDocumentR\bdocument\x12\x16\n" +
-	"\x06digest\x18\x02 \x01(\tR\x06digest\"\x96\x02\n" +
+	"\x06digest\x18\x02 \x01(\tR\x06digest\"\xc2\x01\n" +
+	"\x18DownloadJobOutputRequest\x12?\n" +
+	"\x04name\x18\x01 \x01(\tB+\xe2A\x01\x02\xfaA$\n" +
+	"\"sandbox.chainguard.dev/WorkflowRunR\x04name\x12\x16\n" +
+	"\x03job\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x03job\x12#\n" +
+	"\aattempt\x18\x03 \x01(\x05B\x04\xe2A\x01\x01H\x00R\aattempt\x88\x01\x01\x12\x1c\n" +
+	"\x06output\x18\x04 \x01(\tB\x04\xe2A\x01\x02R\x06outputB\n" +
+	"\n" +
+	"\b_attempt\"5\n" +
+	"\x19DownloadJobOutputResponse\x12\x18\n" +
+	"\aarchive\x18\x01 \x01(\fR\aarchive\"\x96\x02\n" +
 	"\x11OperationMetadata\x12?\n" +
 	"\x06target\x18\x01 \x01(\tB'\xfaA$\n" +
 	"\"sandbox.chainguard.dev/WorkflowRunR\x06target\x12;\n" +
@@ -11146,7 +11283,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\rRUN_VIEW_FULL\x10\x022\xd4\x04\n" +
 	"\tWorkflows\x12\xaa\x02\n" +
 	"\x0eCreateWorkflow\x12G.chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest\x1aH.chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse\"\x84\x01\xdaA\x0fparent,workflow\x82\xd3\xe4\x93\x02l:\bworkflowZ.:\bworkflow\"\"/v1/{parent=instances/*}/workflows\"0/sandbox/v1alpha1/{parent=instances/*}/workflows\x12\x99\x02\n" +
-	"\vGetWorkflow\x12D.chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest\x1a7.chainguard.platform.sandbox.v1alpha1.workflow.Workflow\"\x8a\x01\xdaA\rparent,digest\x82\xd3\xe4\x93\x02tZ2\x120/v1/{parent=instances/*}/workflows/{digest.hash}\x12>/sandbox/v1alpha1/{parent=instances/*}/workflows/{digest.hash}2\xbd=\n" +
+	"\vGetWorkflow\x12D.chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest\x1a7.chainguard.platform.sandbox.v1alpha1.workflow.Workflow\"\x8a\x01\xdaA\rparent,digest\x82\xd3\xe4\x93\x02tZ2\x120/v1/{parent=instances/*}/workflows/{digest.hash}\x12>/sandbox/v1alpha1/{parent=instances/*}/workflows/{digest.hash}2\x82?\n" +
 	"\fWorkflowRuns\x12\xb4\x02\n" +
 	"\x11CreateWorkflowRun\x12J.chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest\x1a\x1d.google.longrunning.Operation\"\xb3\x01\xcaA \n" +
 	"\vWorkflowRun\x12\x11OperationMetadata\xdaA#parent,workflow_digest,input_digest\x82\xd3\xe4\x93\x02d:\x01*Z*:\x01*\"%/v1/{parent=instances/*}/workflowRuns\"3/sandbox/v1alpha1/{parent=instances/*}/workflowRuns\x12\xf3\x03\n" +
@@ -11170,7 +11307,8 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\rReadJobEvents\x12F.chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsRequest\x1aG.chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse\"\x96\x02\xdaA\bname,job\x82\xd3\xe4\x93\x02\x84\x02ZJ\x12H/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:readJobEventsZ5\x123/v1/{name=instances/*/workflowRuns/*}:readJobEventsZ<\x12:/v1/{name=instances/*/runs/*/workflowRuns/*}:readJobEvents\x12A/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:readJobEvents\x12\xa1\x04\n" +
 	"\rReadRunEvents\x12F.chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsRequest\x1aG.chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse\"\xfe\x02\xdaA\x04name\x82\xd3\xe4\x93\x02\xf0\x02ZC\x12A/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:readRunEventsZJ\x12H/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:readRunEventsZ-\x12+/v1/{name=instances/*/runs/*}:readRunEventsZ5\x123/v1/{name=instances/*/workflowRuns/*}:readRunEventsZ<\x12:/v1/{name=instances/*/runs/*/workflowRuns/*}:readRunEvents\x129/sandbox/v1alpha1/{name=instances/*/runs/*}:readRunEvents\x12\xb7\x03\n" +
 	"\x0fListJobAttempts\x12H.chainguard.platform.sandbox.v1alpha1.workflowrun.ListJobAttemptsRequest\x1aI.chainguard.platform.sandbox.v1alpha1.workflowrun.ListJobAttemptsResponse\"\x8e\x02\xdaA\bname,job\x82\xd3\xe4\x93\x02\xfc\x01ZH\x12F/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:jobAttemptsZ3\x121/v1/{name=instances/*/workflowRuns/*}:jobAttemptsZ:\x128/v1/{name=instances/*/runs/*/workflowRuns/*}:jobAttempts\x12?/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:jobAttempts\x12\xa4\x03\n" +
-	"\vGetExecTree\x12D.chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeRequest\x1aE.chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse\"\x87\x02\xdaA\rname,job,step\x82\xd3\xe4\x93\x02\xf0\x01ZE\x12C/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:execTreeZ0\x12./v1/{name=instances/*/workflowRuns/*}:execTreeZ7\x125/v1/{name=instances/*/runs/*/workflowRuns/*}:execTree\x12</sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:execTreeB_Z]chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/workflowrun;workflowrunv1alpha1b\x06proto3"
+	"\vGetExecTree\x12D.chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeRequest\x1aE.chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse\"\x87\x02\xdaA\rname,job,step\x82\xd3\xe4\x93\x02\xf0\x01ZE\x12C/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:execTreeZ0\x12./v1/{name=instances/*/workflowRuns/*}:execTreeZ7\x125/v1/{name=instances/*/runs/*/workflowRuns/*}:execTree\x12</sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:execTree\x12\xc2\x01\n" +
+	"\x11DownloadJobOutput\x12J.chainguard.platform.sandbox.v1alpha1.workflowrun.DownloadJobOutputRequest\x1aK.chainguard.platform.sandbox.v1alpha1.workflowrun.DownloadJobOutputResponse\"\x12\xdaA\x0fname,job,output0\x01B_Z]chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/workflowrun;workflowrunv1alpha1b\x06proto3"
 
 var (
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDescOnce sync.Once
@@ -11185,7 +11323,7 @@ func file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_raw
 }
 
 var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
-var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes = make([]protoimpl.MessageInfo, 103)
+var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes = make([]protoimpl.MessageInfo, 105)
 var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_goTypes = []any{
 	(Phase)(0),                               // 0: chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
 	(CacheRead)(0),                           // 1: chainguard.platform.sandbox.v1alpha1.workflowrun.CacheRead
@@ -11264,134 +11402,136 @@ var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_goTy
 	(*JobEventGap)(nil),                      // 74: chainguard.platform.sandbox.v1alpha1.workflowrun.JobEventGap
 	(*GetExecTreeRequest)(nil),               // 75: chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeRequest
 	(*GetExecTreeResponse)(nil),              // 76: chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse
-	(*OperationMetadata)(nil),                // 77: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata
-	(*CreateWorkflowRequest)(nil),            // 78: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest
-	(*CreateWorkflowResponse)(nil),           // 79: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse
-	(*GetWorkflowRequest)(nil),               // 80: chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest
-	(*HTTPRequestObservation)(nil),           // 81: chainguard.platform.sandbox.v1alpha1.workflowrun.HTTPRequestObservation
-	(*GitHubWriteObservation)(nil),           // 82: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubWriteObservation
-	(*ReadRunEventsRequest)(nil),             // 83: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsRequest
-	(*ReadRunEventsResponse)(nil),            // 84: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse
-	(*RunEventStream)(nil),                   // 85: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream
-	(*EventStream)(nil),                      // 86: chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
-	(*TreeInput)(nil),                        // 87: chainguard.platform.sandbox.v1alpha1.workflowrun.TreeInput
-	(*GetJobLogAnnotationsRequest)(nil),      // 88: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsRequest
-	(*JobLogAnnotation)(nil),                 // 89: chainguard.platform.sandbox.v1alpha1.workflowrun.JobLogAnnotation
-	(*GetJobLogAnnotationsResponse)(nil),     // 90: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsResponse
-	(*ContextUse)(nil),                       // 91: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
-	(*BaseContextUse)(nil),                   // 92: chainguard.platform.sandbox.v1alpha1.workflowrun.BaseContextUse
-	(*ContextBinding)(nil),                   // 93: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextBinding
-	(*ContextFilter)(nil),                    // 94: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextFilter
-	(*ScheduledEvent)(nil),                   // 95: chainguard.platform.sandbox.v1alpha1.workflowrun.ScheduledEvent
-	(*SourceAdmission)(nil),                  // 96: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission
-	nil,                                      // 97: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.BaseSelectionEntry
-	nil,                                      // 98: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.CheckFilesEntry
-	nil,                                      // 99: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.AutoChoicesEntry
-	nil,                                      // 100: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.BaseSelectionEntry
-	nil,                                      // 101: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.OutputsEntry
-	nil,                                      // 102: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.InputsEntry
-	(*SourceContext_ChangedPaths)(nil),       // 103: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.ChangedPaths
-	(*Context_ChangedPaths)(nil),             // 104: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.ChangedPaths
-	(*GitHubEvent_User)(nil),                 // 105: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.User
-	(*GitHubEvent_PullRequest)(nil),          // 106: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.PullRequest
-	nil,                                      // 107: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.BaseSelectionEntry
-	nil,                                      // 108: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.CheckFilesEntry
-	nil,                                      // 109: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.BaseSelectionEntry
-	(*CreateRunRequest_SkippedWorkflow)(nil), // 110: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.SkippedWorkflow
-	(*CreateRunRequest_WorkflowRunSpec)(nil), // 111: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec
-	nil,                                      // 112: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.CheckFilesEntry
-	(*PlanRunRequest_CheckSelector)(nil),     // 113: chainguard.platform.sandbox.v1alpha1.workflowrun.PlanRunRequest.CheckSelector
-	(*digest.Digest)(nil),                    // 114: chainguard.platform.sandbox.v1alpha1.digest.Digest
-	(verdict.Outcome)(0),                     // 115: chainguard.platform.sandbox.v1alpha1.verdict.Outcome
-	(*verdict.Verdict)(nil),                  // 116: chainguard.platform.sandbox.v1alpha1.verdict.Verdict
-	(*status.Status)(nil),                    // 117: google.rpc.Status
-	(*timestamppb.Timestamp)(nil),            // 118: google.protobuf.Timestamp
-	(verdict.CapabilityPinning)(0),           // 119: chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
-	(*verdict.CheckCapabilities)(nil),        // 120: chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
-	(workflow.AutoKnob)(0),                   // 121: chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
-	(workflow.CheckPolicy)(0),                // 122: chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
-	(*durationpb.Duration)(nil),              // 123: google.protobuf.Duration
-	(workflow.Trigger)(0),                    // 124: chainguard.platform.sandbox.v1alpha1.workflow.Trigger
-	(*RunEvent)(nil),                         // 125: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEvent
-	(*ExecTreeDocument)(nil),                 // 126: chainguard.platform.sandbox.v1alpha1.workflowrun.ExecTreeDocument
-	(*workflow.Workflow)(nil),                // 127: chainguard.platform.sandbox.v1alpha1.workflow.Workflow
-	(*longrunningpb.Operation)(nil),          // 128: google.longrunning.Operation
+	(*DownloadJobOutputRequest)(nil),         // 77: chainguard.platform.sandbox.v1alpha1.workflowrun.DownloadJobOutputRequest
+	(*DownloadJobOutputResponse)(nil),        // 78: chainguard.platform.sandbox.v1alpha1.workflowrun.DownloadJobOutputResponse
+	(*OperationMetadata)(nil),                // 79: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata
+	(*CreateWorkflowRequest)(nil),            // 80: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest
+	(*CreateWorkflowResponse)(nil),           // 81: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse
+	(*GetWorkflowRequest)(nil),               // 82: chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest
+	(*HTTPRequestObservation)(nil),           // 83: chainguard.platform.sandbox.v1alpha1.workflowrun.HTTPRequestObservation
+	(*GitHubWriteObservation)(nil),           // 84: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubWriteObservation
+	(*ReadRunEventsRequest)(nil),             // 85: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsRequest
+	(*ReadRunEventsResponse)(nil),            // 86: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse
+	(*RunEventStream)(nil),                   // 87: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream
+	(*EventStream)(nil),                      // 88: chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
+	(*TreeInput)(nil),                        // 89: chainguard.platform.sandbox.v1alpha1.workflowrun.TreeInput
+	(*GetJobLogAnnotationsRequest)(nil),      // 90: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsRequest
+	(*JobLogAnnotation)(nil),                 // 91: chainguard.platform.sandbox.v1alpha1.workflowrun.JobLogAnnotation
+	(*GetJobLogAnnotationsResponse)(nil),     // 92: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsResponse
+	(*ContextUse)(nil),                       // 93: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
+	(*BaseContextUse)(nil),                   // 94: chainguard.platform.sandbox.v1alpha1.workflowrun.BaseContextUse
+	(*ContextBinding)(nil),                   // 95: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextBinding
+	(*ContextFilter)(nil),                    // 96: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextFilter
+	(*ScheduledEvent)(nil),                   // 97: chainguard.platform.sandbox.v1alpha1.workflowrun.ScheduledEvent
+	(*SourceAdmission)(nil),                  // 98: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission
+	nil,                                      // 99: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.BaseSelectionEntry
+	nil,                                      // 100: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.CheckFilesEntry
+	nil,                                      // 101: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.AutoChoicesEntry
+	nil,                                      // 102: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.BaseSelectionEntry
+	nil,                                      // 103: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.OutputsEntry
+	nil,                                      // 104: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.InputsEntry
+	(*SourceContext_ChangedPaths)(nil),       // 105: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.ChangedPaths
+	(*Context_ChangedPaths)(nil),             // 106: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.ChangedPaths
+	(*GitHubEvent_User)(nil),                 // 107: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.User
+	(*GitHubEvent_PullRequest)(nil),          // 108: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.PullRequest
+	nil,                                      // 109: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.BaseSelectionEntry
+	nil,                                      // 110: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.CheckFilesEntry
+	nil,                                      // 111: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.BaseSelectionEntry
+	(*CreateRunRequest_SkippedWorkflow)(nil), // 112: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.SkippedWorkflow
+	(*CreateRunRequest_WorkflowRunSpec)(nil), // 113: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec
+	nil,                                      // 114: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.CheckFilesEntry
+	(*PlanRunRequest_CheckSelector)(nil),     // 115: chainguard.platform.sandbox.v1alpha1.workflowrun.PlanRunRequest.CheckSelector
+	(*digest.Digest)(nil),                    // 116: chainguard.platform.sandbox.v1alpha1.digest.Digest
+	(verdict.Outcome)(0),                     // 117: chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	(*verdict.Verdict)(nil),                  // 118: chainguard.platform.sandbox.v1alpha1.verdict.Verdict
+	(*status.Status)(nil),                    // 119: google.rpc.Status
+	(*timestamppb.Timestamp)(nil),            // 120: google.protobuf.Timestamp
+	(verdict.CapabilityPinning)(0),           // 121: chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+	(*verdict.CheckCapabilities)(nil),        // 122: chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+	(workflow.AutoKnob)(0),                   // 123: chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
+	(workflow.CheckPolicy)(0),                // 124: chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
+	(*durationpb.Duration)(nil),              // 125: google.protobuf.Duration
+	(workflow.Trigger)(0),                    // 126: chainguard.platform.sandbox.v1alpha1.workflow.Trigger
+	(*RunEvent)(nil),                         // 127: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEvent
+	(*ExecTreeDocument)(nil),                 // 128: chainguard.platform.sandbox.v1alpha1.workflowrun.ExecTreeDocument
+	(*workflow.Workflow)(nil),                // 129: chainguard.platform.sandbox.v1alpha1.workflow.Workflow
+	(*longrunningpb.Operation)(nil),          // 130: google.longrunning.Operation
 }
 var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_depIdxs = []int32{
-	114, // 0: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 1: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 0: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 1: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
 	36,  // 2: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.source_context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext
-	96,  // 3: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.source_admission:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission
-	97,  // 4: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.BaseSelectionEntry
-	114, // 5: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	98,  // 3: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.source_admission:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission
+	99,  // 4: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.BaseSelectionEntry
+	116, // 5: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
 	0,   // 6: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.phase:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
-	115, // 7: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	117, // 7: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
 	19,  // 8: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.jobs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun
-	116, // 9: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.verdict:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Verdict
-	117, // 10: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.error:type_name -> google.rpc.Status
-	118, // 11: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.create_time:type_name -> google.protobuf.Timestamp
-	118, // 12: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.start_time:type_name -> google.protobuf.Timestamp
-	118, // 13: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.end_time:type_name -> google.protobuf.Timestamp
-	118, // 14: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.cancel_time:type_name -> google.protobuf.Timestamp
-	98,  // 15: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.check_files:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.CheckFilesEntry
+	118, // 9: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.verdict:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Verdict
+	119, // 10: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.error:type_name -> google.rpc.Status
+	120, // 11: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.create_time:type_name -> google.protobuf.Timestamp
+	120, // 12: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.start_time:type_name -> google.protobuf.Timestamp
+	120, // 13: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.end_time:type_name -> google.protobuf.Timestamp
+	120, // 14: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.cancel_time:type_name -> google.protobuf.Timestamp
+	100, // 15: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.check_files:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.CheckFilesEntry
 	16,  // 16: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.deferred_weakenings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.DeferredWeakening
 	39,  // 17: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context
 	17,  // 18: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.limits:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunLimits
-	86,  // 19: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
+	88,  // 19: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
 	13,  // 20: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.trust:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TrustRecord
-	91,  // 21: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
-	99,  // 22: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.auto_choices:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.AutoChoicesEntry
-	118, // 23: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.execution_deadline:type_name -> google.protobuf.Timestamp
+	93,  // 21: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
+	101, // 22: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.auto_choices:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.AutoChoicesEntry
+	120, // 23: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.execution_deadline:type_name -> google.protobuf.Timestamp
 	14,  // 24: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.sandbox_spec:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SandboxSpecRecord
-	119, // 25: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
-	120, // 26: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
-	121, // 27: chainguard.platform.sandbox.v1alpha1.workflowrun.AutoChoice.knob:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
+	121, // 25: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+	122, // 26: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+	123, // 27: chainguard.platform.sandbox.v1alpha1.workflowrun.AutoChoice.knob:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
 	31,  // 28: chainguard.platform.sandbox.v1alpha1.workflowrun.AutoChoice.size_up_from:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptResources
 	36,  // 29: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.source_context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext
-	114, // 30: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 31: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	100, // 32: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run.BaseSelectionEntry
+	116, // 30: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 31: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	102, // 32: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run.BaseSelectionEntry
 	0,   // 33: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.phase:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
-	115, // 34: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
-	118, // 35: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.create_time:type_name -> google.protobuf.Timestamp
-	118, // 36: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.end_time:type_name -> google.protobuf.Timestamp
-	118, // 37: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.cancel_time:type_name -> google.protobuf.Timestamp
+	117, // 34: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	120, // 35: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.create_time:type_name -> google.protobuf.Timestamp
+	120, // 36: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.end_time:type_name -> google.protobuf.Timestamp
+	120, // 37: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.cancel_time:type_name -> google.protobuf.Timestamp
 	16,  // 38: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.deferred_weakenings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.DeferredWeakening
 	39,  // 39: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context
-	86,  // 40: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
+	88,  // 40: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
 	13,  // 41: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.trust:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TrustRecord
-	91,  // 42: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
+	93,  // 42: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
 	14,  // 43: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.sandbox_spec:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SandboxSpecRecord
-	119, // 44: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
-	120, // 45: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+	121, // 44: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+	122, // 45: chainguard.platform.sandbox.v1alpha1.workflowrun.Run.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
 	18,  // 46: chainguard.platform.sandbox.v1alpha1.workflowrun.RunLimits.max_resource_class:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ResourceShapeLimit
 	0,   // 47: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.phase:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
-	115, // 48: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
-	114, // 49: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.action_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	117, // 48: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	116, // 49: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.action_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
 	23,  // 50: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.steps:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun
-	118, // 51: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.queued:type_name -> google.protobuf.Timestamp
-	118, // 52: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.started:type_name -> google.protobuf.Timestamp
-	118, // 53: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.completed:type_name -> google.protobuf.Timestamp
+	120, // 51: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.queued:type_name -> google.protobuf.Timestamp
+	120, // 52: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.started:type_name -> google.protobuf.Timestamp
+	120, // 53: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.completed:type_name -> google.protobuf.Timestamp
 	20,  // 54: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.egress:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport
-	117, // 55: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.error:type_name -> google.rpc.Status
+	119, // 55: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.error:type_name -> google.rpc.Status
 	28,  // 56: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.current_attempt:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt
-	118, // 57: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.not_before:type_name -> google.protobuf.Timestamp
-	118, // 58: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.quota_refused_since:type_name -> google.protobuf.Timestamp
-	122, // 59: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
+	120, // 57: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.not_before:type_name -> google.protobuf.Timestamp
+	120, // 58: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.quota_refused_since:type_name -> google.protobuf.Timestamp
+	124, // 59: chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
 	21,  // 60: chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport.dns:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.DNSObservation
 	22,  // 61: chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport.tcp:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TCPObservation
-	81,  // 62: chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport.http:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.HTTPRequestObservation
-	82,  // 63: chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport.github_writes:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubWriteObservation
+	83,  // 62: chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport.http:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.HTTPRequestObservation
+	84,  // 63: chainguard.platform.sandbox.v1alpha1.workflowrun.EgressReport.github_writes:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubWriteObservation
 	0,   // 64: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.phase:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
-	115, // 65: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
-	118, // 66: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.started:type_name -> google.protobuf.Timestamp
-	118, // 67: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.completed:type_name -> google.protobuf.Timestamp
-	123, // 68: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.cpu:type_name -> google.protobuf.Duration
+	117, // 65: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	120, // 66: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.started:type_name -> google.protobuf.Timestamp
+	120, // 67: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.completed:type_name -> google.protobuf.Timestamp
+	125, // 68: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.cpu:type_name -> google.protobuf.Duration
 	35,  // 69: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.inferred_failing_command:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.InferredCommand
 	24,  // 70: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.exec_tree:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.StepExecTree
 	26,  // 71: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.failure:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.StepFailure
-	123, // 72: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.guest_cpu:type_name -> google.protobuf.Duration
-	123, // 73: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.guest_memory_stall:type_name -> google.protobuf.Duration
+	125, // 72: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.guest_cpu:type_name -> google.protobuf.Duration
+	125, // 73: chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun.guest_memory_stall:type_name -> google.protobuf.Duration
 	27,  // 74: chainguard.platform.sandbox.v1alpha1.workflowrun.StepFailure.items:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.FailureItem
 	35,  // 75: chainguard.platform.sandbox.v1alpha1.workflowrun.FailureItem.process:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.InferredCommand
 	25,  // 76: chainguard.platform.sandbox.v1alpha1.workflowrun.FailureItem.go_test_event:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.LogRange
@@ -11399,129 +11539,129 @@ var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_depI
 	5,   // 78: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.reason:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptReason
 	6,   // 79: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.trust_class:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TrustClass
 	0,   // 80: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.phase:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
-	115, // 81: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
-	117, // 82: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.error:type_name -> google.rpc.Status
-	114, // 83: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.action_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 84: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	118, // 85: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.create_time:type_name -> google.protobuf.Timestamp
-	118, // 86: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.start_time:type_name -> google.protobuf.Timestamp
-	118, // 87: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.end_time:type_name -> google.protobuf.Timestamp
+	117, // 81: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	119, // 82: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.error:type_name -> google.rpc.Status
+	116, // 83: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.action_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 84: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.environment_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	120, // 85: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.create_time:type_name -> google.protobuf.Timestamp
+	120, // 86: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.start_time:type_name -> google.protobuf.Timestamp
+	120, // 87: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.end_time:type_name -> google.protobuf.Timestamp
 	33,  // 88: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.timings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings
 	34,  // 89: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream
 	7,   // 90: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.log_store:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.LogStore
-	118, // 91: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.decide_time:type_name -> google.protobuf.Timestamp
+	120, // 91: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.decide_time:type_name -> google.protobuf.Timestamp
 	23,  // 92: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.steps:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.StepRun
-	101, // 93: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.OutputsEntry
-	102, // 94: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.inputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.InputsEntry
+	103, // 93: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.OutputsEntry
+	104, // 94: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.inputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.InputsEntry
 	31,  // 95: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptResources
 	30,  // 96: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.auto:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptAuto
 	29,  // 97: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.caches:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache
 	3,   // 98: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.arch_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ArchSelection
 	1,   // 99: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache.read:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CacheRead
-	118, // 100: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache.read_written:type_name -> google.protobuf.Timestamp
-	123, // 101: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache.fetch_wait:type_name -> google.protobuf.Duration
+	120, // 100: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache.read_written:type_name -> google.protobuf.Timestamp
+	125, // 101: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache.fetch_wait:type_name -> google.protobuf.Duration
 	2,   // 102: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCache.promotion:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CachePromotion
-	121, // 103: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptAuto.knob:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
+	123, // 103: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptAuto.knob:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
 	31,  // 104: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptAuto.size_up_from:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptResources
 	4,   // 105: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptAuto.resource_failure:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ResourceFailure
-	123, // 106: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.queue:type_name -> google.protobuf.Duration
-	123, // 107: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.slot:type_name -> google.protobuf.Duration
-	123, // 108: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.boot:type_name -> google.protobuf.Duration
-	123, // 109: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.provision:type_name -> google.protobuf.Duration
-	123, // 110: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.steps:type_name -> google.protobuf.Duration
+	125, // 106: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.queue:type_name -> google.protobuf.Duration
+	125, // 107: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.slot:type_name -> google.protobuf.Duration
+	125, // 108: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.boot:type_name -> google.protobuf.Duration
+	125, // 109: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.provision:type_name -> google.protobuf.Duration
+	125, // 110: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptTimings.steps:type_name -> google.protobuf.Duration
 	9,   // 111: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream.kind:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream.StreamKind
 	10,  // 112: chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream.state:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream.StreamState
-	103, // 113: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.changed_paths:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.ChangedPaths
+	105, // 113: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.changed_paths:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.ChangedPaths
 	37,  // 114: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.github:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubContext
 	38,  // 115: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext.gitlab:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitLabContext
-	124, // 116: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
-	104, // 117: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.changed_paths:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context.ChangedPaths
+	126, // 116: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
+	106, // 117: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.changed_paths:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context.ChangedPaths
 	40,  // 118: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.github:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent
 	41,  // 119: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.gitlab:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitLabEvent
-	95,  // 120: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.scheduled:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ScheduledEvent
-	106, // 121: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.pull_request:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.PullRequest
-	114, // 122: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 123: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	97,  // 120: chainguard.platform.sandbox.v1alpha1.workflowrun.Context.scheduled:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ScheduledEvent
+	108, // 121: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.pull_request:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.PullRequest
+	116, // 122: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 123: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
 	36,  // 124: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.source_context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext
-	107, // 125: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.BaseSelectionEntry
-	114, // 126: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	108, // 127: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.check_files:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.CheckFilesEntry
+	109, // 125: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.BaseSelectionEntry
+	116, // 126: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	110, // 127: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.check_files:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.CheckFilesEntry
 	16,  // 128: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.deferred_weakenings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.DeferredWeakening
 	39,  // 129: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context
-	86,  // 130: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
+	88,  // 130: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
 	13,  // 131: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.trust:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TrustRecord
-	91,  // 132: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
+	93,  // 132: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
 	14,  // 133: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.sandbox_spec:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SandboxSpecRecord
-	119, // 134: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
-	120, // 135: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+	121, // 134: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+	122, // 135: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
 	8,   // 136: chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRunRequest.view:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunView
 	11,  // 137: chainguard.platform.sandbox.v1alpha1.workflowrun.ListWorkflowRunsResponse.workflow_runs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
 	15,  // 138: chainguard.platform.sandbox.v1alpha1.workflowrun.ListWorkflowRunsResponse.runs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
 	36,  // 139: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.source_context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SourceContext
-	114, // 140: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 141: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	109, // 142: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.BaseSelectionEntry
-	111, // 143: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.workflow_runs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec
+	116, // 140: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 141: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	111, // 142: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.base_selection:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.BaseSelectionEntry
+	113, // 143: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.workflow_runs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec
 	16,  // 144: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.deferred_weakenings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.DeferredWeakening
 	39,  // 145: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context
-	110, // 146: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.skipped_workflows:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.SkippedWorkflow
-	86,  // 147: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
+	112, // 146: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.skipped_workflows:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.SkippedWorkflow
+	88,  // 147: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.event_streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream
 	13,  // 148: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.trust:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TrustRecord
-	91,  // 149: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
+	93,  // 149: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.context_use:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse
 	14,  // 150: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.sandbox_spec:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.SandboxSpecRecord
-	119, // 151: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
-	120, // 152: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
+	121, // 151: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.capability_pinning:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CapabilityPinning
+	122, // 152: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.check_capabilities:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.CheckCapabilities
 	8,   // 153: chainguard.platform.sandbox.v1alpha1.workflowrun.GetRunRequest.view:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunView
 	52,  // 154: chainguard.platform.sandbox.v1alpha1.workflowrun.DiagnoseRepositoryResponse.findings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RepositoryFinding
-	113, // 155: chainguard.platform.sandbox.v1alpha1.workflowrun.PlanRunRequest.checks:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.PlanRunRequest.CheckSelector
-	118, // 156: chainguard.platform.sandbox.v1alpha1.workflowrun.RunApproval.create_time:type_name -> google.protobuf.Timestamp
+	115, // 155: chainguard.platform.sandbox.v1alpha1.workflowrun.PlanRunRequest.checks:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.PlanRunRequest.CheckSelector
+	120, // 156: chainguard.platform.sandbox.v1alpha1.workflowrun.RunApproval.create_time:type_name -> google.protobuf.Timestamp
 	56,  // 157: chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunApprovalsResponse.approvals:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunApproval
-	124, // 158: chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunsRequest.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
+	126, // 158: chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunsRequest.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
 	15,  // 159: chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunsResponse.runs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
 	63,  // 160: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunCheckStats.counts:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunStatsCounts
-	123, // 161: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunCheckStats.median_duration:type_name -> google.protobuf.Duration
+	125, // 161: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunCheckStats.median_duration:type_name -> google.protobuf.Duration
 	63,  // 162: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunRepositoryStats.counts:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunStatsCounts
 	64,  // 163: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunRepositoryStats.checks:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunCheckStats
 	65,  // 164: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunStats.repositories:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunRepositoryStats
 	69,  // 165: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogResponse.gaps:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.LogGap
 	28,  // 166: chainguard.platform.sandbox.v1alpha1.workflowrun.ListJobAttemptsResponse.attempts:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt
-	125, // 167: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse.events:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunEvent
+	127, // 167: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse.events:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunEvent
 	10,  // 168: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse.stream_state:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream.StreamState
 	74,  // 169: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse.gaps:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobEventGap
-	126, // 170: chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse.document:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ExecTreeDocument
-	118, // 171: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata.create_time:type_name -> google.protobuf.Timestamp
-	118, // 172: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata.end_time:type_name -> google.protobuf.Timestamp
+	128, // 170: chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse.document:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ExecTreeDocument
+	120, // 171: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata.create_time:type_name -> google.protobuf.Timestamp
+	120, // 172: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata.end_time:type_name -> google.protobuf.Timestamp
 	19,  // 173: chainguard.platform.sandbox.v1alpha1.workflowrun.OperationMetadata.jobs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun
-	127, // 174: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest.workflow:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow
-	114, // 175: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse.digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 176: chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest.digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	85,  // 177: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse.streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream
+	129, // 174: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest.workflow:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow
+	116, // 175: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse.digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 176: chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest.digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	87,  // 177: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse.streams:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream
 	0,   // 178: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse.phase:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Phase
-	115, // 179: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
-	125, // 180: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream.events:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunEvent
+	117, // 179: chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse.outcome:type_name -> chainguard.platform.sandbox.v1alpha1.verdict.Outcome
+	127, // 180: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream.events:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunEvent
 	10,  // 181: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream.stream_state:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream.StreamState
 	74,  // 182: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream.gaps:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobEventGap
 	28,  // 183: chainguard.platform.sandbox.v1alpha1.workflowrun.RunEventStream.execution:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt
 	34,  // 184: chainguard.platform.sandbox.v1alpha1.workflowrun.EventStream.stream:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptStream
 	32,  // 185: chainguard.platform.sandbox.v1alpha1.workflowrun.TreeInput.tree:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.OutputTree
-	89,  // 186: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsResponse.annotations:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobLogAnnotation
-	93,  // 187: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextBinding
-	92,  // 188: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse.base:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.BaseContextUse
-	94,  // 189: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextBinding.filter:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextFilter
-	118, // 190: chainguard.platform.sandbox.v1alpha1.workflowrun.ScheduledEvent.scheduled_at:type_name -> google.protobuf.Timestamp
-	114, // 191: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	91,  // 186: chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsResponse.annotations:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobLogAnnotation
+	95,  // 187: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextBinding
+	94,  // 188: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextUse.base:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.BaseContextUse
+	96,  // 189: chainguard.platform.sandbox.v1alpha1.workflowrun.ContextBinding.filter:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.ContextFilter
+	120, // 190: chainguard.platform.sandbox.v1alpha1.workflowrun.ScheduledEvent.scheduled_at:type_name -> google.protobuf.Timestamp
+	116, // 191: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
 	39,  // 192: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission.context:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.Context
-	114, // 193: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 193: chainguard.platform.sandbox.v1alpha1.workflowrun.SourceAdmission.input_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
 	12,  // 194: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun.AutoChoicesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.AutoChoice
 	32,  // 195: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.OutputTree
-	87,  // 196: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.InputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TreeInput
-	105, // 197: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.PullRequest.author:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.User
+	89,  // 196: chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.InputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.TreeInput
+	107, // 197: chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.PullRequest.author:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.GitHubEvent.User
 	19,  // 198: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.SkippedWorkflow.jobs:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun
-	114, // 199: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	114, // 200: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
-	112, // 201: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.check_files:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.CheckFilesEntry
-	78,  // 202: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.CreateWorkflow:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest
-	80,  // 203: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.GetWorkflow:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest
+	116, // 199: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.workflow_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	116, // 200: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.config_digest:type_name -> chainguard.platform.sandbox.v1alpha1.digest.Digest
+	114, // 201: chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.check_files:type_name -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateRunRequest.WorkflowRunSpec.CheckFilesEntry
+	80,  // 202: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.CreateWorkflow:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRequest
+	82,  // 203: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.GetWorkflow:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRequest
 	42,  // 204: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateWorkflowRun:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowRunRequest
 	43,  // 205: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRun:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetWorkflowRunRequest
 	45,  // 206: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListWorkflowRuns:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListWorkflowRunsRequest
@@ -11538,36 +11678,38 @@ var file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_depI
 	50,  // 217: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DiagnoseRepository:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.DiagnoseRepositoryRequest
 	44,  // 218: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelWorkflowRun:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.CancelWorkflowRunRequest
 	67,  // 219: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogRequest
-	88,  // 220: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLogAnnotations:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsRequest
+	90,  // 220: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLogAnnotations:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsRequest
 	72,  // 221: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadJobEvents:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsRequest
-	83,  // 222: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadRunEvents:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsRequest
+	85,  // 222: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadRunEvents:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsRequest
 	70,  // 223: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListJobAttempts:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListJobAttemptsRequest
 	75,  // 224: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetExecTree:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeRequest
-	79,  // 225: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.CreateWorkflow:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse
-	127, // 226: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.GetWorkflow:output_type -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow
-	128, // 227: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateWorkflowRun:output_type -> google.longrunning.Operation
-	11,  // 228: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
-	46,  // 229: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListWorkflowRuns:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListWorkflowRunsResponse
-	66,  // 230: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRunStats:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunStats
-	15,  // 231: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
-	15,  // 232: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
-	61,  // 233: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListRuns:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunsResponse
-	15,  // 234: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
-	15,  // 235: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.PlanRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
-	15,  // 236: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.RerunRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
-	11,  // 237: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.RerunWorkflowRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
-	56,  // 238: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ApproveRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunApproval
-	58,  // 239: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListRunApprovals:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunApprovalsResponse
-	51,  // 240: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DiagnoseRepository:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.DiagnoseRepositoryResponse
-	11,  // 241: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelWorkflowRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
-	68,  // 242: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogResponse
-	90,  // 243: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLogAnnotations:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsResponse
-	73,  // 244: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadJobEvents:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse
-	84,  // 245: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadRunEvents:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse
-	71,  // 246: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListJobAttempts:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListJobAttemptsResponse
-	76,  // 247: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetExecTree:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse
-	225, // [225:248] is the sub-list for method output_type
-	202, // [202:225] is the sub-list for method input_type
+	77,  // 225: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DownloadJobOutput:input_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.DownloadJobOutputRequest
+	81,  // 226: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.CreateWorkflow:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.CreateWorkflowResponse
+	129, // 227: chainguard.platform.sandbox.v1alpha1.workflowrun.Workflows.GetWorkflow:output_type -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow
+	130, // 228: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateWorkflowRun:output_type -> google.longrunning.Operation
+	11,  // 229: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
+	46,  // 230: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListWorkflowRuns:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListWorkflowRunsResponse
+	66,  // 231: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetWorkflowRunStats:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunStats
+	15,  // 232: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CreateRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
+	15,  // 233: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
+	61,  // 234: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListRuns:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunsResponse
+	15,  // 235: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
+	15,  // 236: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.PlanRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
+	15,  // 237: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.RerunRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.Run
+	11,  // 238: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.RerunWorkflowRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
+	56,  // 239: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ApproveRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.RunApproval
+	58,  // 240: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListRunApprovals:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListRunApprovalsResponse
+	51,  // 241: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DiagnoseRepository:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.DiagnoseRepositoryResponse
+	11,  // 242: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.CancelWorkflowRun:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRun
+	68,  // 243: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLog:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogResponse
+	92,  // 244: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetJobLogAnnotations:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetJobLogAnnotationsResponse
+	73,  // 245: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadJobEvents:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadJobEventsResponse
+	86,  // 246: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ReadRunEvents:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ReadRunEventsResponse
+	71,  // 247: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.ListJobAttempts:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.ListJobAttemptsResponse
+	76,  // 248: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.GetExecTree:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.GetExecTreeResponse
+	78,  // 249: chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DownloadJobOutput:output_type -> chainguard.platform.sandbox.v1alpha1.workflowrun.DownloadJobOutputResponse
+	226, // [226:250] is the sub-list for method output_type
+	202, // [202:226] is the sub-list for method input_type
 	202, // [202:202] is the sub-list for extension type_name
 	202, // [202:202] is the sub-list for extension extendee
 	0,   // [0:202] is the sub-list for field type_name
@@ -11602,14 +11744,15 @@ func file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ini
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[56].OneofWrappers = []any{}
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[61].OneofWrappers = []any{}
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[64].OneofWrappers = []any{}
-	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[95].OneofWrappers = []any{}
+	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[66].OneofWrappers = []any{}
+	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[97].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDesc), len(file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_rawDesc)),
 			NumEnums:      11,
-			NumMessages:   103,
+			NumMessages:   105,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

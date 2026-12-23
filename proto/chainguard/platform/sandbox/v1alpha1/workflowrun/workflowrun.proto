@@ -745,6 +745,24 @@ service WorkflowRuns {
     };
     option (google.api.method_signature) = "name,job,step";
   }
+
+  // Downloads one of a job attempt's named directory outputs
+  // ([JobAttempt.outputs][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs])
+  // as an uncompressed tar archive, split across the stream's messages. It is
+  // readable with the capability that reads the run, like `GetJobLog`. The
+  // output's tenant scope and digest come from the attempt's record, never
+  // from the caller. The server checks every file against its digest before
+  // it sends the first byte. A caller has the whole archive only once the
+  // stream ends without an error. gRPC only: it has no HTTP/JSON route.
+  // NOT_FOUND when the run, job, or attempt does not exist or the attempt
+  // recorded no output of that name; UNAVAILABLE when the output cannot be
+  // read from storage; RESOURCE_EXHAUSTED when too many downloads are in
+  // progress, counting one at a time per organization; UNIMPLEMENTED when the
+  // deployment reads no outputs.
+  rpc DownloadJobOutput(DownloadJobOutputRequest)
+      returns (stream DownloadJobOutputResponse) {
+    option (google.api.method_signature) = "name,job,output";
+  }
 }
 
 // Phase is the lifecycle position of a run at any grain — WorkflowRun,
@@ -3712,6 +3730,40 @@ message GetExecTreeResponse {
   // The stored document's digest, `sha256:<hex>`, as the step's record
   // holds it.
   string digest = 2;
+}
+
+// The request message for
+// [WorkflowRuns.DownloadJobOutput][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DownloadJobOutput].
+message DownloadJobOutputRequest {
+  // Required. The run's resource name, of the form
+  // `instances/{instance}/workflowRuns/{workflow_run}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Required. The job's name within the run
+  // ([JobRun.name][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.name]).
+  string job = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. Which of the job's attempts, by its
+  // [JobAttempt.number][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.number];
+  // unset reads the current attempt.
+  optional int32 attempt = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Required. The output's declared name, a key of
+  // [JobAttempt.outputs][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs].
+  string output = 4 [(google.api.field_behavior) = REQUIRED];
+}
+
+// One part of the archive
+// [WorkflowRuns.DownloadJobOutput][chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns.DownloadJobOutput]
+// streams.
+message DownloadJobOutputResponse {
+  // The archive's next bytes, at most 1 MiB.
+  bytes archive = 1;
 }
 
 // Metadata about an ongoing

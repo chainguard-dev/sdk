@@ -248,6 +248,7 @@ const (
 	WorkflowRuns_ReadRunEvents_FullMethodName        = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/ReadRunEvents"
 	WorkflowRuns_ListJobAttempts_FullMethodName      = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/ListJobAttempts"
 	WorkflowRuns_GetExecTree_FullMethodName          = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/GetExecTree"
+	WorkflowRuns_DownloadJobOutput_FullMethodName    = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/DownloadJobOutput"
 )
 
 // WorkflowRunsClient is the client API for WorkflowRuns service.
@@ -587,6 +588,20 @@ type WorkflowRunsClient interface {
 	// decode; UNIMPLEMENTED when the deployment reads no exec trees. A store
 	// that cannot be reached is UNAVAILABLE, never NOT_FOUND.
 	GetExecTree(ctx context.Context, in *GetExecTreeRequest, opts ...grpc.CallOption) (*GetExecTreeResponse, error)
+	// Downloads one of a job attempt's named directory outputs
+	// ([JobAttempt.outputs][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs])
+	// as an uncompressed tar archive, split across the stream's messages. It is
+	// readable with the capability that reads the run, like `GetJobLog`. The
+	// output's tenant scope and digest come from the attempt's record, never
+	// from the caller. The server checks every file against its digest before
+	// it sends the first byte. A caller has the whole archive only once the
+	// stream ends without an error. gRPC only: it has no HTTP/JSON route.
+	// NOT_FOUND when the run, job, or attempt does not exist or the attempt
+	// recorded no output of that name; UNAVAILABLE when the output cannot be
+	// read from storage; RESOURCE_EXHAUSTED when too many downloads are in
+	// progress, counting one at a time per organization; UNIMPLEMENTED when the
+	// deployment reads no outputs.
+	DownloadJobOutput(ctx context.Context, in *DownloadJobOutputRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadJobOutputResponse], error)
 }
 
 type workflowRunsClient struct {
@@ -806,6 +821,25 @@ func (c *workflowRunsClient) GetExecTree(ctx context.Context, in *GetExecTreeReq
 	}
 	return out, nil
 }
+
+func (c *workflowRunsClient) DownloadJobOutput(ctx context.Context, in *DownloadJobOutputRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadJobOutputResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &WorkflowRuns_ServiceDesc.Streams[0], WorkflowRuns_DownloadJobOutput_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[DownloadJobOutputRequest, DownloadJobOutputResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WorkflowRuns_DownloadJobOutputClient = grpc.ServerStreamingClient[DownloadJobOutputResponse]
 
 // WorkflowRunsServer is the server API for WorkflowRuns service.
 // All implementations must embed UnimplementedWorkflowRunsServer
@@ -1144,6 +1178,20 @@ type WorkflowRunsServer interface {
 	// decode; UNIMPLEMENTED when the deployment reads no exec trees. A store
 	// that cannot be reached is UNAVAILABLE, never NOT_FOUND.
 	GetExecTree(context.Context, *GetExecTreeRequest) (*GetExecTreeResponse, error)
+	// Downloads one of a job attempt's named directory outputs
+	// ([JobAttempt.outputs][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.outputs])
+	// as an uncompressed tar archive, split across the stream's messages. It is
+	// readable with the capability that reads the run, like `GetJobLog`. The
+	// output's tenant scope and digest come from the attempt's record, never
+	// from the caller. The server checks every file against its digest before
+	// it sends the first byte. A caller has the whole archive only once the
+	// stream ends without an error. gRPC only: it has no HTTP/JSON route.
+	// NOT_FOUND when the run, job, or attempt does not exist or the attempt
+	// recorded no output of that name; UNAVAILABLE when the output cannot be
+	// read from storage; RESOURCE_EXHAUSTED when too many downloads are in
+	// progress, counting one at a time per organization; UNIMPLEMENTED when the
+	// deployment reads no outputs.
+	DownloadJobOutput(*DownloadJobOutputRequest, grpc.ServerStreamingServer[DownloadJobOutputResponse]) error
 	mustEmbedUnimplementedWorkflowRunsServer()
 }
 
@@ -1216,6 +1264,9 @@ func (UnimplementedWorkflowRunsServer) ListJobAttempts(context.Context, *ListJob
 }
 func (UnimplementedWorkflowRunsServer) GetExecTree(context.Context, *GetExecTreeRequest) (*GetExecTreeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetExecTree not implemented")
+}
+func (UnimplementedWorkflowRunsServer) DownloadJobOutput(*DownloadJobOutputRequest, grpc.ServerStreamingServer[DownloadJobOutputResponse]) error {
+	return status.Error(codes.Unimplemented, "method DownloadJobOutput not implemented")
 }
 func (UnimplementedWorkflowRunsServer) mustEmbedUnimplementedWorkflowRunsServer() {}
 func (UnimplementedWorkflowRunsServer) testEmbeddedByValue()                      {}
@@ -1616,6 +1667,17 @@ func _WorkflowRuns_GetExecTree_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _WorkflowRuns_DownloadJobOutput_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(DownloadJobOutputRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(WorkflowRunsServer).DownloadJobOutput(m, &grpc.GenericServerStream[DownloadJobOutputRequest, DownloadJobOutputResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type WorkflowRuns_DownloadJobOutputServer = grpc.ServerStreamingServer[DownloadJobOutputResponse]
+
 // WorkflowRuns_ServiceDesc is the grpc.ServiceDesc for WorkflowRuns service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1708,6 +1770,12 @@ var WorkflowRuns_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _WorkflowRuns_GetExecTree_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "DownloadJobOutput",
+			Handler:       _WorkflowRuns_DownloadJobOutput_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "chainguard/platform/sandbox/v1alpha1/workflowrun/workflowrun.proto",
 }
