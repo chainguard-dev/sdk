@@ -1531,6 +1531,14 @@ message JobRun {
 
   // The resolved check policy. The outcome always records the real result.
   chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy policy = 27;
+
+  // Output only. The vCPU-hours the job's guests used across all of its
+  // attempts: the sum of each metered attempt's
+  // [JobAttempt.vcpu_hours][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.vcpu_hours].
+  // Absent when none of its attempts was metered, or the usage ledger could
+  // not be read. Set only when the read asks for it with
+  // `include_vcpu_hours` on GetWorkflowRun or ListWorkflowRuns.
+  optional double vcpu_hours = 28 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // EgressReport mirrors the microVM host's egress flight record
@@ -2015,6 +2023,19 @@ message JobAttempt {
   // job, pinned by the engine, or left to the scheduler. Unspecified when
   // the attempt did not get as far as building its guest.
   ArchSelection arch_selection = 40 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. The vCPU-hours the attempt's guest used, as the usage
+  // ledger meters it for billing: the guest's allocated vCPUs times the time
+  // each of its substrate candidates held them, from the host's claim of the
+  // capacity (or the guest's readiness) to its stop. It is the figure the
+  // organization's `sandbox_vcpu_seconds` usage sums, divided by 3600. While
+  // the guest runs, it counts up to the read; a stop the host reports late
+  // can still lower it afterwards. Zero for a metered attempt that never
+  // held a guest. Absent when the attempt was not metered (an action cache
+  // hit, a deployment that does not meter, or a shape that did not resolve)
+  // or the usage ledger could not be read. Set by ListJobAttempts, and on a
+  // JobRun's `current_attempt` wherever the JobRun's `vcpu_hours` is.
+  optional double vcpu_hours = 41 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // AttemptCache is one trust-scoped cache an attempt was decided to mount, as
@@ -2857,6 +2878,10 @@ message GetWorkflowRunRequest {
   ];
   // Optional. Defaults to RUN_VIEW_BASIC.
   RunView view = 2 [(google.api.field_behavior) = OPTIONAL];
+  // Optional. Fill each job's `vcpu_hours` and its current attempt's from
+  // the usage ledger. Unset, the read leaves them unset and does not touch
+  // the ledger.
+  bool include_vcpu_hours = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request message for
@@ -2924,6 +2949,11 @@ message ListWorkflowRunsRequest {
   // bounds the combined number of runs and workflow_runs in the response.
   // Empty preserves the individual WorkflowRun listing.
   string group_by = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Fill each listed job's `vcpu_hours` and its current attempt's
+  // from the usage ledger, with one read per page. Unset, the listing leaves
+  // them unset and does not touch the ledger.
+  bool include_vcpu_hours = 7 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The response message for

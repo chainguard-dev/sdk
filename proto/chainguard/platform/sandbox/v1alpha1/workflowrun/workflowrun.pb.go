@@ -2208,7 +2208,14 @@ type JobRun struct {
 	// the job, and again once one of its guests starts.
 	QuotaRefusedSince *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=quota_refused_since,json=quotaRefusedSince,proto3" json:"quota_refused_since,omitempty"`
 	// The resolved check policy. The outcome always records the real result.
-	Policy        workflow.CheckPolicy `protobuf:"varint,27,opt,name=policy,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy" json:"policy,omitempty"`
+	Policy workflow.CheckPolicy `protobuf:"varint,27,opt,name=policy,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy" json:"policy,omitempty"`
+	// Output only. The vCPU-hours the job's guests used across all of its
+	// attempts: the sum of each metered attempt's
+	// [JobAttempt.vcpu_hours][chainguard.platform.sandbox.v1alpha1.workflowrun.JobAttempt.vcpu_hours].
+	// Absent when none of its attempts was metered, or the usage ledger could
+	// not be read. Set only when the read asks for it with
+	// `include_vcpu_hours` on GetWorkflowRun or ListWorkflowRuns.
+	VcpuHours     *float64 `protobuf:"fixed64,28,opt,name=vcpu_hours,json=vcpuHours,proto3,oneof" json:"vcpu_hours,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2423,6 +2430,13 @@ func (x *JobRun) GetPolicy() workflow.CheckPolicy {
 		return x.Policy
 	}
 	return workflow.CheckPolicy(0)
+}
+
+func (x *JobRun) GetVcpuHours() float64 {
+	if x != nil && x.VcpuHours != nil {
+		return *x.VcpuHours
+	}
+	return 0
 }
 
 // EgressReport mirrors the microVM host's egress flight record
@@ -3427,6 +3441,18 @@ type JobAttempt struct {
 	// job, pinned by the engine, or left to the scheduler. Unspecified when
 	// the attempt did not get as far as building its guest.
 	ArchSelection ArchSelection `protobuf:"varint,40,opt,name=arch_selection,json=archSelection,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflowrun.ArchSelection" json:"arch_selection,omitempty"`
+	// Output only. The vCPU-hours the attempt's guest used, as the usage
+	// ledger meters it for billing: the guest's allocated vCPUs times the time
+	// each of its substrate candidates held them, from the host's claim of the
+	// capacity (or the guest's readiness) to its stop. It is the figure the
+	// organization's `sandbox_vcpu_seconds` usage sums, divided by 3600. While
+	// the guest runs, it counts up to the read; a stop the host reports late
+	// can still lower it afterwards. Zero for a metered attempt that never
+	// held a guest. Absent when the attempt was not metered (an action cache
+	// hit, a deployment that does not meter, or a shape that did not resolve)
+	// or the usage ledger could not be read. Set by ListJobAttempts, and on a
+	// JobRun's `current_attempt` wherever the JobRun's `vcpu_hours` is.
+	VcpuHours     *float64 `protobuf:"fixed64,41,opt,name=vcpu_hours,json=vcpuHours,proto3,oneof" json:"vcpu_hours,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3732,6 +3758,13 @@ func (x *JobAttempt) GetArchSelection() ArchSelection {
 		return x.ArchSelection
 	}
 	return ArchSelection_ARCH_SELECTION_UNSPECIFIED
+}
+
+func (x *JobAttempt) GetVcpuHours() float64 {
+	if x != nil && x.VcpuHours != nil {
+		return *x.VcpuHours
+	}
+	return 0
 }
 
 // AttemptCache is one trust-scoped cache an attempt was decided to mount, as
@@ -5475,9 +5508,13 @@ type GetWorkflowRunRequest struct {
 	// (see WorkflowRun.attempt). The run returned carries its canonical name.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	// Optional. Defaults to RUN_VIEW_BASIC.
-	View          RunView `protobuf:"varint,2,opt,name=view,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflowrun.RunView" json:"view,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	View RunView `protobuf:"varint,2,opt,name=view,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflowrun.RunView" json:"view,omitempty"`
+	// Optional. Fill each job's `vcpu_hours` and its current attempt's from
+	// the usage ledger. Unset, the read leaves them unset and does not touch
+	// the ledger.
+	IncludeVcpuHours bool `protobuf:"varint,3,opt,name=include_vcpu_hours,json=includeVcpuHours,proto3" json:"include_vcpu_hours,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *GetWorkflowRunRequest) Reset() {
@@ -5522,6 +5559,13 @@ func (x *GetWorkflowRunRequest) GetView() RunView {
 		return x.View
 	}
 	return RunView_RUN_VIEW_UNSPECIFIED
+}
+
+func (x *GetWorkflowRunRequest) GetIncludeVcpuHours() bool {
+	if x != nil {
+		return x.IncludeVcpuHours
+	}
+	return false
 }
 
 // The request message for
@@ -5614,9 +5658,13 @@ type ListWorkflowRunsRequest struct {
 	// an instance. Filters apply to those results before pagination. page_size
 	// bounds the combined number of runs and workflow_runs in the response.
 	// Empty preserves the individual WorkflowRun listing.
-	GroupBy       string `protobuf:"bytes,6,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	GroupBy string `protobuf:"bytes,6,opt,name=group_by,json=groupBy,proto3" json:"group_by,omitempty"`
+	// Optional. Fill each listed job's `vcpu_hours` and its current attempt's
+	// from the usage ledger, with one read per page. Unset, the listing leaves
+	// them unset and does not touch the ledger.
+	IncludeVcpuHours bool `protobuf:"varint,7,opt,name=include_vcpu_hours,json=includeVcpuHours,proto3" json:"include_vcpu_hours,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *ListWorkflowRunsRequest) Reset() {
@@ -5689,6 +5737,13 @@ func (x *ListWorkflowRunsRequest) GetGroupBy() string {
 		return x.GroupBy
 	}
 	return ""
+}
+
+func (x *ListWorkflowRunsRequest) GetIncludeVcpuHours() bool {
+	if x != nil {
+		return x.IncludeVcpuHours
+	}
+	return false
 }
 
 // The response message for
@@ -10340,7 +10395,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\n" +
 	"memory_mib\x18\x02 \x01(\x03R\tmemoryMib\x12\x1e\n" +
 	"\bdisk_mib\x18\x03 \x01(\x03H\x00R\adiskMib\x88\x01\x01B\v\n" +
-	"\t_disk_mib\"\x88\v\n" +
+	"\t_disk_mib\"\xc1\v\n" +
 	"\x06JobRun\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12M\n" +
 	"\x05phase\x18\x02 \x01(\x0e27.chainguard.platform.sandbox.v1alpha1.workflowrun.PhaseR\x05phase\x12O\n" +
@@ -10370,7 +10425,10 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\n" +
 	"not_before\x18\x19 \x01(\v2\x1a.google.protobuf.TimestampR\tnotBefore\x12J\n" +
 	"\x13quota_refused_since\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\x11quotaRefusedSince\x12R\n" +
-	"\x06policy\x18\x1b \x01(\x0e2:.chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicyR\x06policyJ\x04\b\x15\x10\x16R\x14ownership_generation\"\xa1\x03\n" +
+	"\x06policy\x18\x1b \x01(\x0e2:.chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicyR\x06policy\x12(\n" +
+	"\n" +
+	"vcpu_hours\x18\x1c \x01(\x01B\x04\xe2A\x01\x03H\x00R\tvcpuHours\x88\x01\x01B\r\n" +
+	"\v_vcpu_hoursJ\x04\b\x15\x10\x16R\x14ownership_generation\"\xa1\x03\n" +
 	"\fEgressReport\x12R\n" +
 	"\x03dns\x18\x01 \x03(\v2@.chainguard.platform.sandbox.v1alpha1.workflowrun.DNSObservationR\x03dns\x12R\n" +
 	"\x03tcp\x18\x02 \x03(\v2@.chainguard.platform.sandbox.v1alpha1.workflowrun.TCPObservationR\x03tcp\x12\x1c\n" +
@@ -10436,7 +10494,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\aprocess\x18\x01 \x01(\v2A.chainguard.platform.sandbox.v1alpha1.workflowrun.InferredCommandR\aprocess\x12^\n" +
 	"\rgo_test_event\x18\x02 \x01(\v2:.chainguard.platform.sandbox.v1alpha1.workflowrun.LogRangeR\vgoTestEvent\x12V\n" +
 	"\bsegments\x18\x03 \x03(\v2:.chainguard.platform.sandbox.v1alpha1.workflowrun.LogRangeR\bsegments\x12#\n" +
-	"\rearlier_bytes\x18\x04 \x01(\x03R\fearlierBytes\"\xb3\x16\n" +
+	"\rearlier_bytes\x18\x04 \x01(\x03R\fearlierBytes\"\xec\x16\n" +
 	"\n" +
 	"JobAttempt\x12J\n" +
 	"\fworkflow_run\x18\x01 \x01(\tB'\xfaA$\n" +
@@ -10487,7 +10545,9 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\x04auto\x18% \x01(\v2=.chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptAutoB\x04\xe2A\x01\x03R\x04auto\x12\\\n" +
 	"\x06caches\x18& \x03(\v2>.chainguard.platform.sandbox.v1alpha1.workflowrun.AttemptCacheB\x04\xe2A\x01\x03R\x06caches\x12'\n" +
 	"\fcache_reason\x18' \x01(\tB\x04\xe2A\x01\x03R\vcacheReason\x12l\n" +
-	"\x0earch_selection\x18( \x01(\x0e2?.chainguard.platform.sandbox.v1alpha1.workflowrun.ArchSelectionB\x04\xe2A\x01\x03R\rarchSelection\x1ax\n" +
+	"\x0earch_selection\x18( \x01(\x0e2?.chainguard.platform.sandbox.v1alpha1.workflowrun.ArchSelectionB\x04\xe2A\x01\x03R\rarchSelection\x12(\n" +
+	"\n" +
+	"vcpu_hours\x18) \x01(\x01B\x04\xe2A\x01\x03H\x03R\tvcpuHours\x88\x01\x01\x1ax\n" +
 	"\fOutputsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12R\n" +
 	"\x05value\x18\x02 \x01(\v2<.chainguard.platform.sandbox.v1alpha1.workflowrun.OutputTreeR\x05value:\x028\x01\x1av\n" +
@@ -10496,7 +10556,8 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\x05value\x18\x02 \x01(\v2;.chainguard.platform.sandbox.v1alpha1.workflowrun.TreeInputR\x05value:\x028\x01B\x19\n" +
 	"\x17_working_set_peak_bytesB\x15\n" +
 	"\x13_scratch_peak_bytesB\x11\n" +
-	"\x0f_tmp_peak_bytesJ\x04\b\x17\x10\x18R\x0eidentity_trust\"\xde\x05\n" +
+	"\x0f_tmp_peak_bytesB\r\n" +
+	"\v_vcpu_hoursJ\x04\b\x17\x10\x18R\x0eidentity_trust\"\xde\x05\n" +
 	"\fAttemptCache\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x12\n" +
 	"\x04type\x18\x02 \x01(\tR\x04type\x12\x12\n" +
@@ -10682,14 +10743,15 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\x0fCheckFilesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01B\x17\n" +
-	"\x15_github_repository_id\"\xad\x01\n" +
+	"\x15_github_repository_id\"\xe1\x01\n" +
 	"\x15GetWorkflowRunRequest\x12?\n" +
 	"\x04name\x18\x01 \x01(\tB+\xe2A\x01\x02\xfaA$\n" +
 	"\"sandbox.chainguard.dev/WorkflowRunR\x04name\x12S\n" +
-	"\x04view\x18\x02 \x01(\x0e29.chainguard.platform.sandbox.v1alpha1.workflowrun.RunViewB\x04\xe2A\x01\x01R\x04view\"[\n" +
+	"\x04view\x18\x02 \x01(\x0e29.chainguard.platform.sandbox.v1alpha1.workflowrun.RunViewB\x04\xe2A\x01\x01R\x04view\x122\n" +
+	"\x12include_vcpu_hours\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\x10includeVcpuHours\"[\n" +
 	"\x18CancelWorkflowRunRequest\x12?\n" +
 	"\x04name\x18\x01 \x01(\tB+\xe2A\x01\x02\xfaA$\n" +
-	"\"sandbox.chainguard.dev/WorkflowRunR\x04name\"\x8e\x02\n" +
+	"\"sandbox.chainguard.dev/WorkflowRunR\x04name\"\xc2\x02\n" +
 	"\x17ListWorkflowRunsRequest\x12C\n" +
 	"\x06parent\x18\x01 \x01(\tB+\xe2A\x01\x02\xfaA$\x12\"sandbox.chainguard.dev/WorkflowRunR\x06parent\x12!\n" +
 	"\tpage_size\x18\x02 \x01(\x05B\x04\xe2A\x01\x01R\bpageSize\x12#\n" +
@@ -10697,7 +10759,8 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"page_token\x18\x03 \x01(\tB\x04\xe2A\x01\x01R\tpageToken\x12'\n" +
 	"\fpull_request\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\vpullRequest\x12\x1c\n" +
 	"\x06filter\x18\x05 \x01(\tB\x04\xe2A\x01\x01R\x06filter\x12\x1f\n" +
-	"\bgroup_by\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\agroupBy\"\xf1\x01\n" +
+	"\bgroup_by\x18\x06 \x01(\tB\x04\xe2A\x01\x01R\agroupBy\x122\n" +
+	"\x12include_vcpu_hours\x18\a \x01(\bB\x04\xe2A\x01\x01R\x10includeVcpuHours\"\xf1\x01\n" +
 	"\x18ListWorkflowRunsResponse\x12b\n" +
 	"\rworkflow_runs\x18\x01 \x03(\v2=.chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRunR\fworkflowRuns\x12&\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tR\rnextPageToken\x12I\n" +
@@ -11519,6 +11582,7 @@ func file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ini
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_runevent_proto_init()
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[6].OneofWrappers = []any{}
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[7].OneofWrappers = []any{}
+	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[8].OneofWrappers = []any{}
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[12].OneofWrappers = []any{}
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[17].OneofWrappers = []any{}
 	file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_msgTypes[18].OneofWrappers = []any{}
