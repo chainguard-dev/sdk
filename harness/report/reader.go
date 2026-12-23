@@ -35,7 +35,7 @@ type Entry struct {
 	Data []byte
 }
 
-// The header values zip.Writer emits for an entry reportzip writes: deflate
+// The header values zip.Writer emits for an entry the harness writes: deflate
 // or store without zip64, a data descriptor, and a modified time of
 // 1980-01-01T00:00:00Z.
 const (
@@ -76,97 +76,9 @@ func Read(r io.ReaderAt, size int64) (*Archive, error) {
 // read is [Read] under lim. Only tests pass other limits, to drive a guard at
 // a small size; the list caps are part of the format, so no caller may.
 func read(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
-	if size < 0 {
-		return nil, rejectf(ReasonMalformed, "", "negative size")
-	}
-	if size > lim.MaxZipBytes {
-		return nil, rejectf(ReasonZipTooLarge, "", "zip is %d bytes, limit is %d", size, lim.MaxZipBytes)
-	}
-	zr, err := zip.NewReader(r, size)
-	// Names are checked below whatever GODEBUG says, so ErrInsecurePath adds nothing.
-	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
-		return nil, &Error{Reason: ReasonMalformed, err: err}
-	}
-	if zr.Comment != "" {
-		return nil, rejectf(ReasonMalformed, "", "zip has a comment")
-	}
-	if len(zr.File) > lim.MaxEntries {
-		return nil, rejectf(ReasonTooManyEntries, "", "%d entries, limit is %d", len(zr.File), lim.MaxEntries)
-	}
-
-	byName := make(map[string]*zip.File, len(zr.File))
-	for _, f := range zr.File {
-		if err := checkEntry(f); err != nil {
-			return nil, err
-		}
-		if _, dup := byName[f.Name]; dup {
-			return nil, rejectf(ReasonDuplicateEntry, f.Name, "entry appears twice")
-		}
-		byName[f.Name] = f
-	}
-
-	// Every byte is entry data, a field archive/zip reads, or the value
-	// zip.Writer writes, so nothing hides from a reader of the entries.
-	// ReadAt may return io.EOF with a full read, so only the count matters.
-	readAt := func(p []byte, off int64) bool {
-		n, _ := r.ReadAt(p, off)
-		return n == len(p)
-	}
-	le16, le32 := binary.LittleEndian.Uint16, binary.LittleEndian.Uint32
-	offsets := make([]int64, len(zr.File))
-	var off int64
-	for i, f := range zr.File {
-		offsets[i] = off
-		if f.CompressedSize64 >= math.MaxUint32 || f.UncompressedSize64 >= math.MaxUint32 {
-			return nil, rejectf(ReasonMalformed, f.Name, "zip64 sizes")
-		}
-		h := make([]byte, 30+len(f.Name)+len(stamp))
-		if !readAt(h, off) || le32(h) != 0x04034b50 {
-			return nil, rejectf(ReasonMalformed, f.Name, "entry does not start where the previous one ended")
-		}
-		// CRC and sizes are zero here: the descriptor after the data has them.
-		if le16(h[4:]) != versionNeeded || le16(h[6:]) != flagDescriptor || le16(h[8:]) != f.Method ||
-			le16(h[10:]) != dosTime || le16(h[12:]) != dosDate || !allZero(h[14:26]) ||
-			int(le16(h[26:])) != len(f.Name) || int(le16(h[28:])) != len(stamp) ||
-			string(h[30:30+len(f.Name)]) != f.Name || !bytes.Equal(h[30+len(f.Name):], stamp) {
-			return nil, rejectf(ReasonMalformed, f.Name, "local header is not the one the writer emits")
-		}
-		var d [16]byte
-		off += int64(len(h)) + int64(f.CompressedSize64)
-		if !readAt(d[:], off) || le32(d[:]) != 0x08074b50 || le32(d[4:]) != f.CRC32 ||
-			uint64(le32(d[8:])) != f.CompressedSize64 || uint64(le32(d[12:])) != f.UncompressedSize64 {
-			return nil, rejectf(ReasonMalformed, f.Name, "data descriptor does not match the central directory")
-		}
-		off += int64(len(d))
-	}
-	var end [22]byte
-	if size < int64(len(end)) || !readAt(end[:], size-int64(len(end))) {
-		return nil, rejectf(ReasonMalformed, "", "no end of central directory")
-	}
-	dirSize, dirOff := int64(le32(end[12:])), int64(le32(end[16:]))
-	if le32(end[:]) != 0x06054b50 || le32(end[4:]) != 0 || int(le16(end[8:])) != len(zr.File) ||
-		int(le16(end[10:])) != len(zr.File) || le16(end[20:]) != 0 {
-		return nil, rejectf(ReasonMalformed, "", "end record is not the one the writer emits")
-	}
-	if dirOff != off || dirOff+dirSize != size-int64(len(end)) {
-		return nil, rejectf(ReasonMalformed, "", "bytes outside the entries and the central directory")
-	}
-	// The records, walked from the directory's start, fill exactly its span.
-	// Each record's local header offset is the one the walk above found.
-	for i, f := range zr.File {
-		c := make([]byte, 46+len(f.Name)+len(stamp))
-		// Version made by, c[4:6], is the writer's own and left unchecked.
-		if !readAt(c, off) || le32(c) != 0x02014b50 || le16(c[6:]) != versionNeeded ||
-			le16(c[8:]) != flagDescriptor || le16(c[12:]) != dosTime || le16(c[14:]) != dosDate ||
-			int(le16(c[28:])) != len(f.Name) || int(le16(c[30:])) != len(stamp) || le16(c[32:]) != 0 ||
-			!allZero(c[34:42]) || int64(le32(c[42:])) != offsets[i] ||
-			string(c[46:46+len(f.Name)]) != f.Name || !bytes.Equal(c[46+len(f.Name):], stamp) {
-			return nil, rejectf(ReasonMalformed, f.Name, "central record is not the one the writer emits")
-		}
-		off += int64(len(c))
-	}
-	if off != size-int64(len(end)) {
-		return nil, rejectf(ReasonMalformed, "", "bytes outside the entries and the central directory")
+	zr, byName, err := openZip(r, size, lim)
+	if err != nil {
+		return nil, err
 	}
 
 	var inflated int64
@@ -233,6 +145,105 @@ func read(r io.ReaderAt, size int64, lim Limits) (*Archive, error) {
 		a.Entries = append(a.Entries, Entry{Name: f.Name, Data: data})
 	}
 	return a, nil
+}
+
+// openZip parses the zip in r and checks everything but its entries'
+// contents: the size, each entry's header, duplicate names, and the byte
+// layout the package doc's "The zip" section pins. It inflates nothing.
+func openZip(r io.ReaderAt, size int64, lim Limits) (*zip.Reader, map[string]*zip.File, error) {
+	if size < 0 {
+		return nil, nil, rejectf(ReasonMalformed, "", "negative size")
+	}
+	if size > lim.MaxZipBytes {
+		return nil, nil, rejectf(ReasonZipTooLarge, "", "zip is %d bytes, limit is %d", size, lim.MaxZipBytes)
+	}
+	zr, err := zip.NewReader(r, size)
+	// Names are checked below whatever GODEBUG says, so ErrInsecurePath adds nothing.
+	if err != nil && !errors.Is(err, zip.ErrInsecurePath) {
+		return nil, nil, &Error{Reason: ReasonMalformed, err: err}
+	}
+	if zr.Comment != "" {
+		return nil, nil, rejectf(ReasonMalformed, "", "zip has a comment")
+	}
+	if len(zr.File) > lim.MaxEntries {
+		return nil, nil, rejectf(ReasonTooManyEntries, "", "%d entries, limit is %d", len(zr.File), lim.MaxEntries)
+	}
+
+	byName := make(map[string]*zip.File, len(zr.File))
+	for _, f := range zr.File {
+		if err := checkEntry(f); err != nil {
+			return nil, nil, err
+		}
+		if _, dup := byName[f.Name]; dup {
+			return nil, nil, rejectf(ReasonDuplicateEntry, f.Name, "entry appears twice")
+		}
+		byName[f.Name] = f
+	}
+
+	// Every byte is entry data, a field archive/zip reads, or the value
+	// zip.Writer writes, so nothing hides from a reader of the entries.
+	// ReadAt may return io.EOF with a full read, so only the count matters.
+	readAt := func(p []byte, off int64) bool {
+		n, _ := r.ReadAt(p, off)
+		return n == len(p)
+	}
+	le16, le32 := binary.LittleEndian.Uint16, binary.LittleEndian.Uint32
+	offsets := make([]int64, len(zr.File))
+	var off int64
+	for i, f := range zr.File {
+		offsets[i] = off
+		if f.CompressedSize64 >= math.MaxUint32 || f.UncompressedSize64 >= math.MaxUint32 {
+			return nil, nil, rejectf(ReasonMalformed, f.Name, "zip64 sizes")
+		}
+		h := make([]byte, 30+len(f.Name)+len(stamp))
+		if !readAt(h, off) || le32(h) != 0x04034b50 {
+			return nil, nil, rejectf(ReasonMalformed, f.Name, "entry does not start where the previous one ended")
+		}
+		// CRC and sizes are zero here: the descriptor after the data has them.
+		if le16(h[4:]) != versionNeeded || le16(h[6:]) != flagDescriptor || le16(h[8:]) != f.Method ||
+			le16(h[10:]) != dosTime || le16(h[12:]) != dosDate || !allZero(h[14:26]) ||
+			int(le16(h[26:])) != len(f.Name) || int(le16(h[28:])) != len(stamp) ||
+			string(h[30:30+len(f.Name)]) != f.Name || !bytes.Equal(h[30+len(f.Name):], stamp) {
+			return nil, nil, rejectf(ReasonMalformed, f.Name, "local header is not the one the writer emits")
+		}
+		var d [16]byte
+		off += int64(len(h)) + int64(f.CompressedSize64)
+		if !readAt(d[:], off) || le32(d[:]) != 0x08074b50 || le32(d[4:]) != f.CRC32 ||
+			uint64(le32(d[8:])) != f.CompressedSize64 || uint64(le32(d[12:])) != f.UncompressedSize64 {
+			return nil, nil, rejectf(ReasonMalformed, f.Name, "data descriptor does not match the central directory")
+		}
+		off += int64(len(d))
+	}
+	var end [22]byte
+	if size < int64(len(end)) || !readAt(end[:], size-int64(len(end))) {
+		return nil, nil, rejectf(ReasonMalformed, "", "no end of central directory")
+	}
+	dirSize, dirOff := int64(le32(end[12:])), int64(le32(end[16:]))
+	if le32(end[:]) != 0x06054b50 || le32(end[4:]) != 0 || int(le16(end[8:])) != len(zr.File) ||
+		int(le16(end[10:])) != len(zr.File) || le16(end[20:]) != 0 {
+		return nil, nil, rejectf(ReasonMalformed, "", "end record is not the one the writer emits")
+	}
+	if dirOff != off || dirOff+dirSize != size-int64(len(end)) {
+		return nil, nil, rejectf(ReasonMalformed, "", "bytes outside the entries and the central directory")
+	}
+	// The records, walked from the directory's start, fill exactly its span.
+	// Each record's local header offset is the one the walk above found.
+	for i, f := range zr.File {
+		c := make([]byte, 46+len(f.Name)+len(stamp))
+		// Version made by, c[4:6], is the writer's own and left unchecked.
+		if !readAt(c, off) || le32(c) != 0x02014b50 || le16(c[6:]) != versionNeeded ||
+			le16(c[8:]) != flagDescriptor || le16(c[12:]) != dosTime || le16(c[14:]) != dosDate ||
+			int(le16(c[28:])) != len(f.Name) || int(le16(c[30:])) != len(stamp) || le16(c[32:]) != 0 ||
+			!allZero(c[34:42]) || int64(le32(c[42:])) != offsets[i] ||
+			string(c[46:46+len(f.Name)]) != f.Name || !bytes.Equal(c[46+len(f.Name):], stamp) {
+			return nil, nil, rejectf(ReasonMalformed, f.Name, "central record is not the one the writer emits")
+		}
+		off += int64(len(c))
+	}
+	if off != size-int64(len(end)) {
+		return nil, nil, rejectf(ReasonMalformed, "", "bytes outside the entries and the central directory")
+	}
+	return zr, byName, nil
 }
 
 // checkEntry enforces the rules on one entry's header.

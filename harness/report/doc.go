@@ -6,7 +6,8 @@ SPDX-License-Identifier: Apache-2.0
 // Package report implements harness-report-v1alpha1, the customer report a
 // harness hunt produces: one zip holding a YAML record, a Markdown render of
 // it, each validated finding's scripts as raw entries, and, once an operator
-// has reviewed the report, the findings register.
+// has reviewed the report, the findings register. It also reads the customer
+// report package an operator releases.
 //
 // The pipeline builds the record with [Encode] and zips it, and an operator's
 // tools and chainctl read the zip back through [Read]. Both ends link this
@@ -52,6 +53,16 @@ SPDX-License-Identifier: Apache-2.0
 // encoding is not pinned: deflate leaves the encoder its choice of blocks and
 // code tables, and those choices can carry bytes that inflate to nothing.
 // Rezipping the entries with a known writer replaces both.
+//
+// # The customer package
+//
+// A customer report package is a second zip this package reads, with
+// [ReadPackage] into a [Package]: the four files an operator reviews and
+// releases. Its entries are exactly report.md, findings-register.md,
+// findings.yaml and cvss-proposals.md, flat and in that order, each at most
+// [Limits.MaxEntryBytes] inflated. Any other entry is refused, as is a
+// missing, nested, repeated or reordered one, and a directory entry. The
+// zip's layout and header values are the ones "The zip" pins above.
 //
 // # The record
 //

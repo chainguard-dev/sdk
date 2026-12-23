@@ -20,6 +20,7 @@ import (
 	"errors"
 	"fmt"
 	"math/big"
+	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -657,6 +658,87 @@ func TestOpenLegacyReport(t *testing.T) {
 			t.Errorf("Open (-want, +got):\n%s", diff)
 		}
 	})
+}
+
+// TestOpenPackage opens a customer report package, a zip with no report.yaml.
+func TestOpenPackage(t *testing.T) {
+	customer, _ := keys(t)
+	keySHA := fingerprint(t, customer)
+	s := newSealedReport(t, customer)
+	// A customer report package as the harness writes it.
+	golden, err := os.ReadFile("../report/testdata/package.zip")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, err := report.ReadPackage(bytes.NewReader(golden), int64(len(golden)))
+	if err != nil {
+		t.Fatalf("report.ReadPackage of the golden zip: %v", err)
+	}
+	rezip := func(entries []report.Entry) []byte {
+		var b bytes.Buffer
+		zw := zip.NewWriter(&b)
+		for _, e := range entries {
+			w, err := zw.CreateHeader(&zip.FileHeader{Name: e.Name, Method: zip.Deflate, Modified: time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)})
+			if err != nil {
+				t.Fatalf("CreateHeader: %v", err)
+			}
+			if _, err := w.Write(e.Data); err != nil {
+				t.Fatalf("Write: %v", err)
+			}
+		}
+		if err := zw.Close(); err != nil {
+			t.Fatalf("zip Close: %v", err)
+		}
+		return b.Bytes()
+	}
+
+	for _, tc := range []struct {
+		name       string
+		plaintext  []byte
+		want       *reportopen.Report
+		wantReason report.Reason
+		wantEntry  string
+	}{{
+		name:      "the four files",
+		plaintext: golden,
+		want:      &reportopen.Report{Package: pkg},
+	}, {
+		name:       "three of the four files",
+		plaintext:  rezip(pkg.Files()[:3]),
+		wantReason: report.ReasonMissingEntry,
+		wantEntry:  "cvss-proposals.md",
+	}, {
+		name:       "a report.md alone",
+		plaintext:  rezip(pkg.Files()[:1]),
+		wantReason: report.ReasonMissingEntry,
+		wantEntry:  "findings-register.md",
+	}, {
+		name:       "a v1alpha1 report missing its report.yaml",
+		plaintext:  rezip([]report.Entry{pkg.Files()[0], {Name: "findings/F-001/poc.sh", Data: []byte("true\n")}}),
+		wantReason: report.ReasonUnexpectedEntry,
+		wantEntry:  "findings/F-001/poc.sh",
+	}} {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := fetch(t, seal(t, s.dek, runObjectTag, s.hunt, "report", tc.plaintext), s.wrapped, keySHA).Open(customer)
+			if tc.wantReason != "" {
+				if re, ok := errors.AsType[*report.Error](err); !ok || re.Reason != tc.wantReason || re.Entry != tc.wantEntry || got != nil {
+					t.Errorf("Open: got (%v, %v), want a %s report.Error for %s", got, err, tc.wantReason, tc.wantEntry)
+				}
+				// Read's error and ReadPackage's name different entries, so the
+				// message has to say that the zip matched neither format.
+				if err == nil || !strings.Contains(err.Error(), "neither") {
+					t.Errorf("Open: got %v, want it to say the zip is neither format", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Open: %v", err)
+			}
+			if diff := cmp.Diff(tc.want, got); diff != "" {
+				t.Errorf("Open (-want, +got):\n%s", diff)
+			}
+		})
+	}
 }
 
 // TestOpenKeyInAnotherEncoding opens a report whose key the customer uploaded
