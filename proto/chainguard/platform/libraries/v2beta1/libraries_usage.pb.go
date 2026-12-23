@@ -38,7 +38,9 @@ const (
 // WONT_BUILD, PENDING (not checked yet), REMEDIATION_AVAILABLE, OPEN_CVES,
 // PENDING (a CVE with no severity), NO_HIGH_CRITICAL_CVES. Only a version
 // Chainguard decided not to build reads WONT_BUILD; a version Chainguard has
-// not built yet takes the CVE rules like any other.
+// not built yet takes the CVE rules like any other. An Active Patch Line
+// version reads WONT_BUILD only when it was flagged as malware or greyware;
+// otherwise it always takes the CVE rules.
 //
 // A library takes the first of these that any of its versions in use has:
 // REMEDIATION_AVAILABLE, OPEN_CVES, PENDING, NO_HIGH_CRITICAL_CVES. A
@@ -93,7 +95,9 @@ const (
 	// Chainguard will not build the version: it decided not to, no upstream
 	// source was found for the version, or the version was flagged as malware
 	// or greyware. A version that is only not built yet, or not scanned yet,
-	// never reads WONT_BUILD. Its counts and CVEs are still reported.
+	// never reads WONT_BUILD, and neither does an Active Patch Line version
+	// unless it was flagged as malware or greyware. Its counts and CVEs are
+	// still reported.
 	// not_built_reason gives the customer-safe reason, where one is recorded.
 	RemediationStatus_REMEDIATION_STATUS_WONT_BUILD RemediationStatus = 8
 )
@@ -2465,10 +2469,10 @@ type ListPatchLineLibrariesRequest struct {
 	// Return only libraries whose patch_line_status is one of these. Empty
 	// returns all. Every listed library has an Active Patch Line, so
 	// UNSPECIFIED and NO_PATCH_LINE fail with INVALID_ARGUMENT; NOT_ASSESSED
-	// is allowed. WONT_BUILD is allowed and returns the libraries whose
-	// patch_line_status is WONT_BUILD; a Patch Line version is not expected to
-	// read WONT_BUILD, so this normally returns none. The deprecated NOT_BUILT
-	// is accepted as an alias of WONT_BUILD.
+	// is allowed. WONT_BUILD is allowed; an Active Patch Line version reads
+	// WONT_BUILD only when it was flagged as malware or greyware, so this
+	// normally returns none. The deprecated NOT_BUILT is accepted as an alias
+	// of WONT_BUILD.
 	RemediationStatuses []RemediationStatus `protobuf:"varint,4,rep,packed,name=remediation_statuses,json=remediationStatuses,proto3,enum=chainguard.platform.libraries.v2beta1.RemediationStatus" json:"remediation_statuses,omitempty"`
 	// Maximum libraries to return. Default 50, maximum 1000.
 	PageSize int32 `protobuf:"varint,10,opt,name=page_size,json=pageSize,proto3" json:"page_size,omitempty"`
