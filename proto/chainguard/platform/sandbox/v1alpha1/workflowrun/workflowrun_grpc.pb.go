@@ -596,10 +596,11 @@ type WorkflowRunsClient interface {
 	// from the caller. The server checks every file against its digest before
 	// it sends the first byte. A caller has the whole archive only once the
 	// stream ends without an error. gRPC only: it has no HTTP/JSON route.
-	// NOT_FOUND when the run, job, or attempt does not exist or the attempt
-	// recorded no output of that name; UNAVAILABLE when the output cannot be
-	// read from storage; RESOURCE_EXHAUSTED when too many downloads are in
-	// progress, counting one at a time per organization; UNIMPLEMENTED when the
+	// NOT_FOUND when the run, job, or attempt does not exist, the attempt
+	// recorded no output of that name, or the output has expired or can no
+	// longer be read; UNAVAILABLE when reading it from storage fails in any
+	// other way; RESOURCE_EXHAUSTED when too many downloads are in progress,
+	// counting one at a time per organization; UNIMPLEMENTED when the
 	// deployment reads no outputs.
 	DownloadJobOutput(ctx context.Context, in *DownloadJobOutputRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadJobOutputResponse], error)
 }
@@ -1186,10 +1187,11 @@ type WorkflowRunsServer interface {
 	// from the caller. The server checks every file against its digest before
 	// it sends the first byte. A caller has the whole archive only once the
 	// stream ends without an error. gRPC only: it has no HTTP/JSON route.
-	// NOT_FOUND when the run, job, or attempt does not exist or the attempt
-	// recorded no output of that name; UNAVAILABLE when the output cannot be
-	// read from storage; RESOURCE_EXHAUSTED when too many downloads are in
-	// progress, counting one at a time per organization; UNIMPLEMENTED when the
+	// NOT_FOUND when the run, job, or attempt does not exist, the attempt
+	// recorded no output of that name, or the output has expired or can no
+	// longer be read; UNAVAILABLE when reading it from storage fails in any
+	// other way; RESOURCE_EXHAUSTED when too many downloads are in progress,
+	// counting one at a time per organization; UNIMPLEMENTED when the
 	// deployment reads no outputs.
 	DownloadJobOutput(*DownloadJobOutputRequest, grpc.ServerStreamingServer[DownloadJobOutputResponse]) error
 	mustEmbedUnimplementedWorkflowRunsServer()
