@@ -378,16 +378,18 @@ type SessionsClient interface {
 	// written reads as the defaults, at revision 0: `org_github` is BOUND.
 	GetInstancePolicy(ctx context.Context, in *GetInstancePolicyRequest, opts ...grpc.CallOption) (*InstancePolicy, error)
 	// Updates the fields of an instance's session policy that `update_mask`
-	// names: `org_github`, `org_github_push_beyond_session`, `user_github`,
-	// `user_google`. Requires the list capability on the instance, the
-	// administrator's: a session owner can read the policy but not change it.
+	// names: `org_github`, `org_github_push_beyond_session`,
+	// `org_github_pull_requests`, `user_github`, `user_google`. Requires the
+	// list capability on the instance, the administrator's: a session owner can
+	// read the policy but not change it.
 	// Every change is logged with the actor and the old and new values, and
 	// applies to every session in the instance from its next forwarded
 	// request. `user_github` only allows or bans: a ban refuses the GitHub
 	// requests of sessions already acting as their owner, and allowing it
 	// again never changes the GitHub identity of a session that exists.
-	// `user_google` turns Google sign-in on or off for the instance, and
-	// named but unset returns it to the deployment's default. Off refuses
+	// `org_github_pull_requests` is off when unset, and named but unset writes
+	// false. `user_google` turns Google sign-in on or off for the instance,
+	// and named but unset returns it to the deployment's default. Off refuses
 	// enrollment and OWNER writes at once; a running session's Google vault
 	// token is cleared when the plane next looks at the session, within 15
 	// minutes.
@@ -1222,16 +1224,18 @@ type SessionsServer interface {
 	// written reads as the defaults, at revision 0: `org_github` is BOUND.
 	GetInstancePolicy(context.Context, *GetInstancePolicyRequest) (*InstancePolicy, error)
 	// Updates the fields of an instance's session policy that `update_mask`
-	// names: `org_github`, `org_github_push_beyond_session`, `user_github`,
-	// `user_google`. Requires the list capability on the instance, the
-	// administrator's: a session owner can read the policy but not change it.
+	// names: `org_github`, `org_github_push_beyond_session`,
+	// `org_github_pull_requests`, `user_github`, `user_google`. Requires the
+	// list capability on the instance, the administrator's: a session owner can
+	// read the policy but not change it.
 	// Every change is logged with the actor and the old and new values, and
 	// applies to every session in the instance from its next forwarded
 	// request. `user_github` only allows or bans: a ban refuses the GitHub
 	// requests of sessions already acting as their owner, and allowing it
 	// again never changes the GitHub identity of a session that exists.
-	// `user_google` turns Google sign-in on or off for the instance, and
-	// named but unset returns it to the deployment's default. Off refuses
+	// `org_github_pull_requests` is off when unset, and named but unset writes
+	// false. `user_google` turns Google sign-in on or off for the instance,
+	// and named but unset returns it to the deployment's default. Off refuses
 	// enrollment and OWNER writes at once; a running session's Google vault
 	// token is cleared when the plane next looks at the session, within 15
 	// minutes.

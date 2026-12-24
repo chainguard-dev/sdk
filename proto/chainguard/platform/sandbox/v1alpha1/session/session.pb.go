@@ -2434,8 +2434,8 @@ type UpdateInstancePolicyRequest struct {
 	// `update_mask` names carry the new values.
 	Policy *InstancePolicy `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
 	// The fields to update. `org_github`, `org_github_push_beyond_session`,
-	// `user_github` and `user_google` are updatable; any other path is
-	// INVALID_ARGUMENT.
+	// `org_github_pull_requests`, `user_github` and `user_google` are
+	// updatable; any other path is INVALID_ARGUMENT.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
