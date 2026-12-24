@@ -1,0 +1,535 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.harness.v1alpha2;
+
+import "annotations/auth.proto";
+import "annotations/mcp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2";
+option java_multiple_files = true;
+option java_outer_classname = "SecurityReportsProto";
+option java_package = "com.chainguard.platform.harness.v1alpha2";
+
+// SecurityReports checks the private security reports that an open source
+// maintainer received, and drafts the reply and the fix.
+//
+// The maintainer's own client reads a report from GitHub, submits it, and later
+// posts what the maintainer approved. This service never reads or writes
+// private GitHub data, and takes no GitHub token.
+//
+// Until the harness serves it, every method fails with UNIMPLEMENTED.
+//
+// The caller is the GitHub user they signed in to Chainguard with, and needs
+// no organization. A report belongs to the caller who submitted it. To anyone
+// else, including another administrator of the repository, it is NOT_FOUND,
+// the same as one that does not exist. Two callers who submit one advisory get
+// two unconnected reports.
+//
+// Every refusal by this service carries a google.rpc.ErrorInfo with the domain
+// "harness.chainguard.dev" and one of these reasons:
+//   - NOT_GITHUB_LOGIN (PERMISSION_DENIED): the caller did not sign in with
+//     GitHub.
+//   - NOT_INVITED (PERMISSION_DENIED): the caller is not on the invite list.
+//     Nothing was stored.
+//   - NOT_FOUND (NOT_FOUND): the caller has no such report.
+//   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
+//     is not public.
+//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
+//   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
+//     unfinished.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve or to record
+//     yet, or the advisory is closed.
+//   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
+//     caller read it.
+//   - APPROVED (FAILED_PRECONDITION): the report was already approved with
+//     other text or choices.
+//
+// Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
+// says nothing about the report.
+//
+// No method has an events annotation, and all are hidden from MCP: a request
+// or response can hold an undisclosed vulnerability, in text that a stranger
+// wrote.
+service SecurityReports {
+  // SubmitSecurityReport stores a report and queues its check. It returns the
+  // report at SECURITY_REPORT_STATE_CHECKING.
+  //
+  // It can be called again for the same advisory. The same text refreshes the
+  // advisory's state on GitHub. Other text replaces what is stored, changes the
+  // draft's digest and sets SecurityReportPrivate.report_changed. Neither
+  // starts another check: only recheck does.
+  //
+  // A check over the daily limit is not refused. It waits for the next day, and
+  // a note in SecurityReportPrivate.notes says so.
+  rpc SubmitSecurityReport(SubmitSecurityReportRequest)
+      returns (SecurityReport) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityReports"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // ListSecurityReports lists the caller's reports on one repository, without
+  // their report text, private details or drafts.
+  rpc ListSecurityReports(ListSecurityReportsRequest)
+      returns (ListSecurityReportsResponse) {
+    option (google.api.http) = {get: "/harness/v1alpha2/securityReports"};
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // GetSecurityReport returns one of the caller's reports, with its text and
+  // its draft.
+  rpc GetSecurityReport(GetSecurityReportRequest) returns (SecurityReport) {
+    option (google.api.http) = {get: "/harness/v1alpha2/securityReports/{id}"};
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // ApproveSecurityReport approves a draft, with the caller's changes to its
+  // text, and returns what to post. The service posts nothing itself.
+  //
+  // The approved text does not change afterwards. The same request again
+  // returns the same posting, so that a retry finds what an earlier try posted.
+  // Until something is recorded as posted, a request that adds reply_only is
+  // also accepted, and drops the pull request for good.
+  //
+  // Submit the advisory again first: the digest then covers its current text.
+  rpc ApproveSecurityReport(ApproveSecurityReportRequest)
+      returns (SecurityReportPosting) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityReports/{id}:approve"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // RecordSecurityReportPosted records what the caller posted on GitHub. It
+  // fills in what is missing and replaces nothing, so it can be called again.
+  rpc RecordSecurityReportPosted(RecordSecurityReportPostedRequest)
+      returns (SecurityReport) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityReports/{id}:recordPosted"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // DeleteSecurityReport deletes one of the caller's reports, its drafts and
+  // any saved lab. It changes nothing on GitHub.
+  rpc DeleteSecurityReport(DeleteSecurityReportRequest)
+      returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/harness/v1alpha2/securityReports/{id}"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+}
+
+// SubmitSecurityReportRequest is a private GitHub security advisory, as the
+// caller's client read it.
+message SubmitSecurityReportRequest {
+  // repo is the advisory's repository, "owner/name". It must be public.
+  string repo = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // ghsa_id is the advisory's id, e.g. "GHSA-xxxx-xxxx-xxxx".
+  string ghsa_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // title is the advisory's summary.
+  string title = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // description is the advisory's full text.
+  string description = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // severity is GitHub's: "low", "medium", "high" or "critical". Empty when the
+  // advisory has none.
+  string severity = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // cwe_ids are the advisory's weaknesses, e.g. "CWE-79".
+  repeated string cwe_ids = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // advisory_state is GitHub's: "triage", "draft", "published" or "closed".
+  string advisory_state = 7 [(google.api.field_behavior) = REQUIRED];
+
+  // reporter is who reported it. Unset when the advisory names nobody.
+  GitHubUser reporter = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // report_time is when the advisory was created.
+  google.protobuf.Timestamp report_time = 9
+      [(google.api.field_behavior) = REQUIRED];
+
+  // threat_model is the project's own account of what it does and does not
+  // treat as a vulnerability. It is used only when the repository has none.
+  string threat_model = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // recheck queues another check of a report that was already checked. It
+  // counts against the caller's daily limit.
+  bool recheck = 11 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListSecurityReportsRequest names the repository whose reports to list.
+message ListSecurityReportsRequest {
+  // repo is the repository, "owner/name".
+  string repo = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // states, if set, lists only reports in one of these states.
+  repeated SecurityReportState states = 2
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // page_size is the most reports to return. The server applies a default and a
+  // cap.
+  int32 page_size = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is a previous response's next_page_token. Omit it for the first
+  // page.
+  string page_token = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListSecurityReportsResponse is one page of reports.
+message ListSecurityReportsResponse {
+  // security_reports are this page's reports. Their report, private_details and
+  // draft are unset.
+  repeated SecurityReport security_reports = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next_page_token fetches the next page. Empty on the last page.
+  string next_page_token = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// GetSecurityReportRequest names one report to read.
+message GetSecurityReportRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ApproveSecurityReportRequest approves one draft. Text that is set replaces
+// the draft's. The patch can't be replaced: it is what was tested.
+message ApproveSecurityReportRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // digest is SecurityReport.digest, as the caller read it with the draft.
+  string digest = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // reply replaces the draft's reply.
+  optional string reply = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // pull_request_title replaces the title of the draft's pull request.
+  optional string pull_request_title = 4
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // pull_request_body replaces the body of the draft's pull request.
+  optional string pull_request_body = 5
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // close also closes the advisory once the reply is posted.
+  bool close = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // reply_only leaves out the draft's pull request.
+  bool reply_only = 7 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// RecordSecurityReportPostedRequest says what the caller posted.
+message RecordSecurityReportPostedRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // posted is what was posted. Its links must be to github.com.
+  SecurityReportPosted posted = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// DeleteSecurityReportRequest names one report to delete.
+message DeleteSecurityReportRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SecurityReport is one report and what the check made of it.
+message SecurityReport {
+  // id names the report among the caller's own. Treat it as opaque.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // repo is the repository, "owner/name".
+  string repo = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // state is where the report is.
+  SecurityReportState state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // next is what the caller still has to do. Unspecified when nothing is left
+  // to do, or nothing can be done yet. It goes by the advisory state that was
+  // last submitted.
+  SecurityReportNext next = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // source is where the report came from.
+  SecurityReportSource source = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // title is the report's title, in its reporter's words. It is untrusted.
+  string title = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // reporter is who reported it. Unset when the advisory names nobody.
+  GitHubUser reporter = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // report_time is when the advisory was created.
+  google.protobuf.Timestamp report_time = 8
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // report is the reporter's own text, which ListSecurityReports leaves out. It
+  // is untrusted, and a client that shows it has to say so.
+  string report = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // verdict is what the check found. Unspecified until it ends.
+  SecurityReportVerdict verdict = 10
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // severity is the check's own, e.g. "high". Empty when it gave none.
+  string severity = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // private_details is for the caller alone. The reporter must never see it.
+  // ListSecurityReports leaves it out.
+  SecurityReportPrivate private_details = 12
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // draft is what would be posted. Unset until there is one.
+  // ListSecurityReports leaves it out.
+  SecurityReportDraft draft = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // digest names the exact draft and the report it answers. An approval must
+  // carry it.
+  string digest = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // approver is who approved the draft. Unset until someone has.
+  GitHubUser approver = 15 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // posted is what was recorded as posted. Unset until something was.
+  SecurityReportPosted posted = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // update_time is when the report last changed.
+  google.protobuf.Timestamp update_time = 17
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportSource is where a report came from.
+message SecurityReportSource {
+  // type is the kind of source, "github_advisory".
+  string type = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // id is the source's own id. For a GitHub advisory it is the GHSA id.
+  string id = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is the source's page.
+  string url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportPrivate is what the check tells the maintainer and not the
+// reporter.
+message SecurityReportPrivate {
+  // summary is one or two plain sentences.
+  string summary = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // evidence is the check's full account.
+  string evidence = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // notes are further remarks on the check or the draft.
+  repeated string notes = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // other_findings are defects that the check noticed and the report does not
+  // name.
+  repeated string other_findings = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // related are the caller's other submissions, and public advisories and pull
+  // requests, that have to do with this report. Unset when the report was not
+  // compared with any. Set and empty when it was, and nothing was found.
+  SecurityReportRelatedItems related = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // report_changed is set when the report's text changed after its check.
+  bool report_changed = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportRelatedItems wraps a list so that an empty one differs from
+// none.
+message SecurityReportRelatedItems {
+  // items are what was found.
+  repeated SecurityReportRelated items = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportRelated is an advisory or a pull request, as it was when the
+// report was compared with it. An advisory may not be public.
+message SecurityReportRelated {
+  // kind is what it has to do with the report.
+  SecurityReportRelatedKind kind = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is its page.
+  string url = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // title is in its author's words, so it is untrusted.
+  string title = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // state is GitHub's: "triage", "draft" or "published" for an advisory, and
+  // "open" for a pull request.
+  string state = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // fix_url is an open pull request that may fix it. Empty when there is none,
+  // or when there are several and the check named none of them.
+  string fix_url = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportDraft is what would be posted.
+message SecurityReportDraft {
+  // reply is the comment to the reporter.
+  string reply = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pull_request is the fix. Unset when there is none.
+  SecurityReportPullRequest pull_request = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportPullRequest is a fix.
+message SecurityReportPullRequest {
+  // title is the pull request's title.
+  string title = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // body is the pull request's description.
+  string body = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // base_commit is the commit that patch applies to.
+  string base_commit = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // patch is the change, as a git diff. It holds the files' own bytes, which
+  // need not be UTF-8.
+  bytes patch = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportPosting is the approved text, which the client posts as the
+// caller. It is the same on every retry.
+message SecurityReportPosting {
+  // report_id is SecurityReport.id.
+  string report_id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // url is the advisory's page.
+  string url = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // marker is a hidden line that ends the reply and identifies it.
+  string marker = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // reply is the comment to the reporter, without marker.
+  string reply = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pull_request is the fix. Unset when there is none to post.
+  SecurityReportPullRequest pull_request = 5
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // close says to close the advisory after the reply.
+  bool close = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // approver is who approved. With approve_time it makes the fix's commit the
+  // same on every try.
+  GitHubUser approver = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // approve_time is when they approved.
+  google.protobuf.Timestamp approve_time = 8
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // approver_ids are the GitHub ids of everyone who may have posted.
+  repeated int64 approver_ids = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // done is what an earlier try posted. Unset when nothing was recorded.
+  SecurityReportPosted done = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportPosted is what was posted.
+message SecurityReportPosted {
+  // reply_url is the comment.
+  string reply_url = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // pull_request_url is the fix's pull request.
+  string pull_request_url = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // closed is set once the advisory was closed.
+  bool closed = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// GitHubUser is a GitHub account.
+message GitHubUser {
+  // id is the account's numeric id, which never changes.
+  int64 id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // login is the account's name, which can change.
+  string login = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SecurityReportState is where a report is. States may be added.
+enum SecurityReportState {
+  // Not set.
+  SECURITY_REPORT_STATE_UNSPECIFIED = 0;
+  // Queued, or being checked.
+  SECURITY_REPORT_STATE_CHECKING = 1;
+  // The check needs an answer from the maintainer.
+  SECURITY_REPORT_STATE_QUESTION = 2;
+  // There is a draft to approve.
+  SECURITY_REPORT_STATE_READY = 3;
+  // Approved, and not all of it is recorded as posted.
+  SECURITY_REPORT_STATE_APPROVED = 4;
+  // All that was approved is posted.
+  SECURITY_REPORT_STATE_POSTED = 5;
+  // The advisory was closed or published.
+  SECURITY_REPORT_STATE_CLOSED = 6;
+}
+
+// SecurityReportNext is what a maintainer still has to do. Values may be added.
+enum SecurityReportNext {
+  // Nothing is left to do, or nothing can be done yet.
+  SECURITY_REPORT_NEXT_UNSPECIFIED = 0;
+  // Approve the draft.
+  SECURITY_REPORT_NEXT_APPROVE = 1;
+  // Approve again, to post what is missing.
+  SECURITY_REPORT_NEXT_FINISH_POSTING = 2;
+  // Merge the fix and publish the advisory.
+  SECURITY_REPORT_NEXT_MERGE_AND_PUBLISH = 3;
+  // Close or publish the advisory, which was answered without a fix.
+  SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH = 4;
+}
+
+// SecurityReportVerdict is what a check found. Verdicts may be added.
+enum SecurityReportVerdict {
+  // The check has not ended, or its verdict is no longer stored.
+  SECURITY_REPORT_VERDICT_UNSPECIFIED = 0;
+  // The report is right.
+  SECURITY_REPORT_VERDICT_REAL = 1;
+  // The report is wrong, or not about a vulnerability.
+  SECURITY_REPORT_VERDICT_NOT_REAL = 2;
+  // The report was right, and the defect is fixed.
+  SECURITY_REPORT_VERDICT_ALREADY_FIXED = 3;
+  // An earlier report has the same root cause.
+  SECURITY_REPORT_VERDICT_DUPLICATE = 4;
+  // The check could not tell.
+  SECURITY_REPORT_VERDICT_NOT_SURE = 5;
+}
+
+// SecurityReportRelatedKind is what an item has to do with a report. Kinds may
+// be added.
+enum SecurityReportRelatedKind {
+  // Not set.
+  SECURITY_REPORT_RELATED_KIND_UNSPECIFIED = 0;
+  // It has the same root cause. It can be a later report, and then this one is
+  // not a duplicate of it: SecurityReport.verdict says if it is.
+  SECURITY_REPORT_RELATED_KIND_DUPLICATE = 1;
+  // It is related in another way.
+  SECURITY_REPORT_RELATED_KIND_RELATED = 2;
+}

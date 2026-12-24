@@ -16,6 +16,7 @@ type Clients interface {
 	// receive limit: call GetReport with grpc.MaxCallRecvMsgSize, or dial with it.
 	Reports() ReportsClient
 	Hunts() HuntsClient
+	SecurityReports() SecurityReportsClient
 
 	Close() error
 }
@@ -24,17 +25,19 @@ type Clients interface {
 // caller retains ownership of conn.
 func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 	return &clients{
-		uploads: NewUploadsClient(conn),
-		reports: NewReportsClient(conn),
-		hunts:   NewHuntsClient(conn),
+		uploads:         NewUploadsClient(conn),
+		reports:         NewReportsClient(conn),
+		hunts:           NewHuntsClient(conn),
+		securityReports: NewSecurityReportsClient(conn),
 		// conn is not set; this client struct does not own closing it.
 	}
 }
 
 type clients struct {
-	uploads UploadsClient
-	reports ReportsClient
-	hunts   HuntsClient
+	uploads         UploadsClient
+	reports         ReportsClient
+	hunts           HuntsClient
+	securityReports SecurityReportsClient
 
 	conn *grpc.ClientConn
 }
@@ -49,6 +52,10 @@ func (c *clients) Reports() ReportsClient {
 
 func (c *clients) Hunts() HuntsClient {
 	return c.hunts
+}
+
+func (c *clients) SecurityReports() SecurityReportsClient {
+	return c.securityReports
 }
 
 func (c *clients) Close() error {
