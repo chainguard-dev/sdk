@@ -2279,9 +2279,13 @@ type InstancePolicy struct {
 	// The instance's administrators set it, so they may opt in during the
 	// preview; until Google verifies the OAuth client, only the client's
 	// named test users can complete the login.
-	UserGoogle    *bool `protobuf:"varint,8,opt,name=user_google,json=userGoogle,proto3,oneof" json:"user_google,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UserGoogle *bool `protobuf:"varint,8,opt,name=user_google,json=userGoogle,proto3,oneof" json:"user_google,omitempty"`
+	// Whether a session owned by a service account, with an ORG github source,
+	// may open and update pull requests on its own repository as the org
+	// GitHub App, with no person's GitHub login. Unset reads as false.
+	OrgGithubPullRequests *bool `protobuf:"varint,9,opt,name=org_github_pull_requests,json=orgGithubPullRequests,proto3,oneof" json:"org_github_pull_requests,omitempty"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *InstancePolicy) Reset() {
@@ -2370,6 +2374,13 @@ func (x *InstancePolicy) GetUserGoogle() bool {
 	return false
 }
 
+func (x *InstancePolicy) GetOrgGithubPullRequests() bool {
+	if x != nil && x.OrgGithubPullRequests != nil {
+		return *x.OrgGithubPullRequests
+	}
+	return false
+}
+
 // The request message for Sessions.GetInstancePolicy.
 type GetInstancePolicyRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -2423,7 +2434,8 @@ type UpdateInstancePolicyRequest struct {
 	// `update_mask` names carry the new values.
 	Policy *InstancePolicy `protobuf:"bytes,1,opt,name=policy,proto3" json:"policy,omitempty"`
 	// The fields to update. `org_github`, `org_github_push_beyond_session`,
-	// and `user_github` are updatable; any other path is INVALID_ARGUMENT.
+	// `user_github` and `user_google` are updatable; any other path is
+	// INVALID_ARGUMENT.
 	UpdateMask    *fieldmaskpb.FieldMask `protobuf:"bytes,2,opt,name=update_mask,json=updateMask,proto3" json:"update_mask,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -13339,7 +13351,7 @@ var File_chainguard_platform_sandbox_v1alpha1_session_session_proto protoreflect
 
 const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = "" +
 	"\n" +
-	":chainguard/platform/sandbox/v1alpha1/session/session.proto\x12,chainguard.platform.sandbox.v1alpha1.session\x1a8chainguard/platform/sandbox/v1alpha1/digest/digest.proto\x1aBchainguard/platform/sandbox/v1alpha1/environment/environment.proto\x1a<chainguard/platform/sandbox/v1alpha1/question/question.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\xbe\x05\n" +
+	":chainguard/platform/sandbox/v1alpha1/session/session.proto\x12,chainguard.platform.sandbox.v1alpha1.session\x1a8chainguard/platform/sandbox/v1alpha1/digest/digest.proto\x1aBchainguard/platform/sandbox/v1alpha1/environment/environment.proto\x1a<chainguard/platform/sandbox/v1alpha1/question/question.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a google/protobuf/field_mask.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x99\x06\n" +
 	"\x0eInstancePolicy\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12e\n" +
 	"\n" +
@@ -13352,7 +13364,8 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"\vuser_github\x18\a \x01(\bH\x01R\n" +
 	"userGithub\x88\x01\x01\x12$\n" +
 	"\vuser_google\x18\b \x01(\bH\x02R\n" +
-	"userGoogle\x88\x01\x01\"i\n" +
+	"userGoogle\x88\x01\x01\x12<\n" +
+	"\x18org_github_pull_requests\x18\t \x01(\bH\x03R\x15orgGithubPullRequests\x88\x01\x01\"i\n" +
 	"\tOrgGitHub\x12\x1a\n" +
 	"\x16ORG_GITHUB_UNSPECIFIED\x10\x00\x12\x16\n" +
 	"\x12ORG_GITHUB_SESSION\x10\x01\x12\x14\n" +
@@ -13361,7 +13374,8 @@ const file_chainguard_platform_sandbox_v1alpha1_session_session_proto_rawDesc = 
 	"%sandbox.chainguard.dev/InstancePolicy\x12\x1binstances/{instance}/policy*\x10instancePolicies2\x0einstancePolicyB!\n" +
 	"\x1f_org_github_push_beyond_sessionB\x0e\n" +
 	"\f_user_githubB\x0e\n" +
-	"\f_user_google\"^\n" +
+	"\f_user_googleB\x1b\n" +
+	"\x19_org_github_pull_requests\"^\n" +
 	"\x18GetInstancePolicyRequest\x12B\n" +
 	"\x04name\x18\x01 \x01(\tB.\xe2A\x01\x02\xfaA'\n" +
 	"%sandbox.chainguard.dev/InstancePolicyR\x04name\"\xb6\x01\n" +

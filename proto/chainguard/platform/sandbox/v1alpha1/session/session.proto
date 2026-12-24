@@ -911,6 +911,11 @@ message InstancePolicy {
   // preview; until Google verifies the OAuth client, only the client's
   // named test users can complete the login.
   optional bool user_google = 8;
+
+  // Whether a session owned by a service account, with an ORG github source,
+  // may open and update pull requests on its own repository as the org
+  // GitHub App, with no person's GitHub login. Unset reads as false.
+  optional bool org_github_pull_requests = 9;
 }
 
 // The request message for Sessions.GetInstancePolicy.
@@ -931,7 +936,8 @@ message UpdateInstancePolicyRequest {
   InstancePolicy policy = 1 [(google.api.field_behavior) = REQUIRED];
 
   // The fields to update. `org_github`, `org_github_push_beyond_session`,
-  // and `user_github` are updatable; any other path is INVALID_ARGUMENT.
+  // `user_github` and `user_google` are updatable; any other path is
+  // INVALID_ARGUMENT.
   google.protobuf.FieldMask update_mask = 2;
 }
 
