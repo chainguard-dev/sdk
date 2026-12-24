@@ -323,6 +323,40 @@ message Job {
   // weaken a base check's blocking policy before merge. Synthesized jobs
   // carry their check's policy. Not part of any action digest.
   CheckPolicy policy = 29;
+
+  // Marks the point between two steps where every instance's guest is in the
+  // same state. Authored as a `snapshot: {}` entry of `steps:`, in a check
+  // with a `foreach`. Absent leaves instance values visible to every step and
+  // service. A component that predates this field refuses a stored document
+  // that sets it.
+  Snapshot snapshot = 30;
+}
+
+// Snapshot splits a foreach job's steps in two. The steps before it, and the
+// job's services, see only the job's own variables, bindings and working
+// directory. The steps after it see an instance's values too, and may start
+// from a snapshot of the guest at that point. Running all of the job's steps
+// in one guest means the same.
+message Snapshot {
+  // How many of Job.steps run before the snapshot: at least one, and fewer
+  // than all of them.
+  int32 steps_before = 1;
+
+  // The fields below hold the instance's own values in an expanded job, where
+  // Job.variables, Job.bindings and Job.working_directory stay the check's.
+  // They are not authored, and a job with a foreach leaves them empty.
+
+  // Set for the steps after the snapshot, beneath each step's own variables.
+  map<string, string> variables = 2;
+
+  // Context bindings, resolved as Job.bindings are and set for the same
+  // steps. A name is either here or in variables, never in both.
+  map<string, Binding> bindings = 3;
+
+  // Replaces Job.working_directory for the steps after the snapshot. Unlike
+  // Job.working_directory it is not created for them: it must exist when the
+  // first of them starts. Empty keeps the job's.
+  string working_directory = 4;
 }
 
 // How a check contributes to the run verdict and appears on the forge.

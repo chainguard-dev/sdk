@@ -893,7 +893,13 @@ type Job struct {
 	// Reporting and blocking policy, resolved by the planner. A change cannot
 	// weaken a base check's blocking policy before merge. Synthesized jobs
 	// carry their check's policy. Not part of any action digest.
-	Policy        CheckPolicy `protobuf:"varint,29,opt,name=policy,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy" json:"policy,omitempty"`
+	Policy CheckPolicy `protobuf:"varint,29,opt,name=policy,proto3,enum=chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy" json:"policy,omitempty"`
+	// Marks the point between two steps where every instance's guest is in the
+	// same state. Authored as a `snapshot: {}` entry of `steps:`, in a check
+	// with a `foreach`. Absent leaves instance values visible to every step and
+	// service. A component that predates this field refuses a stored document
+	// that sets it.
+	Snapshot      *Snapshot `protobuf:"bytes,30,opt,name=snapshot,proto3" json:"snapshot,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1117,6 +1123,94 @@ func (x *Job) GetPolicy() CheckPolicy {
 	return CheckPolicy_CHECK_POLICY_UNSPECIFIED
 }
 
+func (x *Job) GetSnapshot() *Snapshot {
+	if x != nil {
+		return x.Snapshot
+	}
+	return nil
+}
+
+// Snapshot splits a foreach job's steps in two. The steps before it, and the
+// job's services, see only the job's own variables, bindings and working
+// directory. The steps after it see an instance's values too, and may start
+// from a snapshot of the guest at that point. Running all of the job's steps
+// in one guest means the same.
+type Snapshot struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// How many of Job.steps run before the snapshot: at least one, and fewer
+	// than all of them.
+	StepsBefore int32 `protobuf:"varint,1,opt,name=steps_before,json=stepsBefore,proto3" json:"steps_before,omitempty"`
+	// Set for the steps after the snapshot, beneath each step's own variables.
+	Variables map[string]string `protobuf:"bytes,2,rep,name=variables,proto3" json:"variables,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Context bindings, resolved as Job.bindings are and set for the same
+	// steps. A name is either here or in variables, never in both.
+	Bindings map[string]*Binding `protobuf:"bytes,3,rep,name=bindings,proto3" json:"bindings,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Replaces Job.working_directory for the steps after the snapshot. Unlike
+	// Job.working_directory it is not created for them: it must exist when the
+	// first of them starts. Empty keeps the job's.
+	WorkingDirectory string `protobuf:"bytes,4,opt,name=working_directory,json=workingDirectory,proto3" json:"working_directory,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *Snapshot) Reset() {
+	*x = Snapshot{}
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Snapshot) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Snapshot) ProtoMessage() {}
+
+func (x *Snapshot) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Snapshot.ProtoReflect.Descriptor instead.
+func (*Snapshot) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Snapshot) GetStepsBefore() int32 {
+	if x != nil {
+		return x.StepsBefore
+	}
+	return 0
+}
+
+func (x *Snapshot) GetVariables() map[string]string {
+	if x != nil {
+		return x.Variables
+	}
+	return nil
+}
+
+func (x *Snapshot) GetBindings() map[string]*Binding {
+	if x != nil {
+		return x.Bindings
+	}
+	return nil
+}
+
+func (x *Snapshot) GetWorkingDirectory() string {
+	if x != nil {
+		return x.WorkingDirectory
+	}
+	return ""
+}
+
 // Binding passes a field of the run's recorded event context
 // (workflowrun.v1.Context) to a job's steps as an environment variable.
 // Authored as a `vars:` mapping, `{context: <path>, match: [<entry>, ...]}`.
@@ -1137,7 +1231,7 @@ type Binding struct {
 
 func (x *Binding) Reset() {
 	*x = Binding{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[6]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1149,7 +1243,7 @@ func (x *Binding) String() string {
 func (*Binding) ProtoMessage() {}
 
 func (x *Binding) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[6]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1162,7 +1256,7 @@ func (x *Binding) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Binding.ProtoReflect.Descriptor instead.
 func (*Binding) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{6}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *Binding) GetPath() string {
@@ -1197,7 +1291,7 @@ type Caches struct {
 
 func (x *Caches) Reset() {
 	*x = Caches{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[7]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1209,7 +1303,7 @@ func (x *Caches) String() string {
 func (*Caches) ProtoMessage() {}
 
 func (x *Caches) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[7]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1222,7 +1316,7 @@ func (x *Caches) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Caches.ProtoReflect.Descriptor instead.
 func (*Caches) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{7}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *Caches) GetBuiltins() []string {
@@ -1261,7 +1355,7 @@ type KeyedCache struct {
 
 func (x *KeyedCache) Reset() {
 	*x = KeyedCache{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[8]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1273,7 +1367,7 @@ func (x *KeyedCache) String() string {
 func (*KeyedCache) ProtoMessage() {}
 
 func (x *KeyedCache) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[8]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1286,7 +1380,7 @@ func (x *KeyedCache) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KeyedCache.ProtoReflect.Descriptor instead.
 func (*KeyedCache) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{8}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *KeyedCache) GetKey() string {
@@ -1317,7 +1411,7 @@ type CacheDirectory struct {
 
 func (x *CacheDirectory) Reset() {
 	*x = CacheDirectory{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[9]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1329,7 +1423,7 @@ func (x *CacheDirectory) String() string {
 func (*CacheDirectory) ProtoMessage() {}
 
 func (x *CacheDirectory) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[9]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1342,7 +1436,7 @@ func (x *CacheDirectory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CacheDirectory.ProtoReflect.Descriptor instead.
 func (*CacheDirectory) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{9}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *CacheDirectory) GetPath() string {
@@ -1400,7 +1494,7 @@ type When struct {
 
 func (x *When) Reset() {
 	*x = When{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[10]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1412,7 +1506,7 @@ func (x *When) String() string {
 func (*When) ProtoMessage() {}
 
 func (x *When) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[10]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1425,7 +1519,7 @@ func (x *When) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use When.ProtoReflect.Descriptor instead.
 func (*When) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *When) GetChanged() []string {
@@ -1477,7 +1571,7 @@ type Foreach struct {
 
 func (x *Foreach) Reset() {
 	*x = Foreach{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[11]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1489,7 +1583,7 @@ func (x *Foreach) String() string {
 func (*Foreach) ProtoMessage() {}
 
 func (x *Foreach) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[11]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1502,7 +1596,7 @@ func (x *Foreach) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Foreach.ProtoReflect.Descriptor instead.
 func (*Foreach) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{11}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *Foreach) GetEntries() []*Foreach_Instance {
@@ -1566,7 +1660,7 @@ type Environment struct {
 
 func (x *Environment) Reset() {
 	*x = Environment{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[12]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1578,7 +1672,7 @@ func (x *Environment) String() string {
 func (*Environment) ProtoMessage() {}
 
 func (x *Environment) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[12]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1591,7 +1685,7 @@ func (x *Environment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Environment.ProtoReflect.Descriptor instead.
 func (*Environment) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{12}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *Environment) GetPackages() []string {
@@ -1674,7 +1768,7 @@ type Service struct {
 
 func (x *Service) Reset() {
 	*x = Service{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[13]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1686,7 +1780,7 @@ func (x *Service) String() string {
 func (*Service) ProtoMessage() {}
 
 func (x *Service) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[13]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1699,7 +1793,7 @@ func (x *Service) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Service.ProtoReflect.Descriptor instead.
 func (*Service) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{13}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Service) GetName() string {
@@ -1764,7 +1858,7 @@ type JobInput struct {
 
 func (x *JobInput) Reset() {
 	*x = JobInput{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[14]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1776,7 +1870,7 @@ func (x *JobInput) String() string {
 func (*JobInput) ProtoMessage() {}
 
 func (x *JobInput) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[14]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1789,7 +1883,7 @@ func (x *JobInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use JobInput.ProtoReflect.Descriptor instead.
 func (*JobInput) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{14}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *JobInput) GetPath() string {
@@ -1893,7 +1987,7 @@ type Git struct {
 
 func (x *Git) Reset() {
 	*x = Git{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[15]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1905,7 +1999,7 @@ func (x *Git) String() string {
 func (*Git) ProtoMessage() {}
 
 func (x *Git) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[15]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1918,7 +2012,7 @@ func (x *Git) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Git.ProtoReflect.Descriptor instead.
 func (*Git) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{15}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Git) GetRepo() string {
@@ -1969,7 +2063,7 @@ type Dataplane struct {
 
 func (x *Dataplane) Reset() {
 	*x = Dataplane{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[16]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1981,7 +2075,7 @@ func (x *Dataplane) String() string {
 func (*Dataplane) ProtoMessage() {}
 
 func (x *Dataplane) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[16]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1994,7 +2088,7 @@ func (x *Dataplane) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Dataplane.ProtoReflect.Descriptor instead.
 func (*Dataplane) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{16}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Dataplane) GetSource() string {
@@ -2027,7 +2121,7 @@ type Output struct {
 
 func (x *Output) Reset() {
 	*x = Output{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[17]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2039,7 +2133,7 @@ func (x *Output) String() string {
 func (*Output) ProtoMessage() {}
 
 func (x *Output) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[17]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2052,7 +2146,7 @@ func (x *Output) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Output.ProtoReflect.Descriptor instead.
 func (*Output) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{17}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Output) GetValue() isOutput_Value {
@@ -2136,7 +2230,7 @@ type Step struct {
 
 func (x *Step) Reset() {
 	*x = Step{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[18]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2148,7 +2242,7 @@ func (x *Step) String() string {
 func (*Step) ProtoMessage() {}
 
 func (x *Step) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[18]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2161,7 +2255,7 @@ func (x *Step) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Step.ProtoReflect.Descriptor instead.
 func (*Step) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{18}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *Step) GetId() string {
@@ -2235,7 +2329,7 @@ type Foreach_Instance struct {
 
 func (x *Foreach_Instance) Reset() {
 	*x = Foreach_Instance{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[27]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2247,7 +2341,7 @@ func (x *Foreach_Instance) String() string {
 func (*Foreach_Instance) ProtoMessage() {}
 
 func (x *Foreach_Instance) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[27]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2260,7 +2354,7 @@ func (x *Foreach_Instance) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Foreach_Instance.ProtoReflect.Descriptor instead.
 func (*Foreach_Instance) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{11, 0}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{12, 0}
 }
 
 func (x *Foreach_Instance) GetName() string {
@@ -2340,7 +2434,7 @@ type Foreach_Instance_Network struct {
 
 func (x *Foreach_Instance_Network) Reset() {
 	*x = Foreach_Instance_Network{}
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[29]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2352,7 +2446,7 @@ func (x *Foreach_Instance_Network) String() string {
 func (*Foreach_Instance_Network) ProtoMessage() {}
 
 func (x *Foreach_Instance_Network) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[29]
+	mi := &file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2365,7 +2459,7 @@ func (x *Foreach_Instance_Network) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Foreach_Instance_Network.ProtoReflect.Descriptor instead.
 func (*Foreach_Instance_Network) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{11, 0, 1}
+	return file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZIP(), []int{12, 0, 1}
 }
 
 func (x *Foreach_Instance_Network) GetEgress() []string {
@@ -2423,7 +2517,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"\aoutputs\x18\a \x03(\v2@.chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntryR\aoutputs\x1aq\n" +
 	"\fOutputsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12K\n" +
-	"\x05value\x18\x02 \x01(\v25.chainguard.platform.sandbox.v1alpha1.workflow.OutputR\x05value:\x028\x01\"\xa6\x10\n" +
+	"\x05value\x18\x02 \x01(\v25.chainguard.platform.sandbox.v1alpha1.workflow.OutputR\x05value:\x028\x01\"\xfb\x10\n" +
 	"\x03Job\x12\x14\n" +
 	"\x05needs\x18\x01 \x03(\tR\x05needs\x12\\\n" +
 	"\venvironment\x18\x04 \x01(\v2:.chainguard.platform.sandbox.v1alpha1.workflow.EnvironmentR\venvironment\x12+\n" +
@@ -2453,7 +2547,8 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"nestedVirt\x12c\n" +
 	"\x0eauto_resources\x18\x1b \x01(\v2<.chainguard.platform.sandbox.v1alpha1.workflow.AutoResourcesR\rautoResources\x12\x1a\n" +
 	"\bschedule\x18\x1c \x01(\tR\bschedule\x12R\n" +
-	"\x06policy\x18\x1d \x01(\x0e2:.chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicyR\x06policy\x1aq\n" +
+	"\x06policy\x18\x1d \x01(\x0e2:.chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicyR\x06policy\x12S\n" +
+	"\bsnapshot\x18\x1e \x01(\v27.chainguard.platform.sandbox.v1alpha1.workflow.SnapshotR\bsnapshot\x1aq\n" +
 	"\fOutputsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12K\n" +
 	"\x05value\x18\x02 \x01(\v25.chainguard.platform.sandbox.v1alpha1.workflow.OutputR\x05value:\x028\x01\x1a<\n" +
@@ -2462,7 +2557,18 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1as\n" +
 	"\rBindingsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12L\n" +
-	"\x05value\x18\x02 \x01(\v26.chainguard.platform.sandbox.v1alpha1.workflow.BindingR\x05value:\x028\x01J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\tconditionR\bstrategyR\x02on\"7\n" +
+	"\x05value\x18\x02 \x01(\v26.chainguard.platform.sandbox.v1alpha1.workflow.BindingR\x05value:\x028\x01J\x04\b\x02\x10\x03J\x04\b\x03\x10\x04R\tconditionR\bstrategyR\x02on\"\xd6\x03\n" +
+	"\bSnapshot\x12!\n" +
+	"\fsteps_before\x18\x01 \x01(\x05R\vstepsBefore\x12d\n" +
+	"\tvariables\x18\x02 \x03(\v2F.chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.VariablesEntryR\tvariables\x12a\n" +
+	"\bbindings\x18\x03 \x03(\v2E.chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntryR\bbindings\x12+\n" +
+	"\x11working_directory\x18\x04 \x01(\tR\x10workingDirectory\x1a<\n" +
+	"\x0eVariablesEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1as\n" +
+	"\rBindingsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12L\n" +
+	"\x05value\x18\x02 \x01(\v26.chainguard.platform.sandbox.v1alpha1.workflow.BindingR\x05value:\x028\x01\"7\n" +
 	"\aBinding\x12\x12\n" +
 	"\x04path\x18\x01 \x01(\tR\x04path\x12\x18\n" +
 	"\amatches\x18\x02 \x03(\tR\amatches\"\xd2\x02\n" +
@@ -2604,7 +2710,7 @@ func file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDescGZ
 }
 
 var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_goTypes = []any{
 	(AutoKnob)(0),                     // 0: chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
 	(CheckPolicy)(0),                  // 1: chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
@@ -2618,95 +2724,102 @@ var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_goTypes = 
 	(*Platform)(nil),                  // 9: chainguard.platform.sandbox.v1alpha1.workflow.Platform
 	(*Plan)(nil),                      // 10: chainguard.platform.sandbox.v1alpha1.workflow.Plan
 	(*Job)(nil),                       // 11: chainguard.platform.sandbox.v1alpha1.workflow.Job
-	(*Binding)(nil),                   // 12: chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	(*Caches)(nil),                    // 13: chainguard.platform.sandbox.v1alpha1.workflow.Caches
-	(*KeyedCache)(nil),                // 14: chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
-	(*CacheDirectory)(nil),            // 15: chainguard.platform.sandbox.v1alpha1.workflow.CacheDirectory
-	(*When)(nil),                      // 16: chainguard.platform.sandbox.v1alpha1.workflow.When
-	(*Foreach)(nil),                   // 17: chainguard.platform.sandbox.v1alpha1.workflow.Foreach
-	(*Environment)(nil),               // 18: chainguard.platform.sandbox.v1alpha1.workflow.Environment
-	(*Service)(nil),                   // 19: chainguard.platform.sandbox.v1alpha1.workflow.Service
-	(*JobInput)(nil),                  // 20: chainguard.platform.sandbox.v1alpha1.workflow.JobInput
-	(*Git)(nil),                       // 21: chainguard.platform.sandbox.v1alpha1.workflow.Git
-	(*Dataplane)(nil),                 // 22: chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
-	(*Output)(nil),                    // 23: chainguard.platform.sandbox.v1alpha1.workflow.Output
-	(*Step)(nil),                      // 24: chainguard.platform.sandbox.v1alpha1.workflow.Step
-	nil,                               // 25: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry
-	nil,                               // 26: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry
-	nil,                               // 27: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry
-	nil,                               // 28: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry
-	nil,                               // 29: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
-	nil,                               // 30: chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
-	nil,                               // 31: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry
-	nil,                               // 32: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry
-	(*Foreach_Instance)(nil),          // 33: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
-	nil,                               // 34: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
-	(*Foreach_Instance_Network)(nil),  // 35: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
-	nil,                               // 36: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
-	nil,                               // 37: chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
-	nil,                               // 38: chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
-	nil,                               // 39: chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
-	(*durationpb.Duration)(nil),       // 40: google.protobuf.Duration
-	(*environment.KernelModules)(nil), // 41: chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	(*Snapshot)(nil),                  // 12: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot
+	(*Binding)(nil),                   // 13: chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	(*Caches)(nil),                    // 14: chainguard.platform.sandbox.v1alpha1.workflow.Caches
+	(*KeyedCache)(nil),                // 15: chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
+	(*CacheDirectory)(nil),            // 16: chainguard.platform.sandbox.v1alpha1.workflow.CacheDirectory
+	(*When)(nil),                      // 17: chainguard.platform.sandbox.v1alpha1.workflow.When
+	(*Foreach)(nil),                   // 18: chainguard.platform.sandbox.v1alpha1.workflow.Foreach
+	(*Environment)(nil),               // 19: chainguard.platform.sandbox.v1alpha1.workflow.Environment
+	(*Service)(nil),                   // 20: chainguard.platform.sandbox.v1alpha1.workflow.Service
+	(*JobInput)(nil),                  // 21: chainguard.platform.sandbox.v1alpha1.workflow.JobInput
+	(*Git)(nil),                       // 22: chainguard.platform.sandbox.v1alpha1.workflow.Git
+	(*Dataplane)(nil),                 // 23: chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
+	(*Output)(nil),                    // 24: chainguard.platform.sandbox.v1alpha1.workflow.Output
+	(*Step)(nil),                      // 25: chainguard.platform.sandbox.v1alpha1.workflow.Step
+	nil,                               // 26: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry
+	nil,                               // 27: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry
+	nil,                               // 28: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry
+	nil,                               // 29: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry
+	nil,                               // 30: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
+	nil,                               // 31: chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
+	nil,                               // 32: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry
+	nil,                               // 33: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.VariablesEntry
+	nil,                               // 34: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry
+	nil,                               // 35: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry
+	(*Foreach_Instance)(nil),          // 36: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
+	nil,                               // 37: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
+	(*Foreach_Instance_Network)(nil),  // 38: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
+	nil,                               // 39: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
+	nil,                               // 40: chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
+	nil,                               // 41: chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
+	nil,                               // 42: chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
+	(*durationpb.Duration)(nil),       // 43: google.protobuf.Duration
+	(*environment.KernelModules)(nil), // 44: chainguard.platform.sandbox.v1alpha1.environment.KernelModules
 }
 var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_depIdxs = []int32{
-	25, // 0: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.jobs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry
-	26, // 1: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.plans:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry
-	27, // 2: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.resource_classes:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry
+	26, // 0: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.jobs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry
+	27, // 1: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.plans:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry
+	28, // 2: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.resource_classes:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry
 	7,  // 3: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
 	0,  // 4: chainguard.platform.sandbox.v1alpha1.workflow.AutoResources.knob:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoKnob
 	9,  // 5: chainguard.platform.sandbox.v1alpha1.workflow.AutoResources.platform:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Platform
 	9,  // 6: chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass.platform:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Platform
-	18, // 7: chainguard.platform.sandbox.v1alpha1.workflow.Plan.environment:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment
+	19, // 7: chainguard.platform.sandbox.v1alpha1.workflow.Plan.environment:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment
 	3,  // 8: chainguard.platform.sandbox.v1alpha1.workflow.Plan.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.NetworkMode
 	4,  // 9: chainguard.platform.sandbox.v1alpha1.workflow.Plan.egress_policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.EgressViolation
-	28, // 10: chainguard.platform.sandbox.v1alpha1.workflow.Plan.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry
-	18, // 11: chainguard.platform.sandbox.v1alpha1.workflow.Job.environment:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment
-	20, // 12: chainguard.platform.sandbox.v1alpha1.workflow.Job.inputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.JobInput
-	24, // 13: chainguard.platform.sandbox.v1alpha1.workflow.Job.steps:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step
-	29, // 14: chainguard.platform.sandbox.v1alpha1.workflow.Job.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
-	17, // 15: chainguard.platform.sandbox.v1alpha1.workflow.Job.foreach:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach
-	30, // 16: chainguard.platform.sandbox.v1alpha1.workflow.Job.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
-	40, // 17: chainguard.platform.sandbox.v1alpha1.workflow.Job.timeout:type_name -> google.protobuf.Duration
+	29, // 10: chainguard.platform.sandbox.v1alpha1.workflow.Plan.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry
+	19, // 11: chainguard.platform.sandbox.v1alpha1.workflow.Job.environment:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment
+	21, // 12: chainguard.platform.sandbox.v1alpha1.workflow.Job.inputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.JobInput
+	25, // 13: chainguard.platform.sandbox.v1alpha1.workflow.Job.steps:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step
+	30, // 14: chainguard.platform.sandbox.v1alpha1.workflow.Job.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
+	18, // 15: chainguard.platform.sandbox.v1alpha1.workflow.Job.foreach:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach
+	31, // 16: chainguard.platform.sandbox.v1alpha1.workflow.Job.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
+	43, // 17: chainguard.platform.sandbox.v1alpha1.workflow.Job.timeout:type_name -> google.protobuf.Duration
 	2,  // 18: chainguard.platform.sandbox.v1alpha1.workflow.Job.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
 	3,  // 19: chainguard.platform.sandbox.v1alpha1.workflow.Job.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.NetworkMode
 	4,  // 20: chainguard.platform.sandbox.v1alpha1.workflow.Job.egress_policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.EgressViolation
-	16, // 21: chainguard.platform.sandbox.v1alpha1.workflow.Job.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
+	17, // 21: chainguard.platform.sandbox.v1alpha1.workflow.Job.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
 	5,  // 22: chainguard.platform.sandbox.v1alpha1.workflow.Job.github_token:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.GitHubTokenAccess
 	2,  // 23: chainguard.platform.sandbox.v1alpha1.workflow.Job.triggers:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
-	13, // 24: chainguard.platform.sandbox.v1alpha1.workflow.Job.caches:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches
-	31, // 25: chainguard.platform.sandbox.v1alpha1.workflow.Job.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry
+	14, // 24: chainguard.platform.sandbox.v1alpha1.workflow.Job.caches:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches
+	32, // 25: chainguard.platform.sandbox.v1alpha1.workflow.Job.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry
 	7,  // 26: chainguard.platform.sandbox.v1alpha1.workflow.Job.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
 	1,  // 27: chainguard.platform.sandbox.v1alpha1.workflow.Job.policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
-	15, // 28: chainguard.platform.sandbox.v1alpha1.workflow.Caches.directories:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CacheDirectory
-	32, // 29: chainguard.platform.sandbox.v1alpha1.workflow.Caches.keyed:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry
-	33, // 30: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.entries:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
-	37, // 31: chainguard.platform.sandbox.v1alpha1.workflow.Environment.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
-	19, // 32: chainguard.platform.sandbox.v1alpha1.workflow.Environment.services:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service
-	41, // 33: chainguard.platform.sandbox.v1alpha1.workflow.Environment.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
-	38, // 34: chainguard.platform.sandbox.v1alpha1.workflow.Service.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
-	21, // 35: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.git:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Git
-	22, // 36: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.dataplane:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
-	39, // 37: chainguard.platform.sandbox.v1alpha1.workflow.Step.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
-	11, // 38: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job
-	10, // 39: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan
-	8,  // 40: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass
-	23, // 41: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
-	23, // 42: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
-	12, // 43: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	14, // 44: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
-	16, // 45: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
-	34, // 46: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
-	40, // 47: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.timeout:type_name -> google.protobuf.Duration
-	35, // 48: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
-	36, // 49: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
-	7,  // 50: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
-	12, // 51: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	52, // [52:52] is the sub-list for method output_type
-	52, // [52:52] is the sub-list for method input_type
-	52, // [52:52] is the sub-list for extension type_name
-	52, // [52:52] is the sub-list for extension extendee
-	0,  // [0:52] is the sub-list for field type_name
+	12, // 28: chainguard.platform.sandbox.v1alpha1.workflow.Job.snapshot:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot
+	33, // 29: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.VariablesEntry
+	34, // 30: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry
+	16, // 31: chainguard.platform.sandbox.v1alpha1.workflow.Caches.directories:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CacheDirectory
+	35, // 32: chainguard.platform.sandbox.v1alpha1.workflow.Caches.keyed:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry
+	36, // 33: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.entries:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
+	40, // 34: chainguard.platform.sandbox.v1alpha1.workflow.Environment.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
+	20, // 35: chainguard.platform.sandbox.v1alpha1.workflow.Environment.services:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service
+	44, // 36: chainguard.platform.sandbox.v1alpha1.workflow.Environment.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	41, // 37: chainguard.platform.sandbox.v1alpha1.workflow.Service.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
+	22, // 38: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.git:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Git
+	23, // 39: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.dataplane:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
+	42, // 40: chainguard.platform.sandbox.v1alpha1.workflow.Step.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
+	11, // 41: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job
+	10, // 42: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan
+	8,  // 43: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass
+	24, // 44: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
+	24, // 45: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
+	13, // 46: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	13, // 47: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	15, // 48: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
+	17, // 49: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
+	37, // 50: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
+	43, // 51: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.timeout:type_name -> google.protobuf.Duration
+	38, // 52: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
+	39, // 53: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
+	7,  // 54: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
+	13, // 55: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	56, // [56:56] is the sub-list for method output_type
+	56, // [56:56] is the sub-list for method input_type
+	56, // [56:56] is the sub-list for extension type_name
+	56, // [56:56] is the sub-list for extension extendee
+	0,  // [0:56] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_init() }
@@ -2714,13 +2827,13 @@ func file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_init() {
 	if File_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto != nil {
 		return
 	}
-	file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[11].OneofWrappers = []any{}
-	file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[14].OneofWrappers = []any{
+	file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[12].OneofWrappers = []any{}
+	file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[15].OneofWrappers = []any{
 		(*JobInput_Git)(nil),
 		(*JobInput_Tree)(nil),
 		(*JobInput_Dataplane)(nil),
 	}
-	file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[17].OneofWrappers = []any{
+	file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_msgTypes[18].OneofWrappers = []any{
 		(*Output_Expression)(nil),
 		(*Output_Path)(nil),
 	}
@@ -2730,7 +2843,7 @@ func file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc), len(file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   34,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
