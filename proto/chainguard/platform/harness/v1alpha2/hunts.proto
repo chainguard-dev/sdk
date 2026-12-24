@@ -242,12 +242,12 @@ message CreateHuntRequest {
 
   // report_public_key pins the hunt's customer key: the DER
   // SubjectPublicKeyInfo of an RSA-OAEP-3072 key, the key the report key is
-  // wrapped to at download. The customer holds the private half. Unset, the
-  // hunt has no pinned key, and each download of its report names a one-time
-  // key, GetReportRequest.report_public_key. Until the harness stops pinning
-  // hunts to their uploads' key, as UploadSet.upload_ids describes, an unset
-  // report_public_key pins that key instead. HuntMetadata.customer_key_sha256
-  // says which key, if any, the hunt pinned.
+  // wrapped to at download. The customer holds the private half. The key is
+  // the hunt's own, whether or not its uploads carry one
+  // (CreateUploadRequest.report_public_key). Unset, the hunt has no pinned
+  // key, and each download of its report names a one-time key,
+  // GetReportRequest.report_public_key. HuntMetadata.customer_key_sha256 says
+  // which key, if any, the hunt pinned.
   //
   // A key that harness.ParseReportPublicKey refuses (not DER, not RSA-3072,
   // or unusable with RSA-OAEP-SHA256) fails with INVALID_ARGUMENT. Until the
@@ -263,11 +263,9 @@ message UploadSet {
   // named twice, NOT_FOUND for an id not in the organization, and
   // FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY.
   //
-  // Until the harness stops pinning hunts to their uploads' key, a hunt
-  // created without CreateHuntRequest.report_public_key pins the key its
-  // uploads share (CreateUploadRequest.report_public_key), and fails with
-  // FAILED_PRECONDITION when the uploads carry different keys, or some carry
-  // a key and some don't.
+  // A hunt may combine uploads with and without a report key: an upload's
+  // key never pins the hunt, as CreateHuntRequest.report_public_key
+  // describes.
   repeated string upload_ids = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
