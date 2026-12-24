@@ -121,30 +121,23 @@ func TestKeySHA256(t *testing.T) {
 	}
 }
 
-// reportZip is a minimal report the format admits, zipped as the pipeline
-// zips one.
+// reportZip is a customer report package as the harness writes it.
 func reportZip(t *testing.T) []byte {
 	t.Helper()
-	start := time.Date(2026, time.November, 30, 10, 0, 0, 0, time.UTC)
-	yml, err := report.Encode(&report.Record{
-		Format: report.Format,
-		Hunt: report.HuntSummary{
-			Status:  report.StatusRootEnded,
-			Sources: []report.Source{{TreeSHA256: hexSHA256(randomBytes(t, 8)), Files: 1, Bytes: 9}},
-			Started: start,
-			Ended:   start.Add(time.Hour),
-		},
-		Found: report.Found{Prose: "nothing found"},
-	})
+	z, err := os.ReadFile("../report/testdata/package.zip")
 	if err != nil {
-		t.Fatalf("Encode: %v", err)
+		t.Fatal(err)
 	}
+	return z
+}
+
+// zipOf zips entries as the harness does: in order, deflated, with its
+// fixed timestamp.
+func zipOf(t *testing.T, entries []report.Entry) []byte {
+	t.Helper()
 	var b bytes.Buffer
 	zw := zip.NewWriter(&b)
-	for _, e := range []report.Entry{
-		{Name: report.RecordPath, Data: yml},
-		{Name: report.MarkdownPath, Data: []byte("# Report\n\n" + strings.Repeat("Nothing found. ", 64))},
-	} {
+	for _, e := range entries {
 		w, err := zw.CreateHeader(&zip.FileHeader{Name: e.Name, Method: zip.Deflate, Modified: time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)})
 		if err != nil {
 			t.Fatalf("CreateHeader: %v", err)
@@ -319,11 +312,11 @@ func newSealedReport(t *testing.T, customer *rsa.PrivateKey) sealedReport {
 func TestFetchOpen(t *testing.T) {
 	customer, _ := keys(t)
 	s := newSealedReport(t, customer)
-	archive, err := report.Read(bytes.NewReader(s.zip), int64(len(s.zip)))
+	pkg, err := report.ReadPackage(bytes.NewReader(s.zip), int64(len(s.zip)))
 	if err != nil {
-		t.Fatalf("report.Read of the test zip: %v", err)
+		t.Fatalf("report.ReadPackage of the test zip: %v", err)
 	}
-	want := &reportopen.Report{Archive: archive}
+	want := &reportopen.Report{Package: pkg}
 	type sealedInfo struct{ SHA256, CustomerKeySHA256 string }
 	wantInfo := sealedInfo{SHA256: hexSHA256(s.object), CustomerKeySHA256: fingerprint(t, customer)}
 
@@ -660,36 +653,15 @@ func TestOpenLegacyReport(t *testing.T) {
 	})
 }
 
-// TestOpenPackage opens a customer report package, a zip with no report.yaml.
+// TestOpenPackage opens a customer report package, and refuses any other zip
+// with ReadPackage's error, a harness-report-v1alpha1 zip included.
 func TestOpenPackage(t *testing.T) {
 	customer, _ := keys(t)
 	keySHA := fingerprint(t, customer)
 	s := newSealedReport(t, customer)
-	// A customer report package as the harness writes it.
-	golden, err := os.ReadFile("../report/testdata/package.zip")
-	if err != nil {
-		t.Fatal(err)
-	}
-	pkg, err := report.ReadPackage(bytes.NewReader(golden), int64(len(golden)))
+	pkg, err := report.ReadPackage(bytes.NewReader(s.zip), int64(len(s.zip)))
 	if err != nil {
 		t.Fatalf("report.ReadPackage of the golden zip: %v", err)
-	}
-	rezip := func(entries []report.Entry) []byte {
-		var b bytes.Buffer
-		zw := zip.NewWriter(&b)
-		for _, e := range entries {
-			w, err := zw.CreateHeader(&zip.FileHeader{Name: e.Name, Method: zip.Deflate, Modified: time.Date(1980, time.January, 1, 0, 0, 0, 0, time.UTC)})
-			if err != nil {
-				t.Fatalf("CreateHeader: %v", err)
-			}
-			if _, err := w.Write(e.Data); err != nil {
-				t.Fatalf("Write: %v", err)
-			}
-		}
-		if err := zw.Close(); err != nil {
-			t.Fatalf("zip Close: %v", err)
-		}
-		return b.Bytes()
 	}
 
 	for _, tc := range []struct {
@@ -700,21 +672,26 @@ func TestOpenPackage(t *testing.T) {
 		wantEntry  string
 	}{{
 		name:      "the four files",
-		plaintext: golden,
+		plaintext: s.zip,
 		want:      &reportopen.Report{Package: pkg},
 	}, {
 		name:       "three of the four files",
-		plaintext:  rezip(pkg.Files()[:3]),
+		plaintext:  zipOf(t, pkg.Files()[:3]),
 		wantReason: report.ReasonMissingEntry,
 		wantEntry:  "cvss-proposals.md",
 	}, {
 		name:       "a report.md alone",
-		plaintext:  rezip(pkg.Files()[:1]),
+		plaintext:  zipOf(t, pkg.Files()[:1]),
 		wantReason: report.ReasonMissingEntry,
 		wantEntry:  "findings-register.md",
 	}, {
-		name:       "a v1alpha1 report missing its report.yaml",
-		plaintext:  rezip([]report.Entry{pkg.Files()[0], {Name: "findings/F-001/poc.sh", Data: []byte("true\n")}}),
+		name:       "a harness-report-v1alpha1 zip",
+		plaintext:  zipOf(t, []report.Entry{{Name: "report.yaml", Data: []byte(v1alpha1Record)}, pkg.Files()[0]}),
+		wantReason: report.ReasonUnexpectedEntry,
+		wantEntry:  "report.yaml",
+	}, {
+		name:       "a v1alpha1 zip missing its report.yaml",
+		plaintext:  zipOf(t, []report.Entry{pkg.Files()[0], {Name: "findings/F-001/poc.sh", Data: []byte("true\n")}}),
 		wantReason: report.ReasonUnexpectedEntry,
 		wantEntry:  "findings/F-001/poc.sh",
 	}} {
@@ -722,12 +699,7 @@ func TestOpenPackage(t *testing.T) {
 			got, err := fetch(t, seal(t, s.dek, runObjectTag, s.hunt, "report", tc.plaintext), s.wrapped, keySHA).Open(customer)
 			if tc.wantReason != "" {
 				if re, ok := errors.AsType[*report.Error](err); !ok || re.Reason != tc.wantReason || re.Entry != tc.wantEntry || got != nil {
-					t.Errorf("Open: got (%v, %v), want a %s report.Error for %s", got, err, tc.wantReason, tc.wantEntry)
-				}
-				// Read's error and ReadPackage's name different entries, so the
-				// message has to say that the zip matched neither format.
-				if err == nil || !strings.Contains(err.Error(), "neither") {
-					t.Errorf("Open: got %v, want it to say the zip is neither format", err)
+					t.Errorf("Open: got (%+v, %v), want a %s report.Error for %s", got, err, tc.wantReason, tc.wantEntry)
 				}
 				return
 			}
@@ -740,6 +712,26 @@ func TestOpenPackage(t *testing.T) {
 		})
 	}
 }
+
+// v1alpha1Record is a valid harness-report-v1alpha1 report.yaml, which Open
+// read before the customer package replaced that format.
+const v1alpha1Record = `format: harness-report-v1alpha1
+assessment:
+  verdict: not-viable
+  summary: needs a GPU
+  missing:
+    - {category: hardware, impact: blocker, detail: no GPU}
+hunt:
+  status: not-viable
+  sources:
+    - {tree_sha256: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef, dirty: false, include_ignored: false, files: 1, bytes: 2}
+  started: 2026-11-30T10:00:00Z
+  ended: 2026-11-30T11:00:00Z
+found: {}
+explored:
+  acts: {explored: 0, declined: 0, idle: 0, errored: 0, stopped: 0, cut: 0}
+limits: {declined: 0, errored: 0, untested: 0}
+`
 
 // TestOpenKeyInAnotherEncoding opens a report whose key the customer uploaded
 // in a DER encoding Go parses but does not write: the server names that key
@@ -771,9 +763,9 @@ func TestOpenKeyInAnotherEncoding(t *testing.T) {
 		t.Fatal("the uploaded encoding hashes as KeySHA256 does; the test checks nothing")
 	}
 	s := newSealedReport(t, customer)
-	archive, err := report.Read(bytes.NewReader(s.zip), int64(len(s.zip)))
+	pkg, err := report.ReadPackage(bytes.NewReader(s.zip), int64(len(s.zip)))
 	if err != nil {
-		t.Fatalf("report.Read of the test zip: %v", err)
+		t.Fatalf("report.ReadPackage of the test zip: %v", err)
 	}
 
 	for _, tc := range []struct {
@@ -784,7 +776,7 @@ func TestOpenKeyInAnotherEncoding(t *testing.T) {
 	}{{
 		name:    "the report key wrapped to it",
 		wrapped: s.wrapped,
-		want:    &reportopen.Report{Archive: archive},
+		want:    &reportopen.Report{Package: pkg},
 	}, {
 		name:    "a report key wrapped to it for another hunt",
 		wrapped: wrap(t, &customer.PublicKey, customerReportKeyTag, newHunt(t), s.dek),
@@ -838,11 +830,11 @@ func downloadServer(s sealedReport, page int) *fakeReports {
 func TestDownload(t *testing.T) {
 	customer, _ := keys(t)
 	s := newSealedReport(t, customer)
-	archive, err := report.Read(bytes.NewReader(s.zip), int64(len(s.zip)))
+	pkg, err := report.ReadPackage(bytes.NewReader(s.zip), int64(len(s.zip)))
 	if err != nil {
-		t.Fatalf("report.Read of the test zip: %v", err)
+		t.Fatalf("report.ReadPackage of the test zip: %v", err)
 	}
-	want := &reportopen.Report{Archive: archive}
+	want := &reportopen.Report{Package: pkg}
 
 	for _, page := range []int{len(s.object), testChunkSize + 16} {
 		t.Run(fmt.Sprintf("parts of %d bytes", page), func(t *testing.T) {

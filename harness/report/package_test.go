@@ -128,9 +128,9 @@ func TestReadPackage(t *testing.T) {
 		wantEntry: "cvss-proposals.md",
 	}, {
 		name:      "a v1alpha1 report",
-		zip:       zipped(t, append([]Entry{{Name: RecordPath, Data: []byte(minimal)}}, files...)),
+		zip:       zipped(t, append([]Entry{{Name: "report.yaml", Data: []byte("format: harness-report-v1alpha1\n")}}, files...)),
 		wantErr:   ReasonUnexpectedEntry,
-		wantEntry: RecordPath,
+		wantEntry: "report.yaml",
 	}, {
 		name:      "an oversized file",
 		zip:       zipped(t, files),

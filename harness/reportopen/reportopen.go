@@ -70,9 +70,6 @@ var zipMagic = []byte("PK\x03\x04")
 
 // Report is an opened hunt report. Exactly one of its fields is set.
 type Report struct {
-	// Archive is the report's harness-report-v1alpha1 zip, checked and
-	// unpacked by [report.Read].
-	Archive *report.Archive
 	// Package is a customer report package: a zip of the four files an
 	// operator releases, checked and unpacked by [report.ReadPackage].
 	Package *report.Package
@@ -246,21 +243,18 @@ func firstPart(part *harnesspb.Report) (*Sealed, error) {
 }
 
 // Open decrypts the report with key, the customer's report private key. A
-// report that starts as a zip is read as a harness-report-v1alpha1 zip into
-// [Report.Archive], or, when it holds no report.yaml, as a customer report
-// package into [Report.Package]. Any other report is a legacy report.md,
-// returned in [Report.Markdown].
+// report that starts as a zip is read as a customer report package into
+// [Report.Package]. Any other report is a legacy report.md, returned in
+// [Report.Markdown].
 //
 // It fails with [ErrKeyMismatch], naming both keys' fingerprints, when key is
 // not the key the report was sealed to; with [ErrForeignReportKey] when the
 // wrapped report key does not open, or is not bound to the report's hunt;
 // with [ErrNotSealedReport] when the object is not sealed as a hunt report;
 // with [ErrTampered] when it fails to authenticate; with [ErrEmptyReport]
-// when the report has no content; and with [ErrHiddenZip] when a report that
-// does not start as a zip holds one. A zip that both [report.Read] and
-// [report.ReadPackage] refuse fails with an [*report.Error]: ReadPackage's,
-// wrapped to say neither format matched, when the zip holds no report.yaml,
-// and Read's otherwise.
+// when the report has no content; with [ErrHiddenZip] when a report that
+// does not start as a zip holds one; and with an [*report.Error] for a zip
+// [report.ReadPackage] refuses.
 func (s *Sealed) Open(key *rsa.PrivateKey) (*Report, error) {
 	if key == nil {
 		return nil, errors.New("no report private key")
@@ -292,18 +286,11 @@ func (s *Sealed) Open(key *rsa.PrivateKey) (*Report, error) {
 	case len(plaintext) == 0:
 		return nil, ErrEmptyReport
 	case bytes.HasPrefix(plaintext, zipMagic):
-		a, err := report.Read(bytes.NewReader(plaintext), int64(len(plaintext)))
-		if re, ok := errors.AsType[*report.Error](err); ok && re.Reason == report.ReasonMissingEntry && re.Entry == report.RecordPath {
-			p, err := report.ReadPackage(bytes.NewReader(plaintext), int64(len(plaintext)))
-			if err != nil {
-				return nil, fmt.Errorf("the zip is neither a harness-report-v1alpha1 zip, having no %s, nor a customer report package: %w", report.RecordPath, err)
-			}
-			return &Report{Package: p}, nil
-		}
+		p, err := report.ReadPackage(bytes.NewReader(plaintext), int64(len(plaintext)))
 		if err != nil {
 			return nil, err
 		}
-		return &Report{Archive: a}, nil
+		return &Report{Package: p}, nil
 	case bytes.Contains(plaintext, []byte("PK\x05\x06")):
 		return nil, ErrHiddenZip
 	default:
