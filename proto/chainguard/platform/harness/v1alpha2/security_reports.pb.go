@@ -36,7 +36,8 @@ const (
 	SecurityReportState_SECURITY_REPORT_STATE_UNSPECIFIED SecurityReportState = 0
 	// Queued, or being checked.
 	SecurityReportState_SECURITY_REPORT_STATE_CHECKING SecurityReportState = 1
-	// The check needs an answer from the maintainer.
+	// The check needs an answer from the maintainer, in private_details.decision.
+	// Nothing can be approved until AnswerSecurityReport has it.
 	SecurityReportState_SECURITY_REPORT_STATE_QUESTION SecurityReportState = 2
 	// The check ended. There is a draft to approve, unless the report could not
 	// be checked: then next and draft are unset, and private_details.notes says
@@ -176,6 +177,9 @@ const (
 	SecurityReportVerdict_SECURITY_REPORT_VERDICT_DUPLICATE SecurityReportVerdict = 4
 	// The check could not tell.
 	SecurityReportVerdict_SECURITY_REPORT_VERDICT_NOT_SURE SecurityReportVerdict = 5
+	// The report describes what happens, and whether that is a vulnerability is
+	// the maintainer's decision. It stays the verdict once they have answered.
+	SecurityReportVerdict_SECURITY_REPORT_VERDICT_YOUR_CALL SecurityReportVerdict = 6
 )
 
 // Enum value maps for SecurityReportVerdict.
@@ -187,6 +191,7 @@ var (
 		3: "SECURITY_REPORT_VERDICT_ALREADY_FIXED",
 		4: "SECURITY_REPORT_VERDICT_DUPLICATE",
 		5: "SECURITY_REPORT_VERDICT_NOT_SURE",
+		6: "SECURITY_REPORT_VERDICT_YOUR_CALL",
 	}
 	SecurityReportVerdict_value = map[string]int32{
 		"SECURITY_REPORT_VERDICT_UNSPECIFIED":   0,
@@ -195,6 +200,7 @@ var (
 		"SECURITY_REPORT_VERDICT_ALREADY_FIXED": 3,
 		"SECURITY_REPORT_VERDICT_DUPLICATE":     4,
 		"SECURITY_REPORT_VERDICT_NOT_SURE":      5,
+		"SECURITY_REPORT_VERDICT_YOUR_CALL":     6,
 	}
 )
 
@@ -223,6 +229,59 @@ func (x SecurityReportVerdict) Number() protoreflect.EnumNumber {
 // Deprecated: Use SecurityReportVerdict.Descriptor instead.
 func (SecurityReportVerdict) EnumDescriptor() ([]byte, []int) {
 	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{2}
+}
+
+// SecurityReportChoice is whether a report is a vulnerability.
+type SecurityReportChoice int32
+
+const (
+	// Not set.
+	SecurityReportChoice_SECURITY_REPORT_CHOICE_UNSPECIFIED SecurityReportChoice = 0
+	// It is a vulnerability.
+	SecurityReportChoice_SECURITY_REPORT_CHOICE_VULNERABILITY SecurityReportChoice = 1
+	// It is just a bug.
+	SecurityReportChoice_SECURITY_REPORT_CHOICE_BUG SecurityReportChoice = 2
+)
+
+// Enum value maps for SecurityReportChoice.
+var (
+	SecurityReportChoice_name = map[int32]string{
+		0: "SECURITY_REPORT_CHOICE_UNSPECIFIED",
+		1: "SECURITY_REPORT_CHOICE_VULNERABILITY",
+		2: "SECURITY_REPORT_CHOICE_BUG",
+	}
+	SecurityReportChoice_value = map[string]int32{
+		"SECURITY_REPORT_CHOICE_UNSPECIFIED":   0,
+		"SECURITY_REPORT_CHOICE_VULNERABILITY": 1,
+		"SECURITY_REPORT_CHOICE_BUG":           2,
+	}
+)
+
+func (x SecurityReportChoice) Enum() *SecurityReportChoice {
+	p := new(SecurityReportChoice)
+	*p = x
+	return p
+}
+
+func (x SecurityReportChoice) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SecurityReportChoice) Descriptor() protoreflect.EnumDescriptor {
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes[3].Descriptor()
+}
+
+func (SecurityReportChoice) Type() protoreflect.EnumType {
+	return &file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes[3]
+}
+
+func (x SecurityReportChoice) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SecurityReportChoice.Descriptor instead.
+func (SecurityReportChoice) EnumDescriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{3}
 }
 
 // SecurityReportRelatedKind is what an item has to do with a report. Kinds may
@@ -264,11 +323,11 @@ func (x SecurityReportRelatedKind) String() string {
 }
 
 func (SecurityReportRelatedKind) Descriptor() protoreflect.EnumDescriptor {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes[3].Descriptor()
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes[4].Descriptor()
 }
 
 func (SecurityReportRelatedKind) Type() protoreflect.EnumType {
-	return &file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes[3]
+	return &file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes[4]
 }
 
 func (x SecurityReportRelatedKind) Number() protoreflect.EnumNumber {
@@ -277,7 +336,7 @@ func (x SecurityReportRelatedKind) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use SecurityReportRelatedKind.Descriptor instead.
 func (SecurityReportRelatedKind) EnumDescriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{3}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{4}
 }
 
 // SubmitSecurityReportRequest is a private GitHub security advisory, as the
@@ -304,7 +363,8 @@ type SubmitSecurityReportRequest struct {
 	// report_time is when the advisory was created.
 	ReportTime *timestamppb.Timestamp `protobuf:"bytes,9,opt,name=report_time,json=reportTime,proto3" json:"report_time,omitempty"`
 	// threat_model is the project's own account of what it does and does not
-	// treat as a vulnerability. It is used only when the repository has none.
+	// treat as a vulnerability. It is used only for what the repository's own
+	// leaves open.
 	ThreatModel string `protobuf:"bytes,10,opt,name=threat_model,json=threatModel,proto3" json:"threat_model,omitempty"`
 	// recheck queues another check of a report that was already checked. It
 	// counts against the caller's daily limit.
@@ -597,6 +657,81 @@ func (x *GetSecurityReportRequest) GetId() string {
 	return ""
 }
 
+// AnswerSecurityReportRequest says whether one report is a vulnerability.
+type AnswerSecurityReportRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is SecurityReport.id.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// digest is SecurityReport.digest, as the caller read it with the question or
+	// the draft.
+	Digest string `protobuf:"bytes,2,opt,name=digest,proto3" json:"digest,omitempty"`
+	// choice is the answer.
+	Choice SecurityReportChoice `protobuf:"varint,3,opt,name=choice,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityReportChoice" json:"choice,omitempty"`
+	// reason is why, for the caller's own record. It is never posted, and is
+	// deleted with the report.
+	Reason        string `protobuf:"bytes,4,opt,name=reason,proto3" json:"reason,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AnswerSecurityReportRequest) Reset() {
+	*x = AnswerSecurityReportRequest{}
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AnswerSecurityReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AnswerSecurityReportRequest) ProtoMessage() {}
+
+func (x *AnswerSecurityReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AnswerSecurityReportRequest.ProtoReflect.Descriptor instead.
+func (*AnswerSecurityReportRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *AnswerSecurityReportRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *AnswerSecurityReportRequest) GetDigest() string {
+	if x != nil {
+		return x.Digest
+	}
+	return ""
+}
+
+func (x *AnswerSecurityReportRequest) GetChoice() SecurityReportChoice {
+	if x != nil {
+		return x.Choice
+	}
+	return SecurityReportChoice_SECURITY_REPORT_CHOICE_UNSPECIFIED
+}
+
+func (x *AnswerSecurityReportRequest) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
 // ApproveSecurityReportRequest approves one draft. Text that is set replaces
 // the draft's. The patch can't be replaced: it is what was tested.
 type ApproveSecurityReportRequest struct {
@@ -621,7 +756,7 @@ type ApproveSecurityReportRequest struct {
 
 func (x *ApproveSecurityReportRequest) Reset() {
 	*x = ApproveSecurityReportRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[4]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -633,7 +768,7 @@ func (x *ApproveSecurityReportRequest) String() string {
 func (*ApproveSecurityReportRequest) ProtoMessage() {}
 
 func (x *ApproveSecurityReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[4]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -646,7 +781,7 @@ func (x *ApproveSecurityReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ApproveSecurityReportRequest.ProtoReflect.Descriptor instead.
 func (*ApproveSecurityReportRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{4}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ApproveSecurityReportRequest) GetId() string {
@@ -711,7 +846,7 @@ type RecordSecurityReportPostedRequest struct {
 
 func (x *RecordSecurityReportPostedRequest) Reset() {
 	*x = RecordSecurityReportPostedRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[5]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -723,7 +858,7 @@ func (x *RecordSecurityReportPostedRequest) String() string {
 func (*RecordSecurityReportPostedRequest) ProtoMessage() {}
 
 func (x *RecordSecurityReportPostedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[5]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -736,7 +871,7 @@ func (x *RecordSecurityReportPostedRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use RecordSecurityReportPostedRequest.ProtoReflect.Descriptor instead.
 func (*RecordSecurityReportPostedRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{5}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *RecordSecurityReportPostedRequest) GetId() string {
@@ -764,7 +899,7 @@ type DeleteSecurityReportRequest struct {
 
 func (x *DeleteSecurityReportRequest) Reset() {
 	*x = DeleteSecurityReportRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[6]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -776,7 +911,7 @@ func (x *DeleteSecurityReportRequest) String() string {
 func (*DeleteSecurityReportRequest) ProtoMessage() {}
 
 func (x *DeleteSecurityReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[6]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -789,7 +924,7 @@ func (x *DeleteSecurityReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSecurityReportRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSecurityReportRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{6}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeleteSecurityReportRequest) GetId() string {
@@ -825,7 +960,9 @@ type SecurityReport struct {
 	Report string `protobuf:"bytes,9,opt,name=report,proto3" json:"report,omitempty"`
 	// verdict is what the check found. Unspecified until it ends.
 	Verdict SecurityReportVerdict `protobuf:"varint,10,opt,name=verdict,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityReportVerdict" json:"verdict,omitempty"`
-	// severity is the check's own, e.g. "high". Empty when it gave none.
+	// severity is the check's own, e.g. "high". Empty when it gave none, and for
+	// SECURITY_REPORT_VERDICT_YOUR_CALL until the answer is that it is a
+	// vulnerability.
 	Severity string `protobuf:"bytes,11,opt,name=severity,proto3" json:"severity,omitempty"`
 	// private_details is for the caller alone. The reporter must never see it.
 	// ListSecurityReports leaves it out.
@@ -833,8 +970,8 @@ type SecurityReport struct {
 	// draft is what would be posted. Unset until there is one.
 	// ListSecurityReports leaves it out.
 	Draft *SecurityReportDraft `protobuf:"bytes,13,opt,name=draft,proto3" json:"draft,omitempty"`
-	// digest names the exact draft and the report it answers. An approval must
-	// carry it.
+	// digest names the exact draft, or the question, and the report it is about.
+	// An approval or an answer must carry it.
 	Digest string `protobuf:"bytes,14,opt,name=digest,proto3" json:"digest,omitempty"`
 	// approver is who approved the draft. Unset until someone has.
 	Approver *GitHubUser `protobuf:"bytes,15,opt,name=approver,proto3" json:"approver,omitempty"`
@@ -848,7 +985,7 @@ type SecurityReport struct {
 
 func (x *SecurityReport) Reset() {
 	*x = SecurityReport{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[7]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -860,7 +997,7 @@ func (x *SecurityReport) String() string {
 func (*SecurityReport) ProtoMessage() {}
 
 func (x *SecurityReport) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[7]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -873,7 +1010,7 @@ func (x *SecurityReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReport.ProtoReflect.Descriptor instead.
 func (*SecurityReport) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{7}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *SecurityReport) GetId() string {
@@ -1010,7 +1147,7 @@ type SecurityReportSource struct {
 
 func (x *SecurityReportSource) Reset() {
 	*x = SecurityReportSource{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[8]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1022,7 +1159,7 @@ func (x *SecurityReportSource) String() string {
 func (*SecurityReportSource) ProtoMessage() {}
 
 func (x *SecurityReportSource) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[8]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1035,7 +1172,7 @@ func (x *SecurityReportSource) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportSource.ProtoReflect.Descriptor instead.
 func (*SecurityReportSource) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{8}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *SecurityReportSource) GetType() string {
@@ -1078,13 +1215,16 @@ type SecurityReportPrivate struct {
 	Related *SecurityReportRelatedItems `protobuf:"bytes,5,opt,name=related,proto3" json:"related,omitempty"`
 	// report_changed is set when the report's text changed after its check.
 	ReportChanged bool `protobuf:"varint,6,opt,name=report_changed,json=reportChanged,proto3" json:"report_changed,omitempty"`
+	// decision is what the maintainer has to decide, or decided. Unset when the
+	// check asked nothing and nobody answered.
+	Decision      *SecurityReportDecision `protobuf:"bytes,7,opt,name=decision,proto3" json:"decision,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SecurityReportPrivate) Reset() {
 	*x = SecurityReportPrivate{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[9]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1096,7 +1236,7 @@ func (x *SecurityReportPrivate) String() string {
 func (*SecurityReportPrivate) ProtoMessage() {}
 
 func (x *SecurityReportPrivate) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[9]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1109,7 +1249,7 @@ func (x *SecurityReportPrivate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportPrivate.ProtoReflect.Descriptor instead.
 func (*SecurityReportPrivate) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{9}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *SecurityReportPrivate) GetSummary() string {
@@ -1154,6 +1294,206 @@ func (x *SecurityReportPrivate) GetReportChanged() bool {
 	return false
 }
 
+func (x *SecurityReportPrivate) GetDecision() *SecurityReportDecision {
+	if x != nil {
+		return x.Decision
+	}
+	return nil
+}
+
+// SecurityReportDecision is whether a report is a vulnerability, as a question
+// to its maintainer. When they overruled SECURITY_REPORT_VERDICT_REAL, only
+// answer is set.
+type SecurityReportDecision struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// question is what the maintainer has to decide.
+	Question string `protobuf:"bytes,1,opt,name=question,proto3" json:"question,omitempty"`
+	// vulnerability_case is the best case for calling it a vulnerability.
+	VulnerabilityCase string `protobuf:"bytes,2,opt,name=vulnerability_case,json=vulnerabilityCase,proto3" json:"vulnerability_case,omitempty"`
+	// bug_case is the best case for calling it just a bug.
+	BugCase string `protobuf:"bytes,3,opt,name=bug_case,json=bugCase,proto3" json:"bug_case,omitempty"`
+	// recommendation is the answer that the check would give.
+	Recommendation SecurityReportChoice `protobuf:"varint,4,opt,name=recommendation,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityReportChoice" json:"recommendation,omitempty"`
+	// severity is the check's own, if it is a vulnerability.
+	Severity string `protobuf:"bytes,5,opt,name=severity,proto3" json:"severity,omitempty"`
+	// severity_reason is why it has that severity.
+	SeverityReason string `protobuf:"bytes,6,opt,name=severity_reason,json=severityReason,proto3" json:"severity_reason,omitempty"`
+	// vulnerability_reply is the reply that is drafted if it is a vulnerability.
+	VulnerabilityReply string `protobuf:"bytes,7,opt,name=vulnerability_reply,json=vulnerabilityReply,proto3" json:"vulnerability_reply,omitempty"`
+	// bug_reply is the reply that is drafted if it is just a bug.
+	BugReply string `protobuf:"bytes,8,opt,name=bug_reply,json=bugReply,proto3" json:"bug_reply,omitempty"`
+	// answer is what the maintainer decided. Unset until they have.
+	Answer        *SecurityReportAnswer `protobuf:"bytes,9,opt,name=answer,proto3" json:"answer,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SecurityReportDecision) Reset() {
+	*x = SecurityReportDecision{}
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SecurityReportDecision) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SecurityReportDecision) ProtoMessage() {}
+
+func (x *SecurityReportDecision) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SecurityReportDecision.ProtoReflect.Descriptor instead.
+func (*SecurityReportDecision) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *SecurityReportDecision) GetQuestion() string {
+	if x != nil {
+		return x.Question
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetVulnerabilityCase() string {
+	if x != nil {
+		return x.VulnerabilityCase
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetBugCase() string {
+	if x != nil {
+		return x.BugCase
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetRecommendation() SecurityReportChoice {
+	if x != nil {
+		return x.Recommendation
+	}
+	return SecurityReportChoice_SECURITY_REPORT_CHOICE_UNSPECIFIED
+}
+
+func (x *SecurityReportDecision) GetSeverity() string {
+	if x != nil {
+		return x.Severity
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetSeverityReason() string {
+	if x != nil {
+		return x.SeverityReason
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetVulnerabilityReply() string {
+	if x != nil {
+		return x.VulnerabilityReply
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetBugReply() string {
+	if x != nil {
+		return x.BugReply
+	}
+	return ""
+}
+
+func (x *SecurityReportDecision) GetAnswer() *SecurityReportAnswer {
+	if x != nil {
+		return x.Answer
+	}
+	return nil
+}
+
+// SecurityReportAnswer is what a maintainer decided.
+type SecurityReportAnswer struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// choice is the answer.
+	Choice SecurityReportChoice `protobuf:"varint,1,opt,name=choice,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityReportChoice" json:"choice,omitempty"`
+	// reason is why, in the maintainer's words. Empty when they gave none.
+	Reason string `protobuf:"bytes,2,opt,name=reason,proto3" json:"reason,omitempty"`
+	// github_user_id is the GitHub id of who answered.
+	GithubUserId int64 `protobuf:"varint,3,opt,name=github_user_id,json=githubUserId,proto3" json:"github_user_id,omitempty"`
+	// answer_time is when they answered.
+	AnswerTime    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=answer_time,json=answerTime,proto3" json:"answer_time,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SecurityReportAnswer) Reset() {
+	*x = SecurityReportAnswer{}
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SecurityReportAnswer) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SecurityReportAnswer) ProtoMessage() {}
+
+func (x *SecurityReportAnswer) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SecurityReportAnswer.ProtoReflect.Descriptor instead.
+func (*SecurityReportAnswer) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *SecurityReportAnswer) GetChoice() SecurityReportChoice {
+	if x != nil {
+		return x.Choice
+	}
+	return SecurityReportChoice_SECURITY_REPORT_CHOICE_UNSPECIFIED
+}
+
+func (x *SecurityReportAnswer) GetReason() string {
+	if x != nil {
+		return x.Reason
+	}
+	return ""
+}
+
+func (x *SecurityReportAnswer) GetGithubUserId() int64 {
+	if x != nil {
+		return x.GithubUserId
+	}
+	return 0
+}
+
+func (x *SecurityReportAnswer) GetAnswerTime() *timestamppb.Timestamp {
+	if x != nil {
+		return x.AnswerTime
+	}
+	return nil
+}
+
 // SecurityReportRelatedItems wraps a list so that an empty one differs from
 // none.
 type SecurityReportRelatedItems struct {
@@ -1166,7 +1506,7 @@ type SecurityReportRelatedItems struct {
 
 func (x *SecurityReportRelatedItems) Reset() {
 	*x = SecurityReportRelatedItems{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1178,7 +1518,7 @@ func (x *SecurityReportRelatedItems) String() string {
 func (*SecurityReportRelatedItems) ProtoMessage() {}
 
 func (x *SecurityReportRelatedItems) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1191,7 +1531,7 @@ func (x *SecurityReportRelatedItems) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportRelatedItems.ProtoReflect.Descriptor instead.
 func (*SecurityReportRelatedItems) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *SecurityReportRelatedItems) GetItems() []*SecurityReportRelated {
@@ -1223,7 +1563,7 @@ type SecurityReportRelated struct {
 
 func (x *SecurityReportRelated) Reset() {
 	*x = SecurityReportRelated{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1235,7 +1575,7 @@ func (x *SecurityReportRelated) String() string {
 func (*SecurityReportRelated) ProtoMessage() {}
 
 func (x *SecurityReportRelated) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1248,7 +1588,7 @@ func (x *SecurityReportRelated) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportRelated.ProtoReflect.Descriptor instead.
 func (*SecurityReportRelated) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{11}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SecurityReportRelated) GetKind() SecurityReportRelatedKind {
@@ -1299,7 +1639,7 @@ type SecurityReportDraft struct {
 
 func (x *SecurityReportDraft) Reset() {
 	*x = SecurityReportDraft{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1311,7 +1651,7 @@ func (x *SecurityReportDraft) String() string {
 func (*SecurityReportDraft) ProtoMessage() {}
 
 func (x *SecurityReportDraft) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1324,7 +1664,7 @@ func (x *SecurityReportDraft) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportDraft.ProtoReflect.Descriptor instead.
 func (*SecurityReportDraft) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{12}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SecurityReportDraft) GetReply() string {
@@ -1359,7 +1699,7 @@ type SecurityReportPullRequest struct {
 
 func (x *SecurityReportPullRequest) Reset() {
 	*x = SecurityReportPullRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1371,7 +1711,7 @@ func (x *SecurityReportPullRequest) String() string {
 func (*SecurityReportPullRequest) ProtoMessage() {}
 
 func (x *SecurityReportPullRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1384,7 +1724,7 @@ func (x *SecurityReportPullRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportPullRequest.ProtoReflect.Descriptor instead.
 func (*SecurityReportPullRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{13}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *SecurityReportPullRequest) GetTitle() string {
@@ -1446,7 +1786,7 @@ type SecurityReportPosting struct {
 
 func (x *SecurityReportPosting) Reset() {
 	*x = SecurityReportPosting{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1458,7 +1798,7 @@ func (x *SecurityReportPosting) String() string {
 func (*SecurityReportPosting) ProtoMessage() {}
 
 func (x *SecurityReportPosting) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1471,7 +1811,7 @@ func (x *SecurityReportPosting) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportPosting.ProtoReflect.Descriptor instead.
 func (*SecurityReportPosting) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{14}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *SecurityReportPosting) GetReportId() string {
@@ -1559,7 +1899,7 @@ type SecurityReportPosted struct {
 
 func (x *SecurityReportPosted) Reset() {
 	*x = SecurityReportPosted{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1571,7 +1911,7 @@ func (x *SecurityReportPosted) String() string {
 func (*SecurityReportPosted) ProtoMessage() {}
 
 func (x *SecurityReportPosted) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1584,7 +1924,7 @@ func (x *SecurityReportPosted) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportPosted.ProtoReflect.Descriptor instead.
 func (*SecurityReportPosted) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{15}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *SecurityReportPosted) GetReplyUrl() string {
@@ -1621,7 +1961,7 @@ type GitHubUser struct {
 
 func (x *GitHubUser) Reset() {
 	*x = GitHubUser{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[16]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1633,7 +1973,7 @@ func (x *GitHubUser) String() string {
 func (*GitHubUser) ProtoMessage() {}
 
 func (x *GitHubUser) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[16]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1646,7 +1986,7 @@ func (x *GitHubUser) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GitHubUser.ProtoReflect.Descriptor instead.
 func (*GitHubUser) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{16}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *GitHubUser) GetId() int64 {
@@ -1692,7 +2032,12 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x10security_reports\x18\x01 \x03(\v24.chainguard.platform.harness.v1alpha2.SecurityReportB\x04\xe2A\x01\x03R\x0fsecurityReports\x12,\n" +
 	"\x0fnext_page_token\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\rnextPageToken\"0\n" +
 	"\x18GetSecurityReportRequest\x12\x14\n" +
-	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\xdb\x02\n" +
+	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\xc9\x01\n" +
+	"\x1bAnswerSecurityReportRequest\x12\x14\n" +
+	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\x12\x1c\n" +
+	"\x06digest\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06digest\x12X\n" +
+	"\x06choice\x18\x03 \x01(\x0e2:.chainguard.platform.harness.v1alpha2.SecurityReportChoiceB\x04\xe2A\x01\x02R\x06choice\x12\x1c\n" +
+	"\x06reason\x18\x04 \x01(\tB\x04\xe2A\x01\x01R\x06reason\"\xdb\x02\n" +
 	"\x1cApproveSecurityReportRequest\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\x12\x1c\n" +
 	"\x06digest\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x06digest\x12\x1f\n" +
@@ -1734,14 +2079,31 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x14SecurityReportSource\x12\x18\n" +
 	"\x04type\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x04type\x12\x14\n" +
 	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12\x16\n" +
-	"\x03url\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\x03url\"\xb1\x02\n" +
+	"\x03url\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\x03url\"\x91\x03\n" +
 	"\x15SecurityReportPrivate\x12\x1e\n" +
 	"\asummary\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\asummary\x12 \n" +
 	"\bevidence\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\bevidence\x12\x1a\n" +
 	"\x05notes\x18\x03 \x03(\tB\x04\xe2A\x01\x03R\x05notes\x12+\n" +
 	"\x0eother_findings\x18\x04 \x03(\tB\x04\xe2A\x01\x03R\rotherFindings\x12`\n" +
 	"\arelated\x18\x05 \x01(\v2@.chainguard.platform.harness.v1alpha2.SecurityReportRelatedItemsB\x04\xe2A\x01\x03R\arelated\x12+\n" +
-	"\x0ereport_changed\x18\x06 \x01(\bB\x04\xe2A\x01\x03R\rreportChanged\"u\n" +
+	"\x0ereport_changed\x18\x06 \x01(\bB\x04\xe2A\x01\x03R\rreportChanged\x12^\n" +
+	"\bdecision\x18\a \x01(\v2<.chainguard.platform.harness.v1alpha2.SecurityReportDecisionB\x04\xe2A\x01\x03R\bdecision\"\xff\x03\n" +
+	"\x16SecurityReportDecision\x12 \n" +
+	"\bquestion\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\bquestion\x123\n" +
+	"\x12vulnerability_case\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x11vulnerabilityCase\x12\x1f\n" +
+	"\bbug_case\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\abugCase\x12h\n" +
+	"\x0erecommendation\x18\x04 \x01(\x0e2:.chainguard.platform.harness.v1alpha2.SecurityReportChoiceB\x04\xe2A\x01\x03R\x0erecommendation\x12 \n" +
+	"\bseverity\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\bseverity\x12-\n" +
+	"\x0fseverity_reason\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\x0eseverityReason\x125\n" +
+	"\x13vulnerability_reply\x18\a \x01(\tB\x04\xe2A\x01\x03R\x12vulnerabilityReply\x12!\n" +
+	"\tbug_reply\x18\b \x01(\tB\x04\xe2A\x01\x03R\bbugReply\x12X\n" +
+	"\x06answer\x18\t \x01(\v2:.chainguard.platform.harness.v1alpha2.SecurityReportAnswerB\x04\xe2A\x01\x03R\x06answer\"\xfd\x01\n" +
+	"\x14SecurityReportAnswer\x12X\n" +
+	"\x06choice\x18\x01 \x01(\x0e2:.chainguard.platform.harness.v1alpha2.SecurityReportChoiceB\x04\xe2A\x01\x03R\x06choice\x12\x1c\n" +
+	"\x06reason\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x06reason\x12*\n" +
+	"\x0egithub_user_id\x18\x03 \x01(\x03B\x04\xe2A\x01\x03R\fgithubUserId\x12A\n" +
+	"\vanswer_time\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"answerTime\"u\n" +
 	"\x1aSecurityReportRelatedItems\x12W\n" +
 	"\x05items\x18\x01 \x03(\v2;.chainguard.platform.harness.v1alpha2.SecurityReportRelatedB\x04\xe2A\x01\x03R\x05items\"\xe1\x01\n" +
 	"\x15SecurityReportRelated\x12Y\n" +
@@ -1792,23 +2154,28 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x1cSECURITY_REPORT_NEXT_APPROVE\x10\x01\x12'\n" +
 	"#SECURITY_REPORT_NEXT_FINISH_POSTING\x10\x02\x12*\n" +
 	"&SECURITY_REPORT_NEXT_MERGE_AND_PUBLISH\x10\x03\x12)\n" +
-	"%SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH\x10\x04*\x80\x02\n" +
+	"%SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH\x10\x04*\xa7\x02\n" +
 	"\x15SecurityReportVerdict\x12'\n" +
 	"#SECURITY_REPORT_VERDICT_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cSECURITY_REPORT_VERDICT_REAL\x10\x01\x12$\n" +
 	" SECURITY_REPORT_VERDICT_NOT_REAL\x10\x02\x12)\n" +
 	"%SECURITY_REPORT_VERDICT_ALREADY_FIXED\x10\x03\x12%\n" +
 	"!SECURITY_REPORT_VERDICT_DUPLICATE\x10\x04\x12$\n" +
-	" SECURITY_REPORT_VERDICT_NOT_SURE\x10\x05*\x9f\x01\n" +
+	" SECURITY_REPORT_VERDICT_NOT_SURE\x10\x05\x12%\n" +
+	"!SECURITY_REPORT_VERDICT_YOUR_CALL\x10\x06*\x88\x01\n" +
+	"\x14SecurityReportChoice\x12&\n" +
+	"\"SECURITY_REPORT_CHOICE_UNSPECIFIED\x10\x00\x12(\n" +
+	"$SECURITY_REPORT_CHOICE_VULNERABILITY\x10\x01\x12\x1e\n" +
+	"\x1aSECURITY_REPORT_CHOICE_BUG\x10\x02*\x9f\x01\n" +
 	"\x19SecurityReportRelatedKind\x12,\n" +
 	"(SECURITY_REPORT_RELATED_KIND_UNSPECIFIED\x10\x00\x12*\n" +
 	"&SECURITY_REPORT_RELATED_KIND_DUPLICATE\x10\x01\x12(\n" +
-	"$SECURITY_REPORT_RELATED_KIND_RELATED\x10\x022\x99\n" +
-	"\n" +
+	"$SECURITY_REPORT_RELATED_KIND_RELATED\x10\x022\xf7\v\n" +
 	"\x0fSecurityReports\x12\xcf\x01\n" +
 	"\x14SubmitSecurityReport\x12A.chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\">\x82\xd3\xe4\x93\x02&:\x01*\"!/harness/v1alpha2/securityReports\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xd7\x01\n" +
 	"\x13ListSecurityReports\x12@.chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest\x1aA.chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse\";\x82\xd3\xe4\x93\x02#\x12!/harness/v1alpha2/securityReports\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xcb\x01\n" +
-	"\x11GetSecurityReport\x12>.chainguard.platform.harness.v1alpha2.GetSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"@\x82\xd3\xe4\x93\x02(\x12&/harness/v1alpha2/securityReports/{id}\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xe5\x01\n" +
+	"\x11GetSecurityReport\x12>.chainguard.platform.harness.v1alpha2.GetSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"@\x82\xd3\xe4\x93\x02(\x12&/harness/v1alpha2/securityReports/{id}\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xdb\x01\n" +
+	"\x14AnswerSecurityReport\x12A.chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"J\x82\xd3\xe4\x93\x022:\x01*\"-/harness/v1alpha2/securityReports/{id}:answer\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xe5\x01\n" +
 	"\x15ApproveSecurityReport\x12B.chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest\x1a;.chainguard.platform.harness.v1alpha2.SecurityReportPosting\"K\x82\xd3\xe4\x93\x023:\x01*\"./harness/v1alpha2/securityReports/{id}:approve\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xed\x01\n" +
 	"\x1aRecordSecurityReportPosted\x12G.chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"P\x82\xd3\xe4\x93\x028:\x01*\"3/harness/v1alpha2/securityReports/{id}:recordPosted\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xb3\x01\n" +
 	"\x14DeleteSecurityReport\x12A.chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest\x1a\x16.google.protobuf.Empty\"@\x82\xd3\xe4\x93\x02(*&/harness/v1alpha2/securityReports/{id}\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01B\x81\x01\n" +
@@ -1826,75 +2193,87 @@ func file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZI
 	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescData
 }
 
-var file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_chainguard_platform_harness_v1alpha2_security_reports_proto_enumTypes = make([]protoimpl.EnumInfo, 5)
+var file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes = make([]protoimpl.MessageInfo, 20)
 var file_chainguard_platform_harness_v1alpha2_security_reports_proto_goTypes = []any{
 	(SecurityReportState)(0),                  // 0: chainguard.platform.harness.v1alpha2.SecurityReportState
 	(SecurityReportNext)(0),                   // 1: chainguard.platform.harness.v1alpha2.SecurityReportNext
 	(SecurityReportVerdict)(0),                // 2: chainguard.platform.harness.v1alpha2.SecurityReportVerdict
-	(SecurityReportRelatedKind)(0),            // 3: chainguard.platform.harness.v1alpha2.SecurityReportRelatedKind
-	(*SubmitSecurityReportRequest)(nil),       // 4: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest
-	(*ListSecurityReportsRequest)(nil),        // 5: chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest
-	(*ListSecurityReportsResponse)(nil),       // 6: chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse
-	(*GetSecurityReportRequest)(nil),          // 7: chainguard.platform.harness.v1alpha2.GetSecurityReportRequest
-	(*ApproveSecurityReportRequest)(nil),      // 8: chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest
-	(*RecordSecurityReportPostedRequest)(nil), // 9: chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest
-	(*DeleteSecurityReportRequest)(nil),       // 10: chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
-	(*SecurityReport)(nil),                    // 11: chainguard.platform.harness.v1alpha2.SecurityReport
-	(*SecurityReportSource)(nil),              // 12: chainguard.platform.harness.v1alpha2.SecurityReportSource
-	(*SecurityReportPrivate)(nil),             // 13: chainguard.platform.harness.v1alpha2.SecurityReportPrivate
-	(*SecurityReportRelatedItems)(nil),        // 14: chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems
-	(*SecurityReportRelated)(nil),             // 15: chainguard.platform.harness.v1alpha2.SecurityReportRelated
-	(*SecurityReportDraft)(nil),               // 16: chainguard.platform.harness.v1alpha2.SecurityReportDraft
-	(*SecurityReportPullRequest)(nil),         // 17: chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
-	(*SecurityReportPosting)(nil),             // 18: chainguard.platform.harness.v1alpha2.SecurityReportPosting
-	(*SecurityReportPosted)(nil),              // 19: chainguard.platform.harness.v1alpha2.SecurityReportPosted
-	(*GitHubUser)(nil),                        // 20: chainguard.platform.harness.v1alpha2.GitHubUser
-	(*timestamppb.Timestamp)(nil),             // 21: google.protobuf.Timestamp
-	(*emptypb.Empty)(nil),                     // 22: google.protobuf.Empty
+	(SecurityReportChoice)(0),                 // 3: chainguard.platform.harness.v1alpha2.SecurityReportChoice
+	(SecurityReportRelatedKind)(0),            // 4: chainguard.platform.harness.v1alpha2.SecurityReportRelatedKind
+	(*SubmitSecurityReportRequest)(nil),       // 5: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest
+	(*ListSecurityReportsRequest)(nil),        // 6: chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest
+	(*ListSecurityReportsResponse)(nil),       // 7: chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse
+	(*GetSecurityReportRequest)(nil),          // 8: chainguard.platform.harness.v1alpha2.GetSecurityReportRequest
+	(*AnswerSecurityReportRequest)(nil),       // 9: chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest
+	(*ApproveSecurityReportRequest)(nil),      // 10: chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest
+	(*RecordSecurityReportPostedRequest)(nil), // 11: chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest
+	(*DeleteSecurityReportRequest)(nil),       // 12: chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
+	(*SecurityReport)(nil),                    // 13: chainguard.platform.harness.v1alpha2.SecurityReport
+	(*SecurityReportSource)(nil),              // 14: chainguard.platform.harness.v1alpha2.SecurityReportSource
+	(*SecurityReportPrivate)(nil),             // 15: chainguard.platform.harness.v1alpha2.SecurityReportPrivate
+	(*SecurityReportDecision)(nil),            // 16: chainguard.platform.harness.v1alpha2.SecurityReportDecision
+	(*SecurityReportAnswer)(nil),              // 17: chainguard.platform.harness.v1alpha2.SecurityReportAnswer
+	(*SecurityReportRelatedItems)(nil),        // 18: chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems
+	(*SecurityReportRelated)(nil),             // 19: chainguard.platform.harness.v1alpha2.SecurityReportRelated
+	(*SecurityReportDraft)(nil),               // 20: chainguard.platform.harness.v1alpha2.SecurityReportDraft
+	(*SecurityReportPullRequest)(nil),         // 21: chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
+	(*SecurityReportPosting)(nil),             // 22: chainguard.platform.harness.v1alpha2.SecurityReportPosting
+	(*SecurityReportPosted)(nil),              // 23: chainguard.platform.harness.v1alpha2.SecurityReportPosted
+	(*GitHubUser)(nil),                        // 24: chainguard.platform.harness.v1alpha2.GitHubUser
+	(*timestamppb.Timestamp)(nil),             // 25: google.protobuf.Timestamp
+	(*emptypb.Empty)(nil),                     // 26: google.protobuf.Empty
 }
 var file_chainguard_platform_harness_v1alpha2_security_reports_proto_depIdxs = []int32{
-	20, // 0: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest.reporter:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	21, // 1: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest.report_time:type_name -> google.protobuf.Timestamp
+	24, // 0: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest.reporter:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
+	25, // 1: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest.report_time:type_name -> google.protobuf.Timestamp
 	0,  // 2: chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest.states:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportState
-	11, // 3: chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse.security_reports:type_name -> chainguard.platform.harness.v1alpha2.SecurityReport
-	19, // 4: chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
-	0,  // 5: chainguard.platform.harness.v1alpha2.SecurityReport.state:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportState
-	1,  // 6: chainguard.platform.harness.v1alpha2.SecurityReport.next:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportNext
-	12, // 7: chainguard.platform.harness.v1alpha2.SecurityReport.source:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportSource
-	20, // 8: chainguard.platform.harness.v1alpha2.SecurityReport.reporter:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	21, // 9: chainguard.platform.harness.v1alpha2.SecurityReport.report_time:type_name -> google.protobuf.Timestamp
-	2,  // 10: chainguard.platform.harness.v1alpha2.SecurityReport.verdict:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportVerdict
-	13, // 11: chainguard.platform.harness.v1alpha2.SecurityReport.private_details:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPrivate
-	16, // 12: chainguard.platform.harness.v1alpha2.SecurityReport.draft:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportDraft
-	20, // 13: chainguard.platform.harness.v1alpha2.SecurityReport.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	19, // 14: chainguard.platform.harness.v1alpha2.SecurityReport.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
-	21, // 15: chainguard.platform.harness.v1alpha2.SecurityReport.update_time:type_name -> google.protobuf.Timestamp
-	14, // 16: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.related:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems
-	15, // 17: chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems.items:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelated
-	3,  // 18: chainguard.platform.harness.v1alpha2.SecurityReportRelated.kind:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedKind
-	17, // 19: chainguard.platform.harness.v1alpha2.SecurityReportDraft.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
-	17, // 20: chainguard.platform.harness.v1alpha2.SecurityReportPosting.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
-	20, // 21: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	21, // 22: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approve_time:type_name -> google.protobuf.Timestamp
-	19, // 23: chainguard.platform.harness.v1alpha2.SecurityReportPosting.done:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
-	4,  // 24: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest
-	5,  // 25: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:input_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest
-	7,  // 26: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.GetSecurityReportRequest
-	8,  // 27: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest
-	9,  // 28: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:input_type -> chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest
-	10, // 29: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
-	11, // 30: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	6,  // 31: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:output_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse
-	11, // 32: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	18, // 33: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportPosting
-	11, // 34: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	22, // 35: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:output_type -> google.protobuf.Empty
-	30, // [30:36] is the sub-list for method output_type
-	24, // [24:30] is the sub-list for method input_type
-	24, // [24:24] is the sub-list for extension type_name
-	24, // [24:24] is the sub-list for extension extendee
-	0,  // [0:24] is the sub-list for field type_name
+	13, // 3: chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse.security_reports:type_name -> chainguard.platform.harness.v1alpha2.SecurityReport
+	3,  // 4: chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest.choice:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
+	23, // 5: chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
+	0,  // 6: chainguard.platform.harness.v1alpha2.SecurityReport.state:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportState
+	1,  // 7: chainguard.platform.harness.v1alpha2.SecurityReport.next:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportNext
+	14, // 8: chainguard.platform.harness.v1alpha2.SecurityReport.source:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportSource
+	24, // 9: chainguard.platform.harness.v1alpha2.SecurityReport.reporter:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
+	25, // 10: chainguard.platform.harness.v1alpha2.SecurityReport.report_time:type_name -> google.protobuf.Timestamp
+	2,  // 11: chainguard.platform.harness.v1alpha2.SecurityReport.verdict:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportVerdict
+	15, // 12: chainguard.platform.harness.v1alpha2.SecurityReport.private_details:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPrivate
+	20, // 13: chainguard.platform.harness.v1alpha2.SecurityReport.draft:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportDraft
+	24, // 14: chainguard.platform.harness.v1alpha2.SecurityReport.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
+	23, // 15: chainguard.platform.harness.v1alpha2.SecurityReport.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
+	25, // 16: chainguard.platform.harness.v1alpha2.SecurityReport.update_time:type_name -> google.protobuf.Timestamp
+	18, // 17: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.related:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems
+	16, // 18: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.decision:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportDecision
+	3,  // 19: chainguard.platform.harness.v1alpha2.SecurityReportDecision.recommendation:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
+	17, // 20: chainguard.platform.harness.v1alpha2.SecurityReportDecision.answer:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportAnswer
+	3,  // 21: chainguard.platform.harness.v1alpha2.SecurityReportAnswer.choice:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
+	25, // 22: chainguard.platform.harness.v1alpha2.SecurityReportAnswer.answer_time:type_name -> google.protobuf.Timestamp
+	19, // 23: chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems.items:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelated
+	4,  // 24: chainguard.platform.harness.v1alpha2.SecurityReportRelated.kind:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedKind
+	21, // 25: chainguard.platform.harness.v1alpha2.SecurityReportDraft.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
+	21, // 26: chainguard.platform.harness.v1alpha2.SecurityReportPosting.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
+	24, // 27: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
+	25, // 28: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approve_time:type_name -> google.protobuf.Timestamp
+	23, // 29: chainguard.platform.harness.v1alpha2.SecurityReportPosting.done:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
+	5,  // 30: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest
+	6,  // 31: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:input_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest
+	8,  // 32: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.GetSecurityReportRequest
+	9,  // 33: chainguard.platform.harness.v1alpha2.SecurityReports.AnswerSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest
+	10, // 34: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest
+	11, // 35: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:input_type -> chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest
+	12, // 36: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
+	13, // 37: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	7,  // 38: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:output_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse
+	13, // 39: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	13, // 40: chainguard.platform.harness.v1alpha2.SecurityReports.AnswerSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	22, // 41: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportPosting
+	13, // 42: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	26, // 43: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:output_type -> google.protobuf.Empty
+	37, // [37:44] is the sub-list for method output_type
+	30, // [30:37] is the sub-list for method input_type
+	30, // [30:30] is the sub-list for extension type_name
+	30, // [30:30] is the sub-list for extension extendee
+	0,  // [0:30] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_harness_v1alpha2_security_reports_proto_init() }
@@ -1902,14 +2281,14 @@ func file_chainguard_platform_harness_v1alpha2_security_reports_proto_init() {
 	if File_chainguard_platform_harness_v1alpha2_security_reports_proto != nil {
 		return
 	}
-	file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[4].OneofWrappers = []any{}
+	file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[5].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc), len(file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc)),
-			NumEnums:      4,
-			NumMessages:   17,
+			NumEnums:      5,
+			NumMessages:   20,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

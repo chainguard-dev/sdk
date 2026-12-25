@@ -45,12 +45,13 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 //   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
 //   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
 //     unfinished.
-//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve or to record
-//     yet, or the advisory is closed.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer
+//     or to record yet, a question has to be answered first, the verdict can't
+//     be answered, or the advisory is closed.
 //   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
-//     other text or choices.
+//     other text or choices, or its answer can't change any more.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -92,6 +93,26 @@ service SecurityReports {
   // its draft.
   rpc GetSecurityReport(GetSecurityReportRequest) returns (SecurityReport) {
     option (google.api.http) = {get: "/harness/v1alpha2/securityReports/{id}"};
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // AnswerSecurityReport records whether the caller considers the report a
+  // vulnerability. It answers a report at SECURITY_REPORT_STATE_QUESTION, and
+  // can overrule SECURITY_REPORT_VERDICT_REAL. Any other verdict is refused
+  // with NOT_READY. The verdict itself does not change.
+  //
+  // SECURITY_REPORT_CHOICE_BUG makes the draft at once.
+  // SECURITY_REPORT_CHOICE_VULNERABILITY can first go back to
+  // SECURITY_REPORT_STATE_CHECKING, while a fix is written. The same answer
+  // again changes nothing, unless it gives another reason. Another answer or
+  // reason replaces the first until the report is approved.
+  rpc AnswerSecurityReport(AnswerSecurityReportRequest)
+      returns (SecurityReport) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityReports/{id}:answer"
+      body: "*"
+    };
     option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
     option (chainguard.annotations.mcp) = {hidden: true};
   }
@@ -172,7 +193,8 @@ message SubmitSecurityReportRequest {
       [(google.api.field_behavior) = REQUIRED];
 
   // threat_model is the project's own account of what it does and does not
-  // treat as a vulnerability. It is used only when the repository has none.
+  // treat as a vulnerability. It is used only for what the repository's own
+  // leaves open.
   string threat_model = 10 [(google.api.field_behavior) = OPTIONAL];
 
   // recheck queues another check of a report that was already checked. It
@@ -213,6 +235,23 @@ message ListSecurityReportsResponse {
 message GetSecurityReportRequest {
   // id is SecurityReport.id.
   string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// AnswerSecurityReportRequest says whether one report is a vulnerability.
+message AnswerSecurityReportRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // digest is SecurityReport.digest, as the caller read it with the question or
+  // the draft.
+  string digest = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // choice is the answer.
+  SecurityReportChoice choice = 3 [(google.api.field_behavior) = REQUIRED];
+
+  // reason is why, for the caller's own record. It is never posted, and is
+  // deleted with the report.
+  string reason = 4 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // ApproveSecurityReportRequest approves one draft. Text that is set replaces
@@ -294,7 +333,9 @@ message SecurityReport {
   SecurityReportVerdict verdict = 10
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // severity is the check's own, e.g. "high". Empty when it gave none.
+  // severity is the check's own, e.g. "high". Empty when it gave none, and for
+  // SECURITY_REPORT_VERDICT_YOUR_CALL until the answer is that it is a
+  // vulnerability.
   string severity = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // private_details is for the caller alone. The reporter must never see it.
@@ -306,8 +347,8 @@ message SecurityReport {
   // ListSecurityReports leaves it out.
   SecurityReportDraft draft = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // digest names the exact draft and the report it answers. An approval must
-  // carry it.
+  // digest names the exact draft, or the question, and the report it is about.
+  // An approval or an answer must carry it.
   string digest = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // approver is who approved the draft. Unset until someone has.
@@ -358,6 +399,60 @@ message SecurityReportPrivate {
 
   // report_changed is set when the report's text changed after its check.
   bool report_changed = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // decision is what the maintainer has to decide, or decided. Unset when the
+  // check asked nothing and nobody answered.
+  SecurityReportDecision decision = 7
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportDecision is whether a report is a vulnerability, as a question
+// to its maintainer. When they overruled SECURITY_REPORT_VERDICT_REAL, only
+// answer is set.
+message SecurityReportDecision {
+  // question is what the maintainer has to decide.
+  string question = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // vulnerability_case is the best case for calling it a vulnerability.
+  string vulnerability_case = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // bug_case is the best case for calling it just a bug.
+  string bug_case = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // recommendation is the answer that the check would give.
+  SecurityReportChoice recommendation = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // severity is the check's own, if it is a vulnerability.
+  string severity = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // severity_reason is why it has that severity.
+  string severity_reason = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // vulnerability_reply is the reply that is drafted if it is a vulnerability.
+  string vulnerability_reply = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // bug_reply is the reply that is drafted if it is just a bug.
+  string bug_reply = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // answer is what the maintainer decided. Unset until they have.
+  SecurityReportAnswer answer = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportAnswer is what a maintainer decided.
+message SecurityReportAnswer {
+  // choice is the answer.
+  SecurityReportChoice choice = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // reason is why, in the maintainer's words. Empty when they gave none.
+  string reason = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // github_user_id is the GitHub id of who answered.
+  int64 github_user_id = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // answer_time is when they answered.
+  google.protobuf.Timestamp answer_time = 4
+      [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // SecurityReportRelatedItems wraps a list so that an empty one differs from
@@ -480,7 +575,8 @@ enum SecurityReportState {
   SECURITY_REPORT_STATE_UNSPECIFIED = 0;
   // Queued, or being checked.
   SECURITY_REPORT_STATE_CHECKING = 1;
-  // The check needs an answer from the maintainer.
+  // The check needs an answer from the maintainer, in private_details.decision.
+  // Nothing can be approved until AnswerSecurityReport has it.
   SECURITY_REPORT_STATE_QUESTION = 2;
   // The check ended. There is a draft to approve, unless the report could not
   // be checked: then next and draft are unset, and private_details.notes says
@@ -522,6 +618,19 @@ enum SecurityReportVerdict {
   SECURITY_REPORT_VERDICT_DUPLICATE = 4;
   // The check could not tell.
   SECURITY_REPORT_VERDICT_NOT_SURE = 5;
+  // The report describes what happens, and whether that is a vulnerability is
+  // the maintainer's decision. It stays the verdict once they have answered.
+  SECURITY_REPORT_VERDICT_YOUR_CALL = 6;
+}
+
+// SecurityReportChoice is whether a report is a vulnerability.
+enum SecurityReportChoice {
+  // Not set.
+  SECURITY_REPORT_CHOICE_UNSPECIFIED = 0;
+  // It is a vulnerability.
+  SECURITY_REPORT_CHOICE_VULNERABILITY = 1;
+  // It is just a bug.
+  SECURITY_REPORT_CHOICE_BUG = 2;
 }
 
 // SecurityReportRelatedKind is what an item has to do with a report. Kinds may

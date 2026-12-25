@@ -26,6 +26,7 @@ const (
 	SecurityReports_SubmitSecurityReport_FullMethodName       = "/chainguard.platform.harness.v1alpha2.SecurityReports/SubmitSecurityReport"
 	SecurityReports_ListSecurityReports_FullMethodName        = "/chainguard.platform.harness.v1alpha2.SecurityReports/ListSecurityReports"
 	SecurityReports_GetSecurityReport_FullMethodName          = "/chainguard.platform.harness.v1alpha2.SecurityReports/GetSecurityReport"
+	SecurityReports_AnswerSecurityReport_FullMethodName       = "/chainguard.platform.harness.v1alpha2.SecurityReports/AnswerSecurityReport"
 	SecurityReports_ApproveSecurityReport_FullMethodName      = "/chainguard.platform.harness.v1alpha2.SecurityReports/ApproveSecurityReport"
 	SecurityReports_RecordSecurityReportPosted_FullMethodName = "/chainguard.platform.harness.v1alpha2.SecurityReports/RecordSecurityReportPosted"
 	SecurityReports_DeleteSecurityReport_FullMethodName       = "/chainguard.platform.harness.v1alpha2.SecurityReports/DeleteSecurityReport"
@@ -62,12 +63,13 @@ const (
 //   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
 //   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
 //     unfinished.
-//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve or to record
-//     yet, or the advisory is closed.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer
+//     or to record yet, a question has to be answered first, the verdict can't
+//     be answered, or the advisory is closed.
 //   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
-//     other text or choices.
+//     other text or choices, or its answer can't change any more.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -93,6 +95,17 @@ type SecurityReportsClient interface {
 	// GetSecurityReport returns one of the caller's reports, with its text and
 	// its draft.
 	GetSecurityReport(ctx context.Context, in *GetSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
+	// AnswerSecurityReport records whether the caller considers the report a
+	// vulnerability. It answers a report at SECURITY_REPORT_STATE_QUESTION, and
+	// can overrule SECURITY_REPORT_VERDICT_REAL. Any other verdict is refused
+	// with NOT_READY. The verdict itself does not change.
+	//
+	// SECURITY_REPORT_CHOICE_BUG makes the draft at once.
+	// SECURITY_REPORT_CHOICE_VULNERABILITY can first go back to
+	// SECURITY_REPORT_STATE_CHECKING, while a fix is written. The same answer
+	// again changes nothing, unless it gives another reason. Another answer or
+	// reason replaces the first until the report is approved.
+	AnswerSecurityReport(ctx context.Context, in *AnswerSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
 	// ApproveSecurityReport approves a draft, with the caller's changes to its
 	// text, and returns what to post. The service posts nothing itself.
 	//
@@ -143,6 +156,16 @@ func (c *securityReportsClient) GetSecurityReport(ctx context.Context, in *GetSe
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(SecurityReport)
 	err := c.cc.Invoke(ctx, SecurityReports_GetSecurityReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityReportsClient) AnswerSecurityReport(ctx context.Context, in *AnswerSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SecurityReport)
+	err := c.cc.Invoke(ctx, SecurityReports_AnswerSecurityReport_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -210,12 +233,13 @@ func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *De
 //   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
 //   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
 //     unfinished.
-//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve or to record
-//     yet, or the advisory is closed.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer
+//     or to record yet, a question has to be answered first, the verdict can't
+//     be answered, or the advisory is closed.
 //   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
-//     other text or choices.
+//     other text or choices, or its answer can't change any more.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -241,6 +265,17 @@ type SecurityReportsServer interface {
 	// GetSecurityReport returns one of the caller's reports, with its text and
 	// its draft.
 	GetSecurityReport(context.Context, *GetSecurityReportRequest) (*SecurityReport, error)
+	// AnswerSecurityReport records whether the caller considers the report a
+	// vulnerability. It answers a report at SECURITY_REPORT_STATE_QUESTION, and
+	// can overrule SECURITY_REPORT_VERDICT_REAL. Any other verdict is refused
+	// with NOT_READY. The verdict itself does not change.
+	//
+	// SECURITY_REPORT_CHOICE_BUG makes the draft at once.
+	// SECURITY_REPORT_CHOICE_VULNERABILITY can first go back to
+	// SECURITY_REPORT_STATE_CHECKING, while a fix is written. The same answer
+	// again changes nothing, unless it gives another reason. Another answer or
+	// reason replaces the first until the report is approved.
+	AnswerSecurityReport(context.Context, *AnswerSecurityReportRequest) (*SecurityReport, error)
 	// ApproveSecurityReport approves a draft, with the caller's changes to its
 	// text, and returns what to post. The service posts nothing itself.
 	//
@@ -275,6 +310,9 @@ func (UnimplementedSecurityReportsServer) ListSecurityReports(context.Context, *
 }
 func (UnimplementedSecurityReportsServer) GetSecurityReport(context.Context, *GetSecurityReportRequest) (*SecurityReport, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetSecurityReport not implemented")
+}
+func (UnimplementedSecurityReportsServer) AnswerSecurityReport(context.Context, *AnswerSecurityReportRequest) (*SecurityReport, error) {
+	return nil, status.Error(codes.Unimplemented, "method AnswerSecurityReport not implemented")
 }
 func (UnimplementedSecurityReportsServer) ApproveSecurityReport(context.Context, *ApproveSecurityReportRequest) (*SecurityReportPosting, error) {
 	return nil, status.Error(codes.Unimplemented, "method ApproveSecurityReport not implemented")
@@ -360,6 +398,24 @@ func _SecurityReports_GetSecurityReport_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SecurityReports_AnswerSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AnswerSecurityReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityReportsServer).AnswerSecurityReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityReports_AnswerSecurityReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityReportsServer).AnswerSecurityReport(ctx, req.(*AnswerSecurityReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SecurityReports_ApproveSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ApproveSecurityReportRequest)
 	if err := dec(in); err != nil {
@@ -432,6 +488,10 @@ var SecurityReports_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetSecurityReport",
 			Handler:    _SecurityReports_GetSecurityReport_Handler,
+		},
+		{
+			MethodName: "AnswerSecurityReport",
+			Handler:    _SecurityReports_AnswerSecurityReport_Handler,
 		},
 		{
 			MethodName: "ApproveSecurityReport",
