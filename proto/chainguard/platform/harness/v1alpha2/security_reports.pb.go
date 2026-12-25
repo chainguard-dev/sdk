@@ -38,7 +38,9 @@ const (
 	SecurityReportState_SECURITY_REPORT_STATE_CHECKING SecurityReportState = 1
 	// The check needs an answer from the maintainer.
 	SecurityReportState_SECURITY_REPORT_STATE_QUESTION SecurityReportState = 2
-	// There is a draft to approve.
+	// The check ended. There is a draft to approve, unless the report could not
+	// be checked: then next and draft are unset, and private_details.notes says
+	// why.
 	SecurityReportState_SECURITY_REPORT_STATE_READY SecurityReportState = 3
 	// Approved, and not all of it is recorded as posted.
 	SecurityReportState_SECURITY_REPORT_STATE_APPROVED SecurityReportState = 4

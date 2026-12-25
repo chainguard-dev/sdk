@@ -54,8 +54,8 @@ const (
 // "harness.chainguard.dev" and one of these reasons:
 //   - NOT_GITHUB_LOGIN (PERMISSION_DENIED): the caller did not sign in with
 //     GitHub.
-//   - NOT_INVITED (PERMISSION_DENIED): the caller is not on the invite list.
-//     Nothing was stored.
+//   - NOT_INVITED (PERMISSION_DENIED): the caller is not invited, or their
+//     invite doesn't cover the repository. Nothing was stored.
 //   - NOT_FOUND (NOT_FOUND): the caller has no such report.
 //   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
 //     is not public.
@@ -202,8 +202,8 @@ func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *De
 // "harness.chainguard.dev" and one of these reasons:
 //   - NOT_GITHUB_LOGIN (PERMISSION_DENIED): the caller did not sign in with
 //     GitHub.
-//   - NOT_INVITED (PERMISSION_DENIED): the caller is not on the invite list.
-//     Nothing was stored.
+//   - NOT_INVITED (PERMISSION_DENIED): the caller is not invited, or their
+//     invite doesn't cover the repository. Nothing was stored.
 //   - NOT_FOUND (NOT_FOUND): the caller has no such report.
 //   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
 //     is not public.

@@ -37,8 +37,8 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // "harness.chainguard.dev" and one of these reasons:
 //   - NOT_GITHUB_LOGIN (PERMISSION_DENIED): the caller did not sign in with
 //     GitHub.
-//   - NOT_INVITED (PERMISSION_DENIED): the caller is not on the invite list.
-//     Nothing was stored.
+//   - NOT_INVITED (PERMISSION_DENIED): the caller is not invited, or their
+//     invite doesn't cover the repository. Nothing was stored.
 //   - NOT_FOUND (NOT_FOUND): the caller has no such report.
 //   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
 //     is not public.
@@ -482,7 +482,9 @@ enum SecurityReportState {
   SECURITY_REPORT_STATE_CHECKING = 1;
   // The check needs an answer from the maintainer.
   SECURITY_REPORT_STATE_QUESTION = 2;
-  // There is a draft to approve.
+  // The check ended. There is a draft to approve, unless the report could not
+  // be checked: then next and draft are unset, and private_details.notes says
+  // why.
   SECURITY_REPORT_STATE_READY = 3;
   // Approved, and not all of it is recorded as posted.
   SECURITY_REPORT_STATE_APPROVED = 4;
