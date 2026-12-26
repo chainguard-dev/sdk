@@ -162,11 +162,10 @@ type Manifest struct {
 	Client string `json:"client"`
 }
 
-// Limits bounds a bundle. One value applies on both sides: the client for an
-// early, specific error, the server because the client's checks are not a
-// control.
+// Limits bounds a bundle. Both sides apply it: the client for an early,
+// specific error, the server because the client's checks are not a control.
 //
-// Callers do not pick limits — [DefaultLimits] is the policy. A zero field
+// [DefaultLimits] is the policy; a caller sets only tighter values. A zero field
 // takes its default, which is what lets a test drive one guard at a small size
 // without restating the rest.
 type Limits struct {
@@ -213,12 +212,13 @@ type Limits struct {
 }
 
 // DefaultLimits is the v1 policy, sized for large monorepos. It is the single
-// place these values change; no call site sets its own.
+// place these values change; a writer or an admitting service may hold a
+// bundle to less, and any other reader enforces exactly these.
 func DefaultLimits() Limits {
 	return Limits{
-		MaxCompressedBytes: 5 << 30,
-		MaxDecodedBytes:    5 << 30,
-		MaxFileBytes:       256 << 20,
+		MaxCompressedBytes: 15 << 30,
+		MaxDecodedBytes:    15 << 30,
+		MaxFileBytes:       15 << 30,
 		MaxEntries:         250_000,
 		MaxPathBytes:       4096,
 		MaxPathDepth:       64,
@@ -286,10 +286,15 @@ var _ error = (*Error)(nil)
 // Error renders the rejection. The path is quoted: it comes from an untrusted
 // archive and reaches a terminal and a log.
 func (e *Error) Error() string {
+	msg := string(e.Reason)
 	if e.Path != "" {
-		return fmt.Sprintf("%s: %q: %s", e.Reason, e.Path, e.err)
+		msg += fmt.Sprintf(": %q", e.Path)
 	}
-	return fmt.Sprintf("%s: %s", e.Reason, e.err)
+	// A caller outside the package builds an Error with no cause.
+	if e.err != nil {
+		msg += ": " + e.err.Error()
+	}
+	return msg
 }
 
 // Unwrap exposes the cause so a malformed archive's tar or JSON error survives.

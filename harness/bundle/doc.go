@@ -9,9 +9,9 @@ SPDX-License-Identifier: Apache-2.0
 // first. [Writer] writes zstd.
 //
 // chainctl packs a bundle with [Writer] and the pipeline streams it back
-// through [Validate]. Both ends link this package so the rules below have one
-// implementation; the server validates every bundle regardless of what the
-// client checked.
+// through a [Reader]. Both ends link this package so the rules below have one
+// implementation; the server checks every bundle regardless of what the client
+// checked.
 //
 // # The tar
 //
@@ -64,8 +64,10 @@ SPDX-License-Identifier: Apache-2.0
 // [Reader.Read], because forward links cannot be checked until the end.
 //
 // Metadata is zeroed: mtime is the Unix epoch, uid and gid are 0, uname and
-// gname are empty, and no PAX record other than path and linkpath is written or
-// accepted.
+// gname are empty, and no PAX record other than path, linkpath and size is
+// written or accepted. A size record appears only on a regular file of 8 GiB or
+// more, which a ustar header can't hold, and only in canonical decimal: no sign
+// and no leading zero.
 //
 // After the end-of-archive marker a reader reads on to EOF and requires every
 // remaining byte to be zero, within [Limits.MaxTrailingBytes]. Refusing padding
@@ -145,7 +147,8 @@ SPDX-License-Identifier: Apache-2.0
 //
 // # Limits
 //
-// [DefaultLimits] is the one policy both ends apply; no call site picks its own.
+// [DefaultLimits] is the format's policy. A writer or an admitting service may
+// hold a bundle to tighter limits; any other reader enforces exactly these.
 // Every limit is enforced before the thing it bounds exists: the reader checks
 // each one against the stream so far, on every read, so a decompression bomb is
 // refused while it inflates rather than once it has; the writer refuses a byte

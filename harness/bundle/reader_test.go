@@ -416,6 +416,78 @@ func TestReservedKindIsRejectedAsDeferred(t *testing.T) {
 	}
 }
 
+// TestValidatePAXSizeHeaders reads header-only entries, so no content is
+// allocated: a header the reader accepts fails later, on the missing content.
+func TestValidatePAXSizeHeaders(t *testing.T) {
+	for _, tt := range []struct {
+		name string
+		size int64
+		// record replaces the size record archive/tar writes, when not empty.
+		record string
+		want   bundle.Reason
+	}{
+		{name: "8 GiB-1, in ustar", size: 8<<30 - 1, want: bundle.ReasonMalformed},
+		{name: "8 GiB, in a size record", size: 8 << 30, want: bundle.ReasonMalformed},
+		{name: "a plus sign", record: "+8589934592", want: bundle.ReasonMetadata},
+		{name: "a leading zero", record: "08589934592", want: bundle.ReasonMetadata},
+		{name: "a record under 8 GiB", record: "5", want: bundle.ReasonMetadata},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			var tarBuf bytes.Buffer
+			tw := tar.NewWriter(&tarBuf)
+			writeManifest(t, tw, nil)
+			h := tarHeader("image.bin", tar.TypeReg, 0o644)
+			if tt.record == "" {
+				h.Size = tt.size
+			} else {
+				// archive/tar writes only canonical records, so this one is a
+				// ustar entry retyped as the PAX header of the entry after it.
+				rec := " size=" + tt.record + "\n"
+				rec = strconv.Itoa(len(rec)+2) + rec
+				if err := tw.Flush(); err != nil {
+					t.Fatalf("flushing: %v", err)
+				}
+				off := tarBuf.Len()
+				x := tarHeader("PaxHeaders/image.bin", tar.TypeReg, 0o644)
+				x.Format, x.Size = tar.FormatUSTAR, int64(len(rec))
+				entries(rawEntry{h: x, body: rec})(t, tw)
+				retype(tarBuf.Bytes()[off:off+512], tar.TypeXHeader)
+				h.Format = tar.FormatUSTAR
+			}
+			// The header reaches tarBuf as it is written; the content never does.
+			if err := tw.WriteHeader(h); err != nil {
+				t.Fatalf("writing header: %v", err)
+			}
+			var buf bytes.Buffer
+			zw, err := zstd.NewWriter(&buf)
+			if err != nil {
+				t.Fatalf("zstd writer: %v", err)
+			}
+			if _, err := zw.Write(tarBuf.Bytes()); err != nil {
+				t.Fatalf("compressing: %v", err)
+			}
+			if err := zw.Close(); err != nil {
+				t.Fatalf("closing zstd: %v", err)
+			}
+			_, err = bundle.Validate(t.Context(), &buf)
+			if e, ok := errors.AsType[*bundle.Error](err); !ok || e.Reason != tt.want {
+				t.Fatalf("Validate: got = %v, want = %s", err, tt.want)
+			}
+		})
+	}
+}
+
+// retype sets a ustar header block's typeflag and recomputes its checksum.
+func retype(block []byte, typeflag byte) {
+	block[156] = typeflag
+	copy(block[148:156], "        ")
+	var sum int64
+	for _, b := range block {
+		sum += int64(b)
+	}
+	copy(block[148:156], fmt.Sprintf("%06o\x00 ", sum))
+}
+
 // TestReadAcceptsZeroPadding covers the allowance that keeps a GNU-style
 // blocked writer conforming: tar pads its output to a whole record, so a reader
 // that refused everything after the end-of-archive marker would reject a
@@ -846,14 +918,22 @@ func (c *countingSource) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// An Error built outside the package has no cause, and renders without one.
+func TestErrorWithNoCause(t *testing.T) {
+	e := &bundle.Error{Reason: bundle.ReasonFileTooLarge, Path: "image.bin"}
+	if got, want := e.Error(), `file-too-large: "image.bin"`; got != want {
+		t.Errorf("Error(): got = %q, want = %q", got, want)
+	}
+}
+
 // TestDefaultLimits pins the policy, so a change to it is deliberate: both
 // ends and the server's sizing read these values.
 func TestDefaultLimits(t *testing.T) {
 	got := bundle.DefaultLimits()
 	want := bundle.Limits{
-		MaxCompressedBytes: 5 << 30,
-		MaxDecodedBytes:    5 << 30,
-		MaxFileBytes:       256 << 20,
+		MaxCompressedBytes: 15 << 30,
+		MaxDecodedBytes:    15 << 30,
+		MaxFileBytes:       15 << 30,
 		MaxEntries:         250_000,
 		MaxPathBytes:       4096,
 		MaxPathDepth:       64,

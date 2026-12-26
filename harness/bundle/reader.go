@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
@@ -27,18 +28,18 @@ import (
 // produces.
 const maxDecoderWindow = 64 << 20
 
-// Reader streams a bundle. The zero value is the one production callers use;
-// its Limits default to [DefaultLimits].
+// Reader streams a bundle. Its Limits default to [DefaultLimits].
 type Reader struct {
 	// Limits bounds the stream. A zero field takes its default, so the zero
-	// Reader enforces exactly [DefaultLimits]. Only tests set it, to drive a
-	// guard at a small size.
+	// Reader enforces exactly [DefaultLimits]. Writer sets it to check what it
+	// packs, a service that admits under tighter limits sets those, and tests
+	// set small values to drive a guard.
 	Limits Limits
 }
 
 // Validate streams the bundle in src under [DefaultLimits], enforcing every
-// format rule, and returns its manifest. It is the server's entry point, run
-// over every bundle regardless of what the client checked.
+// format rule, and returns its manifest. A service that admits under tighter
+// limits reads with a [Reader] set to those Limits instead.
 func Validate(ctx context.Context, src io.Reader) (*Manifest, error) {
 	return (&Reader{}).Read(ctx, src, nil)
 }
@@ -311,6 +312,9 @@ func entryFromHeader(hdr *tar.Header, lim Limits) (Entry, error) {
 	return e, nil
 }
 
+// maxUstarSize is the largest size a ustar header's 11 octal digits hold.
+const maxUstarSize = 1<<33 - 1
+
 // checkHeader enforces the metadata every entry zeroes.
 func checkHeader(hdr *tar.Header, lim Limits) error {
 	// A v7 or GNU header can carry shapes this format does not describe —
@@ -320,7 +324,12 @@ func checkHeader(hdr *tar.Header, lim Limits) error {
 		return rejectf(ReasonMalformed, hdr.Name, "unsupported tar format %v", hdr.Format)
 	}
 	for k, v := range hdr.PAXRecords {
-		if k != "path" && k != "linkpath" {
+		switch {
+		case k == "path" || k == "linkpath":
+		// ustar's size field ends at 8 GiB-1, so a larger file needs a size
+		// record; only its canonical spelling is read, so one file frames one way.
+		case k == "size" && hdr.Typeflag == tar.TypeReg && hdr.Size > maxUstarSize && v == strconv.FormatInt(hdr.Size, 10):
+		default:
 			return rejectf(ReasonMetadata, hdr.Name, "unexpected PAX record %q=%q", k, v)
 		}
 	}

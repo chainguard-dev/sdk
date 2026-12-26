@@ -391,8 +391,12 @@ func TestNormalizeIsIntakesSeam(t *testing.T) {
 		entry: fileEntry(bundle.ManifestPath, 0o644, "{}"),
 		want:  bundle.ReasonReservedPath,
 	}, {
+		name:     "a file at the 15 GiB size limit is kept",
+		entry:    bundle.Entry{Path: "image.bin", Type: bundle.TypeFile, Size: 15 << 30, Mode: 0o644, Open: opener("")},
+		wantMode: 0o644,
+	}, {
 		name:  "a file over the size limit is dropped",
-		entry: bundle.Entry{Path: "big.bin", Type: bundle.TypeFile, Size: bundle.DefaultLimits().MaxFileBytes + 1, Open: opener("")},
+		entry: bundle.Entry{Path: "big.bin", Type: bundle.TypeFile, Size: 15<<30 + 1, Open: opener("")},
 		want:  bundle.ReasonFileTooLarge,
 	}, {
 		name:  "a type the format cannot carry is dropped",

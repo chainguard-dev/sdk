@@ -95,9 +95,13 @@ can produce different bundles for the same tree.
   header that already needs a PAX record carries a long name there too, not
   in the split. A link target longer than 100 bytes, or not ASCII, goes in a
   PAX `linkpath` record. That is what the Go writer does.
+- A regular file of 8 GiB (8589934592 bytes) or more has a size the ustar
+  header can't hold, so it carries a PAX `size` record. The record is canonical
+  decimal, with no sign and no leading zero. Readers reject a `size` record on
+  any other entry, on a smaller file, or in any other spelling. That is also
+  what the Go writer does.
 - Readers reject every other PAX record: `mtime`, `atime`, `ctime`, `uid`,
-  `gid`, `uname`, `gname`, `size`, `comment`, `SCHILY.*`, `LIBARCHIVE.*` and
-  the rest.
+  `gid`, `uname`, `gname`, `comment`, `SCHILY.*`, `LIBARCHIVE.*` and the rest.
 - Every header MUST have these values:
 
   | Field | Value |
@@ -335,9 +339,9 @@ can't be uploaded (§2.4). Each golden vector gives a complete input under
 
 | Limit | Value |
 |---|---|
-| Compressed bundle | 5 GiB (5368709120 bytes) |
-| Decompressed tar stream, counting headers, padding and trailing zeros | 5 GiB |
-| One file | 256 MiB (268435456 bytes) |
+| Compressed bundle | 15 GiB (16106127360 bytes) |
+| Decompressed tar stream, counting headers, padding and trailing zeros | 15 GiB |
+| One file | 15 GiB (16106127360 bytes) |
 | Entries, counting the manifest | 250000 |
 | Path or link target | 4096 bytes, 64 segments |
 | Manifest | 65536 bytes |
@@ -347,6 +351,11 @@ can't be uploaded (§2.4). Each golden vector gives a complete input under
 | Compression ratio | decompressed ≤ 100 × compressed |
 
 Every limit but the zstd window applies to both codecs.
+
+These are the format's limits, which readers enforce. The hunt service
+currently admits a bundle of at most 5 GiB compressed, 5 GiB decompressed and
+256 MiB per file, and Chainguard's own tools pack within those limits, so
+readers built before these limits were raised can read every bundle it admits.
 
 Readers check the ratio continuously as they read, but only once more than
 8 MiB (8388608 bytes) has been decompressed. A tree whose start is extremely

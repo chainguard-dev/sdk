@@ -110,7 +110,7 @@ func ExampleValidate() {
 		return
 	}
 
-	// The server runs Validate over every bundle, whatever the client checked.
+	// The server checks every bundle on the way in, whatever the client checked.
 	m, err := bundle.Validate(ctx, bytes.NewReader(buf.Bytes()))
 	fmt.Println(m.Kind, m.Files, err)
 

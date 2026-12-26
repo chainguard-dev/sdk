@@ -30,7 +30,6 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
-	"chainguard.dev/sdk/harness/bundle"
 	harnesspb "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha1"
 	"chainguard.dev/sdk/uidp"
 )
@@ -54,9 +53,9 @@ var (
 
 	castagnoli   = crc32.MakeTable(crc32.Castagnoli)
 	bundleDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	// The server's bounds.
-	maxBundleSize   = bundle.DefaultLimits().MaxCompressedBytes
-	maxEnvelopeSize = maxBundleSize + 1<<20
+	// Mirrors the server's admission limit, which holds below bundle's 15 GiB.
+	maxBundleSize   int64 = 5 << 30
+	maxEnvelopeSize       = maxBundleSize + 1<<20
 )
 
 func publicPEM(t *testing.T, pub *rsa.PublicKey) string {

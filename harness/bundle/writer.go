@@ -25,12 +25,11 @@ import (
 // not leak when a customer's files were touched.
 var epoch = time.Unix(0, 0)
 
-// Writer packs a bundle. The zero value is the one production callers use; its
-// Limits default to [DefaultLimits].
+// Writer packs a bundle. Its Limits default to [DefaultLimits].
 type Writer struct {
 	// Limits bounds the bundle being written. A zero field takes its default,
-	// so the zero Writer enforces exactly [DefaultLimits]. Only tests set it,
-	// to drive a guard at a small size.
+	// so the zero Writer enforces exactly [DefaultLimits]. A producer sets it
+	// to stay within what older readers accept.
 	Limits Limits
 }
 
