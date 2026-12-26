@@ -3293,7 +3293,7 @@ func (x *FailureItem) GetEarlierBytes() int64 {
 // [JobRun.current_attempt][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.current_attempt].
 //
 // The signed verdict carries the decided job, not its attempt history.
-// Published outputs are bound to the successful attempt that produced them.
+// Published outputs are bound to the attempt that produced them.
 type JobAttempt struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The run this attempt belongs to, of the form
@@ -3374,9 +3374,11 @@ type JobAttempt struct {
 	// [JobRun.current_attempt][chainguard.platform.sandbox.v1alpha1.workflowrun.JobRun.current_attempt],
 	// whose steps are the JobRun's own.
 	Steps []*StepRun `protobuf:"bytes,22,rep,name=steps,proto3" json:"steps,omitempty"`
-	// Named immutable directory trees from this successful attempt. Empty on
-	// failed or incomplete attempts. Recorded with the job's success only after
-	// every tree has been published; never a reference to worker-local storage.
+	// Named immutable directory trees this attempt published; never a reference
+	// to worker-local storage. An attempt passes only once every declared tree
+	// is published. One whose commands failed or timed out has them too, unless
+	// publishing failed. Empty on incomplete, canceled and otherwise errored
+	// attempts.
 	Outputs map[string]*OutputTree `protobuf:"bytes,24,rep,name=outputs,proto3" json:"outputs,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Resolved input trees keyed by absolute guest mount path. Recorded before
 	// dispatch, even when storage serves the bytes from a cache. These record
