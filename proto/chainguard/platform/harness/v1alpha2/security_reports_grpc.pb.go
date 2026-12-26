@@ -149,7 +149,7 @@ type SecurityReportsClient interface {
 	ReviseSecurityReport(ctx context.Context, in *ReviseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
 	// CloseSecurityReport ends all work on a report, for a maintainer who takes
 	// over from here. It returns the report at SECURITY_REPORT_STATE_CLOSED,
-	// which can be read until its delete_time. It changes nothing on GitHub.
+	// which can be read until its expire_time. It changes nothing on GitHub.
 	// Closing a closed report changes nothing.
 	CloseSecurityReport(ctx context.Context, in *CloseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
 	// DeleteSecurityReport deletes one of the caller's reports, its drafts and
@@ -400,7 +400,7 @@ type SecurityReportsServer interface {
 	ReviseSecurityReport(context.Context, *ReviseSecurityReportRequest) (*SecurityReport, error)
 	// CloseSecurityReport ends all work on a report, for a maintainer who takes
 	// over from here. It returns the report at SECURITY_REPORT_STATE_CLOSED,
-	// which can be read until its delete_time. It changes nothing on GitHub.
+	// which can be read until its expire_time. It changes nothing on GitHub.
 	// Closing a closed report changes nothing.
 	CloseSecurityReport(context.Context, *CloseSecurityReportRequest) (*SecurityReport, error)
 	// DeleteSecurityReport deletes one of the caller's reports, its drafts and

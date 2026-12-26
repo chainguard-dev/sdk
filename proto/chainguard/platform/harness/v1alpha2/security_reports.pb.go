@@ -1467,7 +1467,8 @@ type SecurityReportSettings struct {
 	// unless someone turned it off.
 	RunCi bool `protobuf:"varint,4,opt,name=run_ci,json=runCi,proto3" json:"run_ci,omitempty"`
 	// app_ready is set when the GitHub App may read the repository's private
-	// reports, and the caller is an administrator there.
+	// reports, and the caller is an administrator there. A client can't tell
+	// which of the two is missing.
 	AppReady bool `protobuf:"varint,5,opt,name=app_ready,json=appReady,proto3" json:"app_ready,omitempty"`
 	// install_url is the page on GitHub to grant the App what app_ready needs.
 	// Empty when app_ready is set.
@@ -1611,8 +1612,8 @@ type SecurityReport struct {
 	// release is the latest release of the fix. Unset until someone confirmed
 	// one.
 	Release *SecurityReportRelease `protobuf:"bytes,20,opt,name=release,proto3" json:"release,omitempty"`
-	// delete_time is when a closed report is deleted. Unset otherwise.
-	DeleteTime *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=delete_time,json=deleteTime,proto3" json:"delete_time,omitempty"`
+	// expire_time is when a closed report is deleted. Unset otherwise.
+	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// events are what happened to the report, oldest first. ListSecurityReports
 	// leaves them out.
 	Events []*SecurityReportEvent `protobuf:"bytes,22,rep,name=events,proto3" json:"events,omitempty"`
@@ -1796,9 +1797,9 @@ func (x *SecurityReport) GetRelease() *SecurityReportRelease {
 	return nil
 }
 
-func (x *SecurityReport) GetDeleteTime() *timestamppb.Timestamp {
+func (x *SecurityReport) GetExpireTime() *timestamppb.Timestamp {
 	if x != nil {
-		return x.DeleteTime
+		return x.ExpireTime
 	}
 	return nil
 }
@@ -3075,8 +3076,8 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\vrelease_url\x18\x13 \x01(\tB\x04\xe2A\x01\x03R\n" +
 	"releaseUrl\x12[\n" +
 	"\arelease\x18\x14 \x01(\v2;.chainguard.platform.harness.v1alpha2.SecurityReportReleaseB\x04\xe2A\x01\x03R\arelease\x12A\n" +
-	"\vdelete_time\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"deleteTime\x12W\n" +
+	"\vexpire_time\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
+	"expireTime\x12W\n" +
 	"\x06events\x18\x16 \x03(\v29.chainguard.platform.harness.v1alpha2.SecurityReportEventB\x04\xe2A\x01\x03R\x06events\x12O\n" +
 	"\x02ci\x18\x17 \x01(\v29.chainguard.platform.harness.v1alpha2.SecurityReportCiRunB\x04\xe2A\x01\x03R\x02ci\x12)\n" +
 	"\radvisory_text\x18\x18 \x01(\tB\x04\xe2A\x01\x03R\fadvisoryText\"\xa3\x02\n" +
@@ -3309,7 +3310,7 @@ var file_chainguard_platform_harness_v1alpha2_security_reports_proto_depIdxs = [
 	35, // 16: chainguard.platform.harness.v1alpha2.SecurityReport.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
 	37, // 17: chainguard.platform.harness.v1alpha2.SecurityReport.update_time:type_name -> google.protobuf.Timestamp
 	22, // 18: chainguard.platform.harness.v1alpha2.SecurityReport.release:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelease
-	37, // 19: chainguard.platform.harness.v1alpha2.SecurityReport.delete_time:type_name -> google.protobuf.Timestamp
+	37, // 19: chainguard.platform.harness.v1alpha2.SecurityReport.expire_time:type_name -> google.protobuf.Timestamp
 	23, // 20: chainguard.platform.harness.v1alpha2.SecurityReport.events:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportEvent
 	24, // 21: chainguard.platform.harness.v1alpha2.SecurityReport.ci:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiRun
 	36, // 22: chainguard.platform.harness.v1alpha2.SecurityReportRelease.confirmer:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser

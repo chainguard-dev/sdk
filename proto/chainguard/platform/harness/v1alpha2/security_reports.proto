@@ -183,7 +183,7 @@ service SecurityReports {
 
   // CloseSecurityReport ends all work on a report, for a maintainer who takes
   // over from here. It returns the report at SECURITY_REPORT_STATE_CLOSED,
-  // which can be read until its delete_time. It changes nothing on GitHub.
+  // which can be read until its expire_time. It changes nothing on GitHub.
   // Closing a closed report changes nothing.
   rpc CloseSecurityReport(CloseSecurityReportRequest) returns (SecurityReport) {
     option (google.api.http) = {
@@ -455,7 +455,8 @@ message SecurityReportSettings {
   bool run_ci = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // app_ready is set when the GitHub App may read the repository's private
-  // reports, and the caller is an administrator there.
+  // reports, and the caller is an administrator there. A client can't tell
+  // which of the two is missing.
   bool app_ready = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // install_url is the page on GitHub to grant the App what app_ready needs.
@@ -544,8 +545,8 @@ message SecurityReport {
   SecurityReportRelease release = 20
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // delete_time is when a closed report is deleted. Unset otherwise.
-  google.protobuf.Timestamp delete_time = 21
+  // expire_time is when a closed report is deleted. Unset otherwise.
+  google.protobuf.Timestamp expire_time = 21
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // events are what happened to the report, oldest first. ListSecurityReports
