@@ -23,13 +23,17 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	SecurityReports_SubmitSecurityReport_FullMethodName       = "/chainguard.platform.harness.v1alpha2.SecurityReports/SubmitSecurityReport"
-	SecurityReports_ListSecurityReports_FullMethodName        = "/chainguard.platform.harness.v1alpha2.SecurityReports/ListSecurityReports"
-	SecurityReports_GetSecurityReport_FullMethodName          = "/chainguard.platform.harness.v1alpha2.SecurityReports/GetSecurityReport"
-	SecurityReports_AnswerSecurityReport_FullMethodName       = "/chainguard.platform.harness.v1alpha2.SecurityReports/AnswerSecurityReport"
-	SecurityReports_ApproveSecurityReport_FullMethodName      = "/chainguard.platform.harness.v1alpha2.SecurityReports/ApproveSecurityReport"
-	SecurityReports_RecordSecurityReportPosted_FullMethodName = "/chainguard.platform.harness.v1alpha2.SecurityReports/RecordSecurityReportPosted"
-	SecurityReports_DeleteSecurityReport_FullMethodName       = "/chainguard.platform.harness.v1alpha2.SecurityReports/DeleteSecurityReport"
+	SecurityReports_SubmitSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/SubmitSecurityReport"
+	SecurityReports_ListSecurityReports_FullMethodName          = "/chainguard.platform.harness.v1alpha2.SecurityReports/ListSecurityReports"
+	SecurityReports_GetSecurityReport_FullMethodName            = "/chainguard.platform.harness.v1alpha2.SecurityReports/GetSecurityReport"
+	SecurityReports_AnswerSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/AnswerSecurityReport"
+	SecurityReports_ApproveSecurityReport_FullMethodName        = "/chainguard.platform.harness.v1alpha2.SecurityReports/ApproveSecurityReport"
+	SecurityReports_RecordSecurityReportPosted_FullMethodName   = "/chainguard.platform.harness.v1alpha2.SecurityReports/RecordSecurityReportPosted"
+	SecurityReports_ReviseSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/ReviseSecurityReport"
+	SecurityReports_CloseSecurityReport_FullMethodName          = "/chainguard.platform.harness.v1alpha2.SecurityReports/CloseSecurityReport"
+	SecurityReports_DeleteSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/DeleteSecurityReport"
+	SecurityReports_GetSecurityReportSettings_FullMethodName    = "/chainguard.platform.harness.v1alpha2.SecurityReports/GetSecurityReportSettings"
+	SecurityReports_UpdateSecurityReportSettings_FullMethodName = "/chainguard.platform.harness.v1alpha2.SecurityReports/UpdateSecurityReportSettings"
 )
 
 // SecurityReportsClient is the client API for SecurityReports service.
@@ -39,17 +43,23 @@ const (
 // SecurityReports checks the private security reports that an open source
 // maintainer received, and drafts the reply and the fix.
 //
-// The maintainer's own client reads a report from GitHub, submits it, and later
-// posts what the maintainer approved. This service never reads or writes
-// private GitHub data, and takes no GitHub token.
+// A report comes in one of two ways:
+//   - The maintainer's own client reads it from GitHub, submits it, and later
+//     posts what the maintainer approved.
+//   - Chainguard's GitHub App reads a repository's new private reports, if
+//     SecurityReportSettings.check_reports is on there. Nothing is posted to
+//     the reporter.
+//
+// Neither takes a GitHub token from the caller.
 //
 // Until the harness serves it, every method fails with UNIMPLEMENTED.
 //
 // The caller is the GitHub user they signed in to Chainguard with, and needs
-// no organization. A report belongs to the caller who submitted it. To anyone
-// else, including another administrator of the repository, it is NOT_FOUND,
-// the same as one that does not exist. Two callers who submit one advisory get
-// two unconnected reports.
+// no organization. A submitted report belongs to the caller who submitted it,
+// and two callers who submit one advisory get two unconnected reports. A report
+// that the GitHub App read is shared by the people who are administrators of
+// its repository on GitHub at the time of the call. To anyone else a report is
+// NOT_FOUND, the same as one that does not exist.
 //
 // Every refusal by this service carries a google.rpc.ErrorInfo with the domain
 // "harness.chainguard.dev" and one of these reasons:
@@ -57,19 +67,23 @@ const (
 //     GitHub.
 //   - NOT_INVITED (PERMISSION_DENIED): the caller is not invited, or their
 //     invite doesn't cover the repository. Nothing was stored.
-//   - NOT_FOUND (NOT_FOUND): the caller has no such report.
+//   - NOT_FOUND (NOT_FOUND): the caller has no such report, or is not known to
+//     be an administrator of the repository.
 //   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
 //     is not public.
-//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
+//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text or patch is too long.
 //   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
 //     unfinished.
-//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer
-//     or to record yet, a question has to be answered first, the verdict can't
-//     be answered, or the advisory is closed.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer,
+//     to revise or to record yet, a question has to be answered first, the
+//     verdict can't be answered, the advisory is closed, or the GitHub App may
+//     not read the repository's reports.
 //   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
 //     other text or choices, or its answer can't change any more.
+//   - BUSY (FAILED_PRECONDITION): the report's fix is being released. Try again
+//     once it is.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -77,6 +91,9 @@ const (
 // No method has an events annotation, and all are hidden from MCP: a request
 // or response can hold an undisclosed vulnerability, in text that a stranger
 // wrote.
+//
+// No method releases a fix. A person does that at SecurityReport.release_url,
+// since a program that holds the caller's token can call every method here.
 type SecurityReportsClient interface {
 	// SubmitSecurityReport stores a report and queues its check. It returns the
 	// report at SECURITY_REPORT_STATE_CHECKING.
@@ -89,8 +106,8 @@ type SecurityReportsClient interface {
 	// A check over the daily limit is not refused. It waits for the next day, and
 	// a note in SecurityReportPrivate.notes says so.
 	SubmitSecurityReport(ctx context.Context, in *SubmitSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
-	// ListSecurityReports lists the caller's reports on one repository, without
-	// their report text, private details or drafts.
+	// ListSecurityReports lists the caller's reports, without their report text,
+	// private details, drafts, events, CI results or advisory text.
 	ListSecurityReports(ctx context.Context, in *ListSecurityReportsRequest, opts ...grpc.CallOption) (*ListSecurityReportsResponse, error)
 	// GetSecurityReport returns one of the caller's reports, with its text and
 	// its draft.
@@ -119,9 +136,37 @@ type SecurityReportsClient interface {
 	// RecordSecurityReportPosted records what the caller posted on GitHub. It
 	// fills in what is missing and replaces nothing, so it can be called again.
 	RecordSecurityReportPosted(ctx context.Context, in *RecordSecurityReportPostedRequest, opts ...grpc.CallOption) (*SecurityReport, error)
+	// ReviseSecurityReport asks for another fix, or for another check. It returns
+	// the report at SECURITY_REPORT_STATE_REVISING or
+	// SECURITY_REPORT_STATE_CHECKING. A report that was closed with
+	// CloseSecurityReport is opened again, unless its advisory is closed or
+	// published on GitHub.
+	//
+	// Until a revision is ready, the report keeps the draft it had. If a revision
+	// fails, it keeps that draft for good, and private_details.notes says why.
+	//
+	// The same request again changes nothing while it is being worked on.
+	ReviseSecurityReport(ctx context.Context, in *ReviseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
+	// CloseSecurityReport ends all work on a report, for a maintainer who takes
+	// over from here. It returns the report at SECURITY_REPORT_STATE_CLOSED,
+	// which can be read until its delete_time. It changes nothing on GitHub.
+	// Closing a closed report changes nothing.
+	CloseSecurityReport(ctx context.Context, in *CloseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
 	// DeleteSecurityReport deletes one of the caller's reports, its drafts and
 	// any saved lab. It changes nothing on GitHub.
 	DeleteSecurityReport(ctx context.Context, in *DeleteSecurityReportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	// GetSecurityReportSettings returns a repository's settings. Only repo and
+	// install_url are set unless the GitHub App is installed on the repository
+	// and the caller is an administrator there: without the App, the service
+	// can't tell who is.
+	GetSecurityReportSettings(ctx context.Context, in *GetSecurityReportSettingsRequest, opts ...grpc.CallOption) (*SecurityReportSettings, error)
+	// UpdateSecurityReportSettings changes the settings that the request sets,
+	// and returns all of them. It is NOT_FOUND unless the GitHub App is installed
+	// on the repository and the caller is an administrator there.
+	// Turning check_reports on is NOT_READY until app_ready is set.
+	//
+	// Turning check_reports off affects new reports only.
+	UpdateSecurityReportSettings(ctx context.Context, in *UpdateSecurityReportSettingsRequest, opts ...grpc.CallOption) (*SecurityReportSettings, error)
 }
 
 type securityReportsClient struct {
@@ -192,10 +237,50 @@ func (c *securityReportsClient) RecordSecurityReportPosted(ctx context.Context, 
 	return out, nil
 }
 
+func (c *securityReportsClient) ReviseSecurityReport(ctx context.Context, in *ReviseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SecurityReport)
+	err := c.cc.Invoke(ctx, SecurityReports_ReviseSecurityReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityReportsClient) CloseSecurityReport(ctx context.Context, in *CloseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SecurityReport)
+	err := c.cc.Invoke(ctx, SecurityReports_CloseSecurityReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *DeleteSecurityReportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
 	err := c.cc.Invoke(ctx, SecurityReports_DeleteSecurityReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityReportsClient) GetSecurityReportSettings(ctx context.Context, in *GetSecurityReportSettingsRequest, opts ...grpc.CallOption) (*SecurityReportSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SecurityReportSettings)
+	err := c.cc.Invoke(ctx, SecurityReports_GetSecurityReportSettings_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *securityReportsClient) UpdateSecurityReportSettings(ctx context.Context, in *UpdateSecurityReportSettingsRequest, opts ...grpc.CallOption) (*SecurityReportSettings, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SecurityReportSettings)
+	err := c.cc.Invoke(ctx, SecurityReports_UpdateSecurityReportSettings_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -209,17 +294,23 @@ func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *De
 // SecurityReports checks the private security reports that an open source
 // maintainer received, and drafts the reply and the fix.
 //
-// The maintainer's own client reads a report from GitHub, submits it, and later
-// posts what the maintainer approved. This service never reads or writes
-// private GitHub data, and takes no GitHub token.
+// A report comes in one of two ways:
+//   - The maintainer's own client reads it from GitHub, submits it, and later
+//     posts what the maintainer approved.
+//   - Chainguard's GitHub App reads a repository's new private reports, if
+//     SecurityReportSettings.check_reports is on there. Nothing is posted to
+//     the reporter.
+//
+// Neither takes a GitHub token from the caller.
 //
 // Until the harness serves it, every method fails with UNIMPLEMENTED.
 //
 // The caller is the GitHub user they signed in to Chainguard with, and needs
-// no organization. A report belongs to the caller who submitted it. To anyone
-// else, including another administrator of the repository, it is NOT_FOUND,
-// the same as one that does not exist. Two callers who submit one advisory get
-// two unconnected reports.
+// no organization. A submitted report belongs to the caller who submitted it,
+// and two callers who submit one advisory get two unconnected reports. A report
+// that the GitHub App read is shared by the people who are administrators of
+// its repository on GitHub at the time of the call. To anyone else a report is
+// NOT_FOUND, the same as one that does not exist.
 //
 // Every refusal by this service carries a google.rpc.ErrorInfo with the domain
 // "harness.chainguard.dev" and one of these reasons:
@@ -227,19 +318,23 @@ func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *De
 //     GitHub.
 //   - NOT_INVITED (PERMISSION_DENIED): the caller is not invited, or their
 //     invite doesn't cover the repository. Nothing was stored.
-//   - NOT_FOUND (NOT_FOUND): the caller has no such report.
+//   - NOT_FOUND (NOT_FOUND): the caller has no such report, or is not known to
+//     be an administrator of the repository.
 //   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
 //     is not public.
-//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
+//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text or patch is too long.
 //   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
 //     unfinished.
-//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer
-//     or to record yet, a question has to be answered first, the verdict can't
-//     be answered, or the advisory is closed.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer,
+//     to revise or to record yet, a question has to be answered first, the
+//     verdict can't be answered, the advisory is closed, or the GitHub App may
+//     not read the repository's reports.
 //   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
 //     other text or choices, or its answer can't change any more.
+//   - BUSY (FAILED_PRECONDITION): the report's fix is being released. Try again
+//     once it is.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -247,6 +342,9 @@ func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *De
 // No method has an events annotation, and all are hidden from MCP: a request
 // or response can hold an undisclosed vulnerability, in text that a stranger
 // wrote.
+//
+// No method releases a fix. A person does that at SecurityReport.release_url,
+// since a program that holds the caller's token can call every method here.
 type SecurityReportsServer interface {
 	// SubmitSecurityReport stores a report and queues its check. It returns the
 	// report at SECURITY_REPORT_STATE_CHECKING.
@@ -259,8 +357,8 @@ type SecurityReportsServer interface {
 	// A check over the daily limit is not refused. It waits for the next day, and
 	// a note in SecurityReportPrivate.notes says so.
 	SubmitSecurityReport(context.Context, *SubmitSecurityReportRequest) (*SecurityReport, error)
-	// ListSecurityReports lists the caller's reports on one repository, without
-	// their report text, private details or drafts.
+	// ListSecurityReports lists the caller's reports, without their report text,
+	// private details, drafts, events, CI results or advisory text.
 	ListSecurityReports(context.Context, *ListSecurityReportsRequest) (*ListSecurityReportsResponse, error)
 	// GetSecurityReport returns one of the caller's reports, with its text and
 	// its draft.
@@ -289,9 +387,37 @@ type SecurityReportsServer interface {
 	// RecordSecurityReportPosted records what the caller posted on GitHub. It
 	// fills in what is missing and replaces nothing, so it can be called again.
 	RecordSecurityReportPosted(context.Context, *RecordSecurityReportPostedRequest) (*SecurityReport, error)
+	// ReviseSecurityReport asks for another fix, or for another check. It returns
+	// the report at SECURITY_REPORT_STATE_REVISING or
+	// SECURITY_REPORT_STATE_CHECKING. A report that was closed with
+	// CloseSecurityReport is opened again, unless its advisory is closed or
+	// published on GitHub.
+	//
+	// Until a revision is ready, the report keeps the draft it had. If a revision
+	// fails, it keeps that draft for good, and private_details.notes says why.
+	//
+	// The same request again changes nothing while it is being worked on.
+	ReviseSecurityReport(context.Context, *ReviseSecurityReportRequest) (*SecurityReport, error)
+	// CloseSecurityReport ends all work on a report, for a maintainer who takes
+	// over from here. It returns the report at SECURITY_REPORT_STATE_CLOSED,
+	// which can be read until its delete_time. It changes nothing on GitHub.
+	// Closing a closed report changes nothing.
+	CloseSecurityReport(context.Context, *CloseSecurityReportRequest) (*SecurityReport, error)
 	// DeleteSecurityReport deletes one of the caller's reports, its drafts and
 	// any saved lab. It changes nothing on GitHub.
 	DeleteSecurityReport(context.Context, *DeleteSecurityReportRequest) (*emptypb.Empty, error)
+	// GetSecurityReportSettings returns a repository's settings. Only repo and
+	// install_url are set unless the GitHub App is installed on the repository
+	// and the caller is an administrator there: without the App, the service
+	// can't tell who is.
+	GetSecurityReportSettings(context.Context, *GetSecurityReportSettingsRequest) (*SecurityReportSettings, error)
+	// UpdateSecurityReportSettings changes the settings that the request sets,
+	// and returns all of them. It is NOT_FOUND unless the GitHub App is installed
+	// on the repository and the caller is an administrator there.
+	// Turning check_reports on is NOT_READY until app_ready is set.
+	//
+	// Turning check_reports off affects new reports only.
+	UpdateSecurityReportSettings(context.Context, *UpdateSecurityReportSettingsRequest) (*SecurityReportSettings, error)
 	mustEmbedUnimplementedSecurityReportsServer()
 }
 
@@ -320,8 +446,20 @@ func (UnimplementedSecurityReportsServer) ApproveSecurityReport(context.Context,
 func (UnimplementedSecurityReportsServer) RecordSecurityReportPosted(context.Context, *RecordSecurityReportPostedRequest) (*SecurityReport, error) {
 	return nil, status.Error(codes.Unimplemented, "method RecordSecurityReportPosted not implemented")
 }
+func (UnimplementedSecurityReportsServer) ReviseSecurityReport(context.Context, *ReviseSecurityReportRequest) (*SecurityReport, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReviseSecurityReport not implemented")
+}
+func (UnimplementedSecurityReportsServer) CloseSecurityReport(context.Context, *CloseSecurityReportRequest) (*SecurityReport, error) {
+	return nil, status.Error(codes.Unimplemented, "method CloseSecurityReport not implemented")
+}
 func (UnimplementedSecurityReportsServer) DeleteSecurityReport(context.Context, *DeleteSecurityReportRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteSecurityReport not implemented")
+}
+func (UnimplementedSecurityReportsServer) GetSecurityReportSettings(context.Context, *GetSecurityReportSettingsRequest) (*SecurityReportSettings, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetSecurityReportSettings not implemented")
+}
+func (UnimplementedSecurityReportsServer) UpdateSecurityReportSettings(context.Context, *UpdateSecurityReportSettingsRequest) (*SecurityReportSettings, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateSecurityReportSettings not implemented")
 }
 func (UnimplementedSecurityReportsServer) mustEmbedUnimplementedSecurityReportsServer() {}
 func (UnimplementedSecurityReportsServer) testEmbeddedByValue()                         {}
@@ -452,6 +590,42 @@ func _SecurityReports_RecordSecurityReportPosted_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SecurityReports_ReviseSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReviseSecurityReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityReportsServer).ReviseSecurityReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityReports_ReviseSecurityReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityReportsServer).ReviseSecurityReport(ctx, req.(*ReviseSecurityReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityReports_CloseSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CloseSecurityReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityReportsServer).CloseSecurityReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityReports_CloseSecurityReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityReportsServer).CloseSecurityReport(ctx, req.(*CloseSecurityReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SecurityReports_DeleteSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteSecurityReportRequest)
 	if err := dec(in); err != nil {
@@ -466,6 +640,42 @@ func _SecurityReports_DeleteSecurityReport_Handler(srv interface{}, ctx context.
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(SecurityReportsServer).DeleteSecurityReport(ctx, req.(*DeleteSecurityReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityReports_GetSecurityReportSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetSecurityReportSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityReportsServer).GetSecurityReportSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityReports_GetSecurityReportSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityReportsServer).GetSecurityReportSettings(ctx, req.(*GetSecurityReportSettingsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _SecurityReports_UpdateSecurityReportSettings_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateSecurityReportSettingsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityReportsServer).UpdateSecurityReportSettings(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityReports_UpdateSecurityReportSettings_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityReportsServer).UpdateSecurityReportSettings(ctx, req.(*UpdateSecurityReportSettingsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -502,8 +712,24 @@ var SecurityReports_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _SecurityReports_RecordSecurityReportPosted_Handler,
 		},
 		{
+			MethodName: "ReviseSecurityReport",
+			Handler:    _SecurityReports_ReviseSecurityReport_Handler,
+		},
+		{
+			MethodName: "CloseSecurityReport",
+			Handler:    _SecurityReports_CloseSecurityReport_Handler,
+		},
+		{
 			MethodName: "DeleteSecurityReport",
 			Handler:    _SecurityReports_DeleteSecurityReport_Handler,
+		},
+		{
+			MethodName: "GetSecurityReportSettings",
+			Handler:    _SecurityReports_GetSecurityReportSettings_Handler,
+		},
+		{
+			MethodName: "UpdateSecurityReportSettings",
+			Handler:    _SecurityReports_UpdateSecurityReportSettings_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

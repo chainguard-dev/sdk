@@ -21,17 +21,23 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // SecurityReports checks the private security reports that an open source
 // maintainer received, and drafts the reply and the fix.
 //
-// The maintainer's own client reads a report from GitHub, submits it, and later
-// posts what the maintainer approved. This service never reads or writes
-// private GitHub data, and takes no GitHub token.
+// A report comes in one of two ways:
+//   - The maintainer's own client reads it from GitHub, submits it, and later
+//     posts what the maintainer approved.
+//   - Chainguard's GitHub App reads a repository's new private reports, if
+//     SecurityReportSettings.check_reports is on there. Nothing is posted to
+//     the reporter.
+//
+// Neither takes a GitHub token from the caller.
 //
 // Until the harness serves it, every method fails with UNIMPLEMENTED.
 //
 // The caller is the GitHub user they signed in to Chainguard with, and needs
-// no organization. A report belongs to the caller who submitted it. To anyone
-// else, including another administrator of the repository, it is NOT_FOUND,
-// the same as one that does not exist. Two callers who submit one advisory get
-// two unconnected reports.
+// no organization. A submitted report belongs to the caller who submitted it,
+// and two callers who submit one advisory get two unconnected reports. A report
+// that the GitHub App read is shared by the people who are administrators of
+// its repository on GitHub at the time of the call. To anyone else a report is
+// NOT_FOUND, the same as one that does not exist.
 //
 // Every refusal by this service carries a google.rpc.ErrorInfo with the domain
 // "harness.chainguard.dev" and one of these reasons:
@@ -39,19 +45,23 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 //     GitHub.
 //   - NOT_INVITED (PERMISSION_DENIED): the caller is not invited, or their
 //     invite doesn't cover the repository. Nothing was stored.
-//   - NOT_FOUND (NOT_FOUND): the caller has no such report.
+//   - NOT_FOUND (NOT_FOUND): the caller has no such report, or is not known to
+//     be an administrator of the repository.
 //   - INVALID (INVALID_ARGUMENT): the request is malformed, or the repository
 //     is not public.
-//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text is too long.
+//   - TOO_LARGE (INVALID_ARGUMENT): the submitted text or patch is too long.
 //   - TOO_MANY_CHECKS (RESOURCE_EXHAUSTED): too many of the caller's checks are
 //     unfinished.
-//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer
-//     or to record yet, a question has to be answered first, the verdict can't
-//     be answered, or the advisory is closed.
+//   - NOT_READY (FAILED_PRECONDITION): there is nothing to approve, to answer,
+//     to revise or to record yet, a question has to be answered first, the
+//     verdict can't be answered, the advisory is closed, or the GitHub App may
+//     not read the repository's reports.
 //   - STALE (FAILED_PRECONDITION): the draft or the report changed since the
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
 //     other text or choices, or its answer can't change any more.
+//   - BUSY (FAILED_PRECONDITION): the report's fix is being released. Try again
+//     once it is.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -59,6 +69,9 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // No method has an events annotation, and all are hidden from MCP: a request
 // or response can hold an undisclosed vulnerability, in text that a stranger
 // wrote.
+//
+// No method releases a fix. A person does that at SecurityReport.release_url,
+// since a program that holds the caller's token can call every method here.
 service SecurityReports {
   // SubmitSecurityReport stores a report and queues its check. It returns the
   // report at SECURITY_REPORT_STATE_CHECKING.
@@ -80,8 +93,8 @@ service SecurityReports {
     option (chainguard.annotations.mcp) = {hidden: true};
   }
 
-  // ListSecurityReports lists the caller's reports on one repository, without
-  // their report text, private details or drafts.
+  // ListSecurityReports lists the caller's reports, without their report text,
+  // private details, drafts, events, CI results or advisory text.
   rpc ListSecurityReports(ListSecurityReportsRequest)
       returns (ListSecurityReportsResponse) {
     option (google.api.http) = {get: "/harness/v1alpha2/securityReports"};
@@ -148,12 +161,74 @@ service SecurityReports {
     option (chainguard.annotations.mcp) = {hidden: true};
   }
 
+  // ReviseSecurityReport asks for another fix, or for another check. It returns
+  // the report at SECURITY_REPORT_STATE_REVISING or
+  // SECURITY_REPORT_STATE_CHECKING. A report that was closed with
+  // CloseSecurityReport is opened again, unless its advisory is closed or
+  // published on GitHub.
+  //
+  // Until a revision is ready, the report keeps the draft it had. If a revision
+  // fails, it keeps that draft for good, and private_details.notes says why.
+  //
+  // The same request again changes nothing while it is being worked on.
+  rpc ReviseSecurityReport(ReviseSecurityReportRequest)
+      returns (SecurityReport) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityReports/{id}:revise"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // CloseSecurityReport ends all work on a report, for a maintainer who takes
+  // over from here. It returns the report at SECURITY_REPORT_STATE_CLOSED,
+  // which can be read until its delete_time. It changes nothing on GitHub.
+  // Closing a closed report changes nothing.
+  rpc CloseSecurityReport(CloseSecurityReportRequest) returns (SecurityReport) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityReports/{id}:close"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
   // DeleteSecurityReport deletes one of the caller's reports, its drafts and
   // any saved lab. It changes nothing on GitHub.
   rpc DeleteSecurityReport(DeleteSecurityReportRequest)
       returns (google.protobuf.Empty) {
     option (google.api.http) = {
       delete: "/harness/v1alpha2/securityReports/{id}"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // GetSecurityReportSettings returns a repository's settings. Only repo and
+  // install_url are set unless the GitHub App is installed on the repository
+  // and the caller is an administrator there: without the App, the service
+  // can't tell who is.
+  rpc GetSecurityReportSettings(GetSecurityReportSettingsRequest)
+      returns (SecurityReportSettings) {
+    option (google.api.http) = {
+      get: "/harness/v1alpha2/securityReportSettings"
+    };
+    option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // UpdateSecurityReportSettings changes the settings that the request sets,
+  // and returns all of them. It is NOT_FOUND unless the GitHub App is installed
+  // on the repository and the caller is an administrator there.
+  // Turning check_reports on is NOT_READY until app_ready is set.
+  //
+  // Turning check_reports off affects new reports only.
+  rpc UpdateSecurityReportSettings(UpdateSecurityReportSettingsRequest)
+      returns (SecurityReportSettings) {
+    option (google.api.http) = {
+      patch: "/harness/v1alpha2/securityReportSettings"
+      body: "*"
     };
     option (chainguard.annotations.iam) = {enabled: {unscoped: true}};
     option (chainguard.annotations.mcp) = {hidden: true};
@@ -202,10 +277,12 @@ message SubmitSecurityReportRequest {
   bool recheck = 11 [(google.api.field_behavior) = OPTIONAL];
 }
 
-// ListSecurityReportsRequest names the repository whose reports to list.
+// ListSecurityReportsRequest says which reports to list.
 message ListSecurityReportsRequest {
-  // repo is the repository, "owner/name".
-  string repo = 1 [(google.api.field_behavior) = REQUIRED];
+  // repo lists only the reports of this repository, "owner/name". Without it,
+  // the list covers the repositories whose settings or reports the caller has
+  // opened before.
+  string repo = 1 [(google.api.field_behavior) = OPTIONAL];
 
   // states, if set, lists only reports in one of these states.
   repeated SecurityReportState states = 2
@@ -222,8 +299,8 @@ message ListSecurityReportsRequest {
 
 // ListSecurityReportsResponse is one page of reports.
 message ListSecurityReportsResponse {
-  // security_reports are this page's reports. Their report, private_details and
-  // draft are unset.
+  // security_reports are this page's reports. Their report, private_details,
+  // draft, events, ci and advisory_text are unset.
   repeated SecurityReport security_reports = 1
       [(google.api.field_behavior) = OUTPUT_ONLY];
 
@@ -290,10 +367,103 @@ message RecordSecurityReportPostedRequest {
   SecurityReportPosted posted = 2 [(google.api.field_behavior) = REQUIRED];
 }
 
+// ReviseSecurityReportRequest says what to do differently. It needs change,
+// recheck or both.
+message ReviseSecurityReportRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // digest is SecurityReport.digest, as the caller read it.
+  string digest = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // change is what to change.
+  oneof change {
+    // text is what to change, in the caller's words, at most 4,000 characters.
+    // It is about the fix if there is one. Otherwise it is new evidence, and
+    // starts another check.
+    string text = 3 [(google.api.field_behavior) = OPTIONAL];
+
+    // patch is a fix to test in place of the draft's.
+    SecurityReportPatch patch = 4 [(google.api.field_behavior) = OPTIONAL];
+  }
+
+  // recheck checks the report again even if there is a fix, with text as new
+  // evidence. It can't be combined with patch.
+  bool recheck = 5 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SecurityReportPatch is a fix that a caller made.
+message SecurityReportPatch {
+  // base_commit is the commit that diff applies to, as its full id. It must be
+  // in the public repository.
+  string base_commit = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // diff is the whole change from base_commit, as a git diff, at most 1 MiB. It
+  // holds the files' own bytes, which need not be UTF-8.
+  bytes diff = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CloseSecurityReportRequest names one report to close.
+message CloseSecurityReportRequest {
+  // id is SecurityReport.id.
+  string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
 // DeleteSecurityReportRequest names one report to delete.
 message DeleteSecurityReportRequest {
   // id is SecurityReport.id.
   string id = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// GetSecurityReportSettingsRequest names the repository whose settings to read.
+message GetSecurityReportSettingsRequest {
+  // repo is the repository, "owner/name".
+  string repo = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateSecurityReportSettingsRequest changes a repository's settings. A
+// setting that is unset stays as it is.
+message UpdateSecurityReportSettingsRequest {
+  // repo is the repository, "owner/name".
+  string repo = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // check_reports replaces SecurityReportSettings.check_reports.
+  optional bool check_reports = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // write_fixes replaces SecurityReportSettings.write_fixes.
+  optional bool write_fixes = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // run_ci replaces SecurityReportSettings.run_ci.
+  optional bool run_ci = 4 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SecurityReportSettings is what the service does with a repository's private
+// reports.
+message SecurityReportSettings {
+  // repo is the repository, "owner/name".
+  string repo = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // check_reports checks each new report. It is off until someone turns it on.
+  bool check_reports = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // write_fixes writes a fix for each report that is right. It is on unless
+  // someone turned it off.
+  bool write_fixes = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // run_ci runs the repository's own CI on each fix, in private. It is on
+  // unless someone turned it off.
+  bool run_ci = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // app_ready is set when the GitHub App may read the repository's private
+  // reports, and the caller is an administrator there.
+  bool app_ready = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // install_url is the page on GitHub to grant the App what app_ready needs.
+  // Empty when app_ready is set.
+  string install_url = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // has_security_policy is set when the repository has a SECURITY.md.
+  bool has_security_policy = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // SecurityReport is one report and what the check made of it.
@@ -348,7 +518,8 @@ message SecurityReport {
   SecurityReportDraft draft = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // digest names the exact draft, or the question, and the report it is about.
-  // An approval or an answer must carry it.
+  // An approval, an answer or a revision must carry it. It is set whenever one
+  // of those is possible.
   string digest = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // approver is who approved the draft. Unset until someone has.
@@ -360,6 +531,93 @@ message SecurityReport {
   // update_time is when the report last changed.
   google.protobuf.Timestamp update_time = 17
       [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // case_url is the report's page at Chainguard. Empty when it has none.
+  string case_url = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // release_url is the page where a person can release the fix. Empty when
+  // there is nothing to release now.
+  string release_url = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // release is the latest release of the fix. Unset until someone confirmed
+  // one.
+  SecurityReportRelease release = 20
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // delete_time is when a closed report is deleted. Unset otherwise.
+  google.protobuf.Timestamp delete_time = 21
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // events are what happened to the report, oldest first. ListSecurityReports
+  // leaves them out.
+  repeated SecurityReportEvent events = 22
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // ci is what the repository's own CI made of the fix. Unset when it was not
+  // run. ListSecurityReports leaves it out.
+  SecurityReportCiRun ci = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // advisory_text is a description to publish with the advisory. Empty when
+  // there is none. ListSecurityReports leaves it out.
+  string advisory_text = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportRelease is a public pull request for the fix, or the attempt to
+// open one.
+message SecurityReportRelease {
+  // confirmer is who confirmed it.
+  GitHubUser confirmer = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // confirm_time is when they did.
+  google.protobuf.Timestamp confirm_time = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // branch_url is the public branch with the fix. Once it is set, the fix is
+  // public, even if there is no pull request.
+  string branch_url = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pull_request_url is the public pull request. Empty until it is open.
+  string pull_request_url = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // error is why the release has not finished, for the maintainer to read.
+  // Empty when nothing went wrong.
+  string error = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportEvent is one thing that happened to a report.
+message SecurityReportEvent {
+  // event_time is when it happened.
+  google.protobuf.Timestamp event_time = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // kind is what happened.
+  SecurityReportEventKind kind = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // user is the maintainer who did it. Unset when none did.
+  GitHubUser user = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportCiRun is a run of the repository's own CI on the fix.
+message SecurityReportCiRun {
+  // jobs are the run's jobs.
+  repeated SecurityReportCiJob jobs = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityReportCiJob is one CI job.
+message SecurityReportCiJob {
+  // name is the job's name in the repository's workflows.
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // result is how it ended.
+  SecurityReportCiResult result = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // reason is why the job could not run, for example that it needs a secret.
+  // Empty for other results.
+  string reason = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // preexisting is set when a job that failed also fails without the fix.
+  bool preexisting = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // SecurityReportSource is where a report came from.
@@ -586,8 +844,15 @@ enum SecurityReportState {
   SECURITY_REPORT_STATE_APPROVED = 4;
   // All that was approved is posted.
   SECURITY_REPORT_STATE_POSTED = 5;
-  // The advisory was closed or published.
+  // The advisory was closed or published, or the maintainer closed the report.
   SECURITY_REPORT_STATE_CLOSED = 6;
+  // A changed fix is being made or tested. The report has the draft from before
+  // until then.
+  SECURITY_REPORT_STATE_REVISING = 7;
+  // Someone confirmed the release, and the public pull request is being opened.
+  SECURITY_REPORT_STATE_RELEASING = 8;
+  // The public pull request is open.
+  SECURITY_REPORT_STATE_RELEASED = 9;
 }
 
 // SecurityReportNext is what a maintainer still has to do. Values may be added.
@@ -602,6 +867,12 @@ enum SecurityReportNext {
   SECURITY_REPORT_NEXT_MERGE_AND_PUBLISH = 3;
   // Close or publish the advisory, which was answered without a fix.
   SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH = 4;
+  // Answer the question in private_details.decision.
+  SECURITY_REPORT_NEXT_ANSWER = 5;
+  // Send the draft's reply to the reporter, and close the advisory.
+  SECURITY_REPORT_NEXT_SEND_REPLY = 6;
+  // Release the fix, at release_url.
+  SECURITY_REPORT_NEXT_RELEASE = 7;
 }
 
 // SecurityReportVerdict is what a check found. Verdicts may be added.
@@ -643,4 +914,46 @@ enum SecurityReportRelatedKind {
   SECURITY_REPORT_RELATED_KIND_DUPLICATE = 1;
   // It is related in another way.
   SECURITY_REPORT_RELATED_KIND_RELATED = 2;
+}
+
+// SecurityReportEventKind is what happened to a report. Kinds may be added.
+enum SecurityReportEventKind {
+  // Not set.
+  SECURITY_REPORT_EVENT_KIND_UNSPECIFIED = 0;
+  // The report came in.
+  SECURITY_REPORT_EVENT_KIND_RECEIVED = 1;
+  // A check ended, and its result can be read.
+  SECURITY_REPORT_EVENT_KIND_CHECKED = 2;
+  // A maintainer said whether it is a vulnerability.
+  SECURITY_REPORT_EVENT_KIND_ANSWERED = 3;
+  // A maintainer asked for another check.
+  SECURITY_REPORT_EVENT_KIND_RECHECK_REQUESTED = 4;
+  // A maintainer asked for a change to the fix, or sent their own.
+  SECURITY_REPORT_EVENT_KIND_REVISION_REQUESTED = 5;
+  // The changed fix is ready.
+  SECURITY_REPORT_EVENT_KIND_REVISED = 6;
+  // The change did not work out, and the fix from before is kept.
+  SECURITY_REPORT_EVENT_KIND_REVISION_FAILED = 7;
+  // A maintainer confirmed the release.
+  SECURITY_REPORT_EVENT_KIND_RELEASE_CONFIRMED = 8;
+  // The release stopped before anything was public.
+  SECURITY_REPORT_EVENT_KIND_RELEASE_FAILED = 9;
+  // The public pull request was opened.
+  SECURITY_REPORT_EVENT_KIND_RELEASED = 10;
+  // The report was closed, by a maintainer or with its advisory.
+  SECURITY_REPORT_EVENT_KIND_CLOSED = 11;
+  // A maintainer opened the closed report again.
+  SECURITY_REPORT_EVENT_KIND_REOPENED = 12;
+}
+
+// SecurityReportCiResult is how a CI job ended. Results may be added.
+enum SecurityReportCiResult {
+  // Not set.
+  SECURITY_REPORT_CI_RESULT_UNSPECIFIED = 0;
+  // It passed.
+  SECURITY_REPORT_CI_RESULT_PASSED = 1;
+  // It failed.
+  SECURITY_REPORT_CI_RESULT_FAILED = 2;
+  // It could not run in private, which says nothing about the fix.
+  SECURITY_REPORT_CI_RESULT_COULD_NOT_RUN = 3;
 }
