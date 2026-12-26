@@ -1,0 +1,170 @@
+// Copyright 2026 Chainguard, Inc.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+package chainguard.platform.sandbox.v1alpha1.session;
+
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+
+// protolint:disable:next MAX_LINE_LENGTH
+option go_package = "chainguard.dev/sdk/proto/chainguard/platform/sandbox/v1alpha1/session;sessionv1alpha1";
+
+// An Identity is a workload identity a session's owner may consent into a
+// session, so the plane mints tokens for it on the session's behalf. Its
+// tokens never reach the guest: the guest's proxy attaches one to each
+// request toward the identity's host.
+//
+// The server assigns the ID, and never reuses it: a deleted identity's ID
+// stays a tombstone. An identity cannot be changed. Changing one means
+// deleting it and creating another, which has a new ID and so a new token
+// subject and audience that each receiver must accept again.
+message Identity {
+  option (google.api.resource) = {
+    type: "sandbox.chainguard.dev/Identity"
+    pattern: "instances/{instance}/identities/{identity}"
+    singular: "identity"
+    plural: "identities"
+  };
+
+  // Usage is who may consent the identity into a session.
+  enum Usage {
+    USAGE_UNSPECIFIED = 0;
+    // Only the seat that created it, in its own sessions. CreateIdentity
+    // refuses it until an identity type needs it.
+    PERSONAL = 1;
+    // Any session owner holding `sandbox.identity.use` at one of `groups`.
+    // Creating one requires `sandbox.identity.admin`.
+    SHARED = 2;
+  }
+
+  // OIDC is an identity whose tokens are the plane's own OIDC tokens, for a
+  // receiver that verifies them itself. A token's `sub` is
+  // `session:<instance>:<identity>`, its `aud` is derived by the issuer from
+  // the instance and the identity, and its `session` claim is the resource
+  // name of the session it was minted for.
+  message OIDC {
+    // Required. The one host the proxy attaches the identity's tokens
+    // toward, over verified HTTPS only: a canonical DNS name, with no
+    // port, wildcard or IP address. One host per identity keeps each
+    // token's audience to one destination.
+    string host = 1 [(google.api.field_behavior) = REQUIRED];
+  }
+
+  // Output only. The resource name, of the form
+  // `instances/{instance}/identities/{identity}`. The identity ID is
+  // server-assigned.
+  string name = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Required. What users call the identity and type to consent it:
+  // lowercase letters, digits and hyphens, unique among the instance's
+  // shared identities.
+  string display_name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Optional. A free-form description.
+  string description = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // Required. Who may consent the identity into a session.
+  Usage usage = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // For SHARED: the IDs of the groups at which `sandbox.identity.use`
+  // admits a session owner.
+  repeated string groups = 6;
+
+  // Required. The identity type: exactly one arm.
+  oneof provider {
+    OIDC oidc = 12;
+  }
+
+  // Output only. The identity's revision.
+  int64 revision = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Reserved for the seat that created a PERSONAL identity, and for the
+  // last writer.
+  reserved 5, 9;
+  reserved "owner", "updater";
+
+  // Reserved for the GCP, AWS and Azure identity types.
+  reserved 7, 10, 11;
+  reserved "gcp", "aws", "azure";
+}
+
+// The request message for Sessions.CreateIdentity.
+message CreateIdentityRequest {
+  // Required. The instance to create the identity in, of the form
+  // `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Identity"
+    }
+  ];
+
+  // Required. The identity to create. `name` and `revision` are ignored.
+  Identity identity = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The request message for Sessions.GetIdentity.
+message GetIdentityRequest {
+  // Required. The resource name, of the form
+  // `instances/{instance}/identities/{identity}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/Identity"
+    }
+  ];
+}
+
+// The request message for Sessions.ListIdentities.
+message ListIdentitiesRequest {
+  // Required. The instance whose identities to list, of the form
+  // `instances/{instance}`.
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      child_type: "sandbox.chainguard.dev/Identity"
+    }
+  ];
+
+  // Optional. Maximum number of identities to return; the server applies a
+  // default and a ceiling when unset or out of range.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. A page token from a previous call. All other request fields
+  // must match the call that produced the token.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// The response message for Sessions.ListIdentities.
+message ListIdentitiesResponse {
+  // The identities.
+  repeated Identity identities = 1;
+
+  // A token to retrieve the next page, or empty if there are no more.
+  string next_page_token = 2;
+}
+
+// The request message for Sessions.DeleteIdentity.
+message DeleteIdentityRequest {
+  // Required. The resource name, of the form
+  // `instances/{instance}/identities/{identity}`.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/Identity"
+    }
+  ];
+}

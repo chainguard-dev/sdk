@@ -23,6 +23,7 @@ package chainguard.platform.sandbox.v1alpha1.session;
 import "chainguard/platform/sandbox/v1alpha1/digest/digest.proto";
 import "chainguard/platform/sandbox/v1alpha1/environment/environment.proto";
 import "chainguard/platform/sandbox/v1alpha1/question/question.proto";
+import "chainguard/platform/sandbox/v1alpha1/session/identity.proto";
 import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/api/field_behavior.proto";
@@ -833,6 +834,56 @@ service Sessions {
       get: "/sandbox/v1alpha1/{name=instances/*/sessions/*/questions/*}:watch"
       additional_bindings {
         get: "/v1/{name=instances/*/sessions/*/questions/*}:watch"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Creates an identity in `parent`'s instance. The server assigns its ID,
+  // which is never reused. A SHARED identity requires
+  // `sandbox.identity.admin`.
+  rpc CreateIdentity(CreateIdentityRequest) returns (Identity) {
+    option (google.api.http) = {
+      post: "/sandbox/v1alpha1/{parent=instances/*}/identities"
+      body: "identity"
+      additional_bindings {
+        post: "/v1/{parent=instances/*}/identities"
+        body: "identity"
+      }
+    };
+    option (google.api.method_signature) = "parent,identity";
+  }
+
+  // Gets an identity.
+  rpc GetIdentity(GetIdentityRequest) returns (Identity) {
+    option (google.api.http) = {
+      get: "/sandbox/v1alpha1/{name=instances/*/identities/*}"
+      additional_bindings {
+        get: "/v1/{name=instances/*/identities/*}"
+      }
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the identities in an instance.
+  rpc ListIdentities(ListIdentitiesRequest) returns (ListIdentitiesResponse) {
+    option (google.api.http) = {
+      get: "/sandbox/v1alpha1/{parent=instances/*}/identities"
+      additional_bindings {
+        get: "/v1/{parent=instances/*}/identities"
+      }
+    };
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Deletes an identity. Its ID stays reserved, so nothing created later
+  // gets the same token subject or audience. There is no update: changing
+  // an identity means deleting it and creating another.
+  rpc DeleteIdentity(DeleteIdentityRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/sandbox/v1alpha1/{name=instances/*/identities/*}"
+      additional_bindings {
+        delete: "/v1/{name=instances/*/identities/*}"
       }
     };
     option (google.api.method_signature) = "name";

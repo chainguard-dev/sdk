@@ -73,6 +73,10 @@ const (
 	Sessions_AnswerQuestion_FullMethodName         = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/AnswerQuestion"
 	Sessions_DismissQuestion_FullMethodName        = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/DismissQuestion"
 	Sessions_WatchQuestion_FullMethodName          = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/WatchQuestion"
+	Sessions_CreateIdentity_FullMethodName         = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/CreateIdentity"
+	Sessions_GetIdentity_FullMethodName            = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/GetIdentity"
+	Sessions_ListIdentities_FullMethodName         = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/ListIdentities"
+	Sessions_DeleteIdentity_FullMethodName         = "/chainguard.platform.sandbox.v1alpha1.session.Sessions/DeleteIdentity"
 )
 
 // SessionsClient is the client API for Sessions service.
@@ -529,6 +533,18 @@ type SessionsClient interface {
 	// watch that outlives the token it was opened with ends UNAVAILABLE; the
 	// caller watches again with a fresh token.
 	WatchQuestion(ctx context.Context, in *question.WatchQuestionRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[question.Question], error)
+	// Creates an identity in `parent`'s instance. The server assigns its ID,
+	// which is never reused. A SHARED identity requires
+	// `sandbox.identity.admin`.
+	CreateIdentity(ctx context.Context, in *CreateIdentityRequest, opts ...grpc.CallOption) (*Identity, error)
+	// Gets an identity.
+	GetIdentity(ctx context.Context, in *GetIdentityRequest, opts ...grpc.CallOption) (*Identity, error)
+	// Lists the identities in an instance.
+	ListIdentities(ctx context.Context, in *ListIdentitiesRequest, opts ...grpc.CallOption) (*ListIdentitiesResponse, error)
+	// Deletes an identity. Its ID stays reserved, so nothing created later
+	// gets the same token subject or audience. There is no update: changing
+	// an identity means deleting it and creating another.
+	DeleteIdentity(ctx context.Context, in *DeleteIdentityRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 }
 
 type sessionsClient struct {
@@ -920,6 +936,46 @@ func (c *sessionsClient) WatchQuestion(ctx context.Context, in *question.WatchQu
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Sessions_WatchQuestionClient = grpc.ServerStreamingClient[question.Question]
+
+func (c *sessionsClient) CreateIdentity(ctx context.Context, in *CreateIdentityRequest, opts ...grpc.CallOption) (*Identity, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Identity)
+	err := c.cc.Invoke(ctx, Sessions_CreateIdentity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) GetIdentity(ctx context.Context, in *GetIdentityRequest, opts ...grpc.CallOption) (*Identity, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Identity)
+	err := c.cc.Invoke(ctx, Sessions_GetIdentity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) ListIdentities(ctx context.Context, in *ListIdentitiesRequest, opts ...grpc.CallOption) (*ListIdentitiesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListIdentitiesResponse)
+	err := c.cc.Invoke(ctx, Sessions_ListIdentities_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *sessionsClient) DeleteIdentity(ctx context.Context, in *DeleteIdentityRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, Sessions_DeleteIdentity_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
 // SessionsServer is the server API for Sessions service.
 // All implementations must embed UnimplementedSessionsServer
@@ -1375,6 +1431,18 @@ type SessionsServer interface {
 	// watch that outlives the token it was opened with ends UNAVAILABLE; the
 	// caller watches again with a fresh token.
 	WatchQuestion(*question.WatchQuestionRequest, grpc.ServerStreamingServer[question.Question]) error
+	// Creates an identity in `parent`'s instance. The server assigns its ID,
+	// which is never reused. A SHARED identity requires
+	// `sandbox.identity.admin`.
+	CreateIdentity(context.Context, *CreateIdentityRequest) (*Identity, error)
+	// Gets an identity.
+	GetIdentity(context.Context, *GetIdentityRequest) (*Identity, error)
+	// Lists the identities in an instance.
+	ListIdentities(context.Context, *ListIdentitiesRequest) (*ListIdentitiesResponse, error)
+	// Deletes an identity. Its ID stays reserved, so nothing created later
+	// gets the same token subject or audience. There is no update: changing
+	// an identity means deleting it and creating another.
+	DeleteIdentity(context.Context, *DeleteIdentityRequest) (*emptypb.Empty, error)
 	mustEmbedUnimplementedSessionsServer()
 }
 
@@ -1486,6 +1554,18 @@ func (UnimplementedSessionsServer) DismissQuestion(context.Context, *question.Di
 }
 func (UnimplementedSessionsServer) WatchQuestion(*question.WatchQuestionRequest, grpc.ServerStreamingServer[question.Question]) error {
 	return status.Error(codes.Unimplemented, "method WatchQuestion not implemented")
+}
+func (UnimplementedSessionsServer) CreateIdentity(context.Context, *CreateIdentityRequest) (*Identity, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateIdentity not implemented")
+}
+func (UnimplementedSessionsServer) GetIdentity(context.Context, *GetIdentityRequest) (*Identity, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetIdentity not implemented")
+}
+func (UnimplementedSessionsServer) ListIdentities(context.Context, *ListIdentitiesRequest) (*ListIdentitiesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListIdentities not implemented")
+}
+func (UnimplementedSessionsServer) DeleteIdentity(context.Context, *DeleteIdentityRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteIdentity not implemented")
 }
 func (UnimplementedSessionsServer) mustEmbedUnimplementedSessionsServer() {}
 func (UnimplementedSessionsServer) testEmbeddedByValue()                  {}
@@ -2070,6 +2150,78 @@ func _Sessions_WatchQuestion_Handler(srv interface{}, stream grpc.ServerStream) 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type Sessions_WatchQuestionServer = grpc.ServerStreamingServer[question.Question]
 
+func _Sessions_CreateIdentity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateIdentityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).CreateIdentity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_CreateIdentity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).CreateIdentity(ctx, req.(*CreateIdentityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_GetIdentity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetIdentityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).GetIdentity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_GetIdentity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).GetIdentity(ctx, req.(*GetIdentityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_ListIdentities_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListIdentitiesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).ListIdentities(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_ListIdentities_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).ListIdentities(ctx, req.(*ListIdentitiesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _Sessions_DeleteIdentity_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteIdentityRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SessionsServer).DeleteIdentity(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Sessions_DeleteIdentity_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SessionsServer).DeleteIdentity(ctx, req.(*DeleteIdentityRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Sessions_ServiceDesc is the grpc.ServiceDesc for Sessions service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2188,6 +2340,22 @@ var Sessions_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DismissQuestion",
 			Handler:    _Sessions_DismissQuestion_Handler,
+		},
+		{
+			MethodName: "CreateIdentity",
+			Handler:    _Sessions_CreateIdentity_Handler,
+		},
+		{
+			MethodName: "GetIdentity",
+			Handler:    _Sessions_GetIdentity_Handler,
+		},
+		{
+			MethodName: "ListIdentities",
+			Handler:    _Sessions_ListIdentities_Handler,
+		},
+		{
+			MethodName: "DeleteIdentity",
+			Handler:    _Sessions_DeleteIdentity_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
