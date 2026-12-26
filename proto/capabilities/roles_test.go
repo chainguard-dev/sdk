@@ -534,6 +534,31 @@ func TestHarnessReportCaps(t *testing.T) {
 	}
 }
 
+// A security review policy limits the people who write the code it covers, so
+// only Owners hold it by default.
+func TestHarnessSecurityPolicyCaps(t *testing.T) {
+	want := []Capability{Capability_CAP_HARNESS_SECURITY_POLICIES_LIST, Capability_CAP_HARNESS_SECURITY_POLICIES_MANAGE}
+	if diff := cmp.Diff(want, HarnessSecurityPolicyCaps); diff != "" {
+		t.Errorf("HarnessSecurityPolicyCaps (-want, +got): %s", diff)
+	}
+	for _, c := range want {
+		if !slices.Contains(OwnerCaps, c) {
+			t.Errorf("OwnerCaps holds %v: got = false, want = true", c)
+		}
+		for name, caps := range map[string][]Capability{
+			"ViewerCaps":        ViewerCaps,
+			"ConsoleViewerCaps": ConsoleViewerCaps,
+			"EditorCaps":        EditorCaps,
+			"HarnessHuntCaps":   HarnessHuntCaps,
+			"HarnessUploadCaps": HarnessUploadCaps,
+		} {
+			if slices.Contains(caps, c) {
+				t.Errorf("%s holds %v: got = true, want = false", name, c)
+			}
+		}
+	}
+}
+
 func TestPolicyWaiverCaps(t *testing.T) {
 	create := Capability_CAP_POLICIES_WAIVER_CREATE
 	list := Capability_CAP_POLICIES_WAIVER_LIST

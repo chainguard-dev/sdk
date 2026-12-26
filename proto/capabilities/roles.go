@@ -301,6 +301,9 @@ var (
 		// Owners can fetch a hunt's released report set. Only Owners hold it
 		// by default, since the set carries the hunt's findings.
 		HarnessReportCaps,
+		// Owners can read and change the org's security review policies, and
+		// grant the same to its security team.
+		HarnessSecurityPolicyCaps,
 	)
 
 	RegistryRepoAdminCaps = SortCaps(RegistryEditorCaps)
@@ -840,6 +843,15 @@ var (
 	// report set. It is customer-facing and included in OwnerCaps only.
 	HarnessReportCaps = SortCaps([]Capability{
 		Capability_CAP_HARNESS_REPORTS_READ,
+	})
+
+	// HarnessSecurityPolicyCaps is the capability set for an organization's
+	// security review policies: reading them and their history, and changing
+	// them. It is customer-facing and included in OwnerCaps. Editors don't
+	// hold it: a policy limits the people who write the code it covers.
+	HarnessSecurityPolicyCaps = SortCaps([]Capability{
+		Capability_CAP_HARNESS_SECURITY_POLICIES_LIST,
+		Capability_CAP_HARNESS_SECURITY_POLICIES_MANAGE,
 	})
 )
 

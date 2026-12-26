@@ -864,9 +864,24 @@ enum Capability {
     (bit) = 279
   ];
 
+  // An organization's security review policies: which GitHub repositories the
+  // pull request security review covers, and which findings block there.
+  // Customer-facing and held by Owners. security_policies.list also covers the
+  // history of changes. security_policies.manage creates, updates and deletes
+  // policies, so its holder can stop the review from blocking anywhere in the
+  // organization.
+  CAP_HARNESS_SECURITY_POLICIES_LIST = 3408 [
+    (name) = "harness.security_policies.list",
+    (bit) = 293
+  ];
+  CAP_HARNESS_SECURITY_POLICIES_MANAGE = 3409 [
+    (name) = "harness.security_policies.manage",
+    (bit) = 294
+  ];
+
   // Reading an organization's plan and effective product limits.
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 293
+  // next bit: 295
 }
