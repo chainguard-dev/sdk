@@ -17,6 +17,7 @@ type Clients interface {
 	Reports() ReportsClient
 	Hunts() HuntsClient
 	SecurityReports() SecurityReportsClient
+	SecurityPolicies() SecurityPoliciesClient
 
 	Close() error
 }
@@ -25,19 +26,21 @@ type Clients interface {
 // caller retains ownership of conn.
 func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 	return &clients{
-		uploads:         NewUploadsClient(conn),
-		reports:         NewReportsClient(conn),
-		hunts:           NewHuntsClient(conn),
-		securityReports: NewSecurityReportsClient(conn),
+		uploads:          NewUploadsClient(conn),
+		reports:          NewReportsClient(conn),
+		hunts:            NewHuntsClient(conn),
+		securityReports:  NewSecurityReportsClient(conn),
+		securityPolicies: NewSecurityPoliciesClient(conn),
 		// conn is not set; this client struct does not own closing it.
 	}
 }
 
 type clients struct {
-	uploads         UploadsClient
-	reports         ReportsClient
-	hunts           HuntsClient
-	securityReports SecurityReportsClient
+	uploads          UploadsClient
+	reports          ReportsClient
+	hunts            HuntsClient
+	securityReports  SecurityReportsClient
+	securityPolicies SecurityPoliciesClient
 
 	conn *grpc.ClientConn
 }
@@ -56,6 +59,10 @@ func (c *clients) Hunts() HuntsClient {
 
 func (c *clients) SecurityReports() SecurityReportsClient {
 	return c.securityReports
+}
+
+func (c *clients) SecurityPolicies() SecurityPoliciesClient {
+	return c.securityPolicies
 }
 
 func (c *clients) Close() error {

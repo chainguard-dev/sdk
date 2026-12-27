@@ -1,0 +1,328 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.harness.v1alpha2;
+
+import "annotations/auth.proto";
+import "annotations/mcp.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/empty.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2";
+option java_multiple_files = true;
+option java_outer_classname = "SecurityPoliciesProto";
+option java_package = "com.chainguard.platform.harness.v1alpha2";
+
+// SecurityPolicies holds an organization's policies for the security review of
+// GitHub pull requests: which repositories it covers, and which findings block
+// a pull request there.
+//
+// Several policies can cover one repository. It then gets each ruleset at the
+// strictest mode any of them sets, and the lowest block_at.
+//
+// Every change is kept, with who made it, and ListSecurityPolicyChanges
+// returns them. To undo a change, write the policy as it was.
+//
+// Until the harness serves it, every method fails with UNIMPLEMENTED.
+service SecurityPolicies {
+  // ListSecurityPolicies lists an organization's policies by name.
+  rpc ListSecurityPolicies(ListSecurityPoliciesRequest)
+      returns (ListSecurityPoliciesResponse) {
+    option (google.api.http) = {get: "/harness/v1alpha2/securityPolicies"};
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_POLICIES_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // GetSecurityPolicy returns one policy.
+  rpc GetSecurityPolicy(GetSecurityPolicyRequest) returns (SecurityPolicy) {
+    option (google.api.http) = {
+      get: "/harness/v1alpha2/securityPolicies/{parent_id}/{name}"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_POLICIES_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // CreateSecurityPolicy adds a policy. It fails with ALREADY_EXISTS when the
+  // organization has one of that name.
+  rpc CreateSecurityPolicy(CreateSecurityPolicyRequest)
+      returns (SecurityPolicy) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityPolicies/{parent_id}"
+      body: "security_policy"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_POLICIES_MANAGE]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // UpdateSecurityPolicy changes a policy. It fails with ABORTED when
+  // security_policy.revision is not the policy's current one: read it again,
+  // and apply the change to that.
+  rpc UpdateSecurityPolicy(UpdateSecurityPolicyRequest)
+      returns (SecurityPolicy) {
+    option (google.api.http) = {
+      // protolint:disable:next MAX_LINE_LENGTH
+      patch: "/harness/v1alpha2/securityPolicies/{parent_id}/{security_policy.name}"
+      body: "security_policy"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_POLICIES_MANAGE]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // DeleteSecurityPolicy deletes a policy. It fails with ABORTED when revision
+  // is not the policy's current one. The policy's changes are kept, and its
+  // name can be used again.
+  rpc DeleteSecurityPolicy(DeleteSecurityPolicyRequest)
+      returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/harness/v1alpha2/securityPolicies/{parent_id}/{name}"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_POLICIES_MANAGE]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // ListSecurityPolicyChanges lists the changes to an organization's policies,
+  // newest first.
+  rpc ListSecurityPolicyChanges(ListSecurityPolicyChangesRequest)
+      returns (ListSecurityPolicyChangesResponse) {
+    option (google.api.http) = {
+      get: "/harness/v1alpha2/securityPolicyChanges"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_POLICIES_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+}
+
+// SecurityPolicy says how the security review treats some of an organization's
+// repositories.
+message SecurityPolicy {
+  // name identifies the policy in its organization, and can't be changed. It
+  // is lowercase letters, digits and hyphens, starts with a letter, and is at
+  // most 63 characters.
+  string name = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // repos are the GitHub repositories the policy covers, each as "owner/repo",
+  // or "owner/*" for all of an owner's. Case is ignored. A repository whose
+  // owner is not linked to the organization is not covered, whatever is named
+  // here.
+  repeated string repos = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // exclude are repositories to leave out of repos, in the same form. It
+  // leaves them out of this policy only: another one can still cover them.
+  // protolint:disable:next REPEATED_FIELD_NAMES_PLURALIZED
+  repeated string exclude = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // block_at is the lowest severity that blocks a pull request, in a ruleset
+  // whose mode is SECURITY_POLICY_MODE_BLOCK. In SECURITY_POLICY_MODE_COMMENT
+  // it is the lowest one the check says would block.
+  SecurityPolicySeverity block_at = 4 [(google.api.field_behavior) = REQUIRED];
+
+  // rulesets are the sets of rules to review with, and what each one's findings
+  // do. The key names the ruleset. "chainguard/default" is Chainguard's own,
+  // and the only one so far. SECURITY_POLICY_MODE_COMMENT is the only mode
+  // accepted so far.
+  map<string, SecurityPolicyMode> rulesets = 5
+      [(google.api.field_behavior) = REQUIRED];
+
+  // revision is the change that last wrote the policy
+  // (SecurityPolicyChange.revision). The server sets it. UpdateSecurityPolicy
+  // needs the one that was read, and CreateSecurityPolicy ignores it.
+  int64 revision = 6 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SecurityPolicyChange is one change to one policy.
+message SecurityPolicyChange {
+  // revision numbers the organization's changes from 1, across all of its
+  // policies. One revision therefore identifies every policy in force after it.
+  int64 revision = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // name is the policy's name.
+  string name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // policy is the whole policy after the change. Unset when it was deleted.
+  SecurityPolicy policy = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // actor is the UIDP of the identity that made the change.
+  string actor = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // delegate is the UIDP of the identity that acted for actor, such as an
+  // agent's. Empty when actor made the change itself.
+  string delegate = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // create_time is when the change was made.
+  google.protobuf.Timestamp create_time = 6
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListSecurityPoliciesRequest lists one organization's policies.
+message ListSecurityPoliciesRequest {
+  // parent_id is the UIDP of the organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // page_size is the maximum number of policies to return. The server applies
+  // a default when it is omitted, and caps it.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is a previous response's next_page_token. Omit it to start from
+  // the first page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListSecurityPoliciesResponse is one page of policies.
+message ListSecurityPoliciesResponse {
+  // items are the policies, by name.
+  repeated SecurityPolicy items = 1;
+
+  // next_page_token is the token for the next page, empty when there are no
+  // more.
+  string next_page_token = 2;
+}
+
+// GetSecurityPolicyRequest names one policy.
+message GetSecurityPolicyRequest {
+  // parent_id is the UIDP of the policy's organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // name is SecurityPolicy.name.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// CreateSecurityPolicyRequest adds one policy.
+message CreateSecurityPolicyRequest {
+  // parent_id is the UIDP of the organization to add it to, and the IAM scope.
+  // It must be a root organization, not a folder.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // security_policy is the policy to add.
+  SecurityPolicy security_policy = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// UpdateSecurityPolicyRequest changes one policy.
+message UpdateSecurityPolicyRequest {
+  // parent_id is the UIDP of the policy's organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // security_policy is the policy to change, by name, with the revision that
+  // was read and the new values.
+  SecurityPolicy security_policy = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // update_mask lists the fields to change: repos, exclude, block_at or
+  // rulesets. Each is replaced whole. name and revision are ignored here, so
+  // the policy as read can be sent back. Any other path fails with
+  // INVALID_ARGUMENT.
+  //
+  // Over gRPC, an unset mask replaces all four. Over HTTP, an unset mask
+  // changes only the fields in the body. A field left out of the body keeps its
+  // value, and "exclude": [] clears exclude.
+  google.protobuf.FieldMask update_mask = 3
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// DeleteSecurityPolicyRequest deletes one policy.
+message DeleteSecurityPolicyRequest {
+  // parent_id is the UIDP of the policy's organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // name is SecurityPolicy.name.
+  string name = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // revision is the SecurityPolicy.revision that was read.
+  int64 revision = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// ListSecurityPolicyChangesRequest lists one organization's changes.
+message ListSecurityPolicyChangesRequest {
+  // parent_id is the UIDP of the organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // page_size is the maximum number of changes to return. The server applies a
+  // default when it is omitted, and caps it.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is a previous response's next_page_token. Omit it to start from
+  // the first page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListSecurityPolicyChangesResponse is one page of changes.
+message ListSecurityPolicyChangesResponse {
+  // items are the changes, newest first.
+  repeated SecurityPolicyChange items = 1;
+
+  // next_page_token is the token for the next page, empty when there are no
+  // more.
+  string next_page_token = 2;
+}
+
+// SecurityPolicyMode is what a ruleset's findings do. A later value is
+// stricter.
+enum SecurityPolicyMode {
+  // Not set.
+  SECURITY_POLICY_MODE_UNSPECIFIED = 0;
+  // Findings are recorded, and nothing is posted on the pull request.
+  SECURITY_POLICY_MODE_SHADOW = 1;
+  // Findings are posted, and the check says what would block. Nothing does.
+  SECURITY_POLICY_MODE_COMMENT = 2;
+  // Findings are posted, and the check fails on one at SecurityPolicy.block_at
+  // or above.
+  SECURITY_POLICY_MODE_BLOCK = 3;
+}
+
+// SecurityPolicySeverity is how bad a finding is. A later value is worse.
+enum SecurityPolicySeverity {
+  // Not set.
+  SECURITY_POLICY_SEVERITY_UNSPECIFIED = 0;
+  // Low.
+  SECURITY_POLICY_SEVERITY_LOW = 1;
+  // Medium.
+  SECURITY_POLICY_SEVERITY_MEDIUM = 2;
+  // High.
+  SECURITY_POLICY_SEVERITY_HIGH = 3;
+}
