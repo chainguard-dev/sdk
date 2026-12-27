@@ -40,7 +40,9 @@ const (
 // a pull request there.
 //
 // Several policies can cover one repository. It then gets each ruleset at the
-// strictest mode any of them sets, and the lowest block_at.
+// strictest mode any of them sets, and the lowest block_at of the policies that
+// set that mode. So a policy in comment mode never changes what one in block
+// mode blocks.
 //
 // Every change is kept, with who made it, and ListSecurityPolicyChanges
 // returns them. To undo a change, write the policy as it was.
@@ -144,7 +146,9 @@ func (c *securityPoliciesClient) ListSecurityPolicyChanges(ctx context.Context, 
 // a pull request there.
 //
 // Several policies can cover one repository. It then gets each ruleset at the
-// strictest mode any of them sets, and the lowest block_at.
+// strictest mode any of them sets, and the lowest block_at of the policies that
+// set that mode. So a policy in comment mode never changes what one in block
+// mode blocks.
 //
 // Every change is kept, with who made it, and ListSecurityPolicyChanges
 // returns them. To undo a change, write the policy as it was.
