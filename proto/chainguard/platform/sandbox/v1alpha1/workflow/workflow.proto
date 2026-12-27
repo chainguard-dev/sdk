@@ -157,6 +157,12 @@ message Plan {
 
   // Ordinary captured trees, retained on the planner attempt like Job outputs.
   map<string, Output> outputs = 7;
+
+  // Caches the planner's step reads: gobuild and gomod only, unkeyed, read
+  // from a pool that only default-branch runs write. A planner decides what
+  // its instances run, so this holds whatever the run's trust, and it never
+  // writes.
+  Caches caches = 8;
 }
 
 // Job is one node of the workflow DAG. A job runs its steps as a single action
