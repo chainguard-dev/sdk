@@ -168,8 +168,8 @@ type SecurityPolicy struct {
 	BlockAt SecurityPolicySeverity `protobuf:"varint,4,opt,name=block_at,json=blockAt,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityPolicySeverity" json:"block_at,omitempty"`
 	// rulesets are the sets of rules to review with, and what each one's findings
 	// do. The key names the ruleset. "chainguard/default" is Chainguard's own,
-	// and the only one so far. SECURITY_POLICY_MODE_COMMENT is the only mode
-	// accepted so far.
+	// and the only one so far. SECURITY_POLICY_MODE_COMMENT and
+	// SECURITY_POLICY_MODE_BLOCK are the modes accepted so far.
 	Rulesets map[string]SecurityPolicyMode `protobuf:"bytes,5,rep,name=rulesets,proto3" json:"rulesets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value,enum=chainguard.platform.harness.v1alpha2.SecurityPolicyMode"`
 	// revision is the change that last wrote the policy
 	// (SecurityPolicyChange.revision). The server sets it. UpdateSecurityPolicy

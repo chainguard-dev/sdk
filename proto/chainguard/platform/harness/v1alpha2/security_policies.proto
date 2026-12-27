@@ -150,8 +150,8 @@ message SecurityPolicy {
 
   // rulesets are the sets of rules to review with, and what each one's findings
   // do. The key names the ruleset. "chainguard/default" is Chainguard's own,
-  // and the only one so far. SECURITY_POLICY_MODE_COMMENT is the only mode
-  // accepted so far.
+  // and the only one so far. SECURITY_POLICY_MODE_COMMENT and
+  // SECURITY_POLICY_MODE_BLOCK are the modes accepted so far.
   map<string, SecurityPolicyMode> rulesets = 5
       [(google.api.field_behavior) = REQUIRED];
 
