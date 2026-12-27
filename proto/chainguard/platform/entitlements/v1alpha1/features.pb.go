@@ -313,8 +313,12 @@ type SandboxChecksConfig struct {
 	MaxResourceClass *ResourceClassLimit `protobuf:"bytes,4,opt,name=max_resource_class,json=maxResourceClass,proto3" json:"max_resource_class,omitempty"`
 	// The compute budget in vCPU-hours, counted from the entitlement's creation.
 	VcpuHourBudget *int64 `protobuf:"varint,5,opt,name=vcpu_hour_budget,json=vcpuHourBudget,proto3,oneof" json:"vcpu_hour_budget,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// The longest one workflow run may take, in minutes, counted from its
+	// first start. Unset uses the sandbox's default run length. At most
+	// 480; a longer value is refused. A value of 0 allows no runs.
+	MaxRunMinutes *int32 `protobuf:"varint,6,opt,name=max_run_minutes,json=maxRunMinutes,proto3,oneof" json:"max_run_minutes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SandboxChecksConfig) Reset() {
@@ -378,6 +382,13 @@ func (x *SandboxChecksConfig) GetMaxResourceClass() *ResourceClassLimit {
 func (x *SandboxChecksConfig) GetVcpuHourBudget() int64 {
 	if x != nil && x.VcpuHourBudget != nil {
 		return *x.VcpuHourBudget
+	}
+	return 0
+}
+
+func (x *SandboxChecksConfig) GetMaxRunMinutes() int32 {
+	if x != nil && x.MaxRunMinutes != nil {
+		return *x.MaxRunMinutes
 	}
 	return 0
 }
@@ -1017,17 +1028,19 @@ const file_chainguard_platform_entitlements_v1alpha1_features_proto_rawDesc = ""
 	"\vdelete_time\x18\v \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"deleteTime\x12<\n" +
 	"\x17sandbox_budget_liftable\x18\r \x01(\bB\x04\xe2A\x01\x03R\x15sandboxBudgetLiftableB\b\n" +
-	"\x06config\"\xba\x03\n" +
+	"\x06config\"\x81\x04\n" +
 	"\x13SandboxChecksConfig\x12;\n" +
 	"\x14max_outstanding_runs\x18\x01 \x01(\x05B\x04\xe2A\x01\x01H\x00R\x12maxOutstandingRuns\x88\x01\x01\x120\n" +
 	"\x0fmax_vms_per_run\x18\x02 \x01(\x05B\x04\xe2A\x01\x01H\x01R\fmaxVmsPerRun\x88\x01\x01\x124\n" +
 	"\x11max_vcpus_per_run\x18\x03 \x01(\x05B\x04\xe2A\x01\x01H\x02R\x0emaxVcpusPerRun\x88\x01\x01\x12q\n" +
 	"\x12max_resource_class\x18\x04 \x01(\v2=.chainguard.platform.entitlements.v1alpha1.ResourceClassLimitB\x04\xe2A\x01\x01R\x10maxResourceClass\x123\n" +
-	"\x10vcpu_hour_budget\x18\x05 \x01(\x03B\x04\xe2A\x01\x01H\x03R\x0evcpuHourBudget\x88\x01\x01B\x17\n" +
+	"\x10vcpu_hour_budget\x18\x05 \x01(\x03B\x04\xe2A\x01\x01H\x03R\x0evcpuHourBudget\x88\x01\x01\x121\n" +
+	"\x0fmax_run_minutes\x18\x06 \x01(\x05B\x04\xe2A\x01\x01H\x04R\rmaxRunMinutes\x88\x01\x01B\x17\n" +
 	"\x15_max_outstanding_runsB\x12\n" +
 	"\x10_max_vms_per_runB\x14\n" +
 	"\x12_max_vcpus_per_runB\x13\n" +
-	"\x11_vcpu_hour_budget\"\x83\x03\n" +
+	"\x11_vcpu_hour_budgetB\x12\n" +
+	"\x10_max_run_minutes\"\x83\x03\n" +
 	"\x17SandboxWorkspacesConfig\x12:\n" +
 	"\x14max_sessions_per_org\x18\x01 \x01(\x05B\x04\xe2A\x01\x01H\x00R\x11maxSessionsPerOrg\x88\x01\x01\x12<\n" +
 	"\x15max_sessions_per_user\x18\x02 \x01(\x05B\x04\xe2A\x01\x01H\x01R\x12maxSessionsPerUser\x88\x01\x01\x123\n" +

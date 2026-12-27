@@ -1949,8 +1949,13 @@ type RunLimits struct {
 	// deployment fallback. An unset limit leaves CPU/memory uncapped; the
 	// default disk ceiling still applies.
 	MaxResourceClass *ResourceShapeLimit `protobuf:"bytes,3,opt,name=max_resource_class,json=maxResourceClass,proto3" json:"max_resource_class,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// The run's wall-time budget in minutes, captured at create from the
+	// organization's entitlement. The engine stamps execution_deadline from
+	// it at the first start, capped by the deployment's ceiling. Unset uses
+	// the deployment's default.
+	MaxRunMinutes *int32 `protobuf:"varint,4,opt,name=max_run_minutes,json=maxRunMinutes,proto3,oneof" json:"max_run_minutes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *RunLimits) Reset() {
@@ -2002,6 +2007,13 @@ func (x *RunLimits) GetMaxResourceClass() *ResourceShapeLimit {
 		return x.MaxResourceClass
 	}
 	return nil
+}
+
+func (x *RunLimits) GetMaxRunMinutes() int32 {
+	if x != nil && x.MaxRunMinutes != nil {
+		return *x.MaxRunMinutes
+	}
+	return 0
 }
 
 // ResourceShapeLimit bounds the size of one guest.
@@ -10510,15 +10522,17 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"R\rworkflow_runs\";\n" +
 	"\x11DeferredWeakening\x12\x14\n" +
 	"\x05check\x18\x01 \x01(\tR\x05check\x12\x10\n" +
-	"\x03key\x18\x02 \x01(\tR\x03key\"\xd9\x01\n" +
+	"\x03key\x18\x02 \x01(\tR\x03key\"\x9a\x02\n" +
 	"\tRunLimits\x12\x1c\n" +
 	"\amax_vms\x18\x01 \x01(\x05H\x00R\x06maxVms\x88\x01\x01\x12 \n" +
 	"\tmax_vcpus\x18\x02 \x01(\x05H\x01R\bmaxVcpus\x88\x01\x01\x12r\n" +
-	"\x12max_resource_class\x18\x03 \x01(\v2D.chainguard.platform.sandbox.v1alpha1.workflowrun.ResourceShapeLimitR\x10maxResourceClassB\n" +
+	"\x12max_resource_class\x18\x03 \x01(\v2D.chainguard.platform.sandbox.v1alpha1.workflowrun.ResourceShapeLimitR\x10maxResourceClass\x12+\n" +
+	"\x0fmax_run_minutes\x18\x04 \x01(\x05H\x02R\rmaxRunMinutes\x88\x01\x01B\n" +
 	"\n" +
 	"\b_max_vmsB\f\n" +
 	"\n" +
-	"_max_vcpus\"t\n" +
+	"_max_vcpusB\x12\n" +
+	"\x10_max_run_minutes\"t\n" +
 	"\x12ResourceShapeLimit\x12\x12\n" +
 	"\x04cpus\x18\x01 \x01(\x05R\x04cpus\x12\x1d\n" +
 	"\n" +

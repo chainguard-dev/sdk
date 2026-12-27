@@ -213,6 +213,10 @@ message SandboxChecksConfig {
   ];
   // The compute budget in vCPU-hours, counted from the entitlement's creation.
   optional int64 vcpu_hour_budget = 5 [(google.api.field_behavior) = OPTIONAL];
+  // The longest one workflow run may take, in minutes, counted from its
+  // first start. Unset uses the sandbox's default run length. At most
+  // 480; a longer value is refused. A value of 0 allows no runs.
+  optional int32 max_run_minutes = 6 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // SandboxWorkspacesConfig holds an organization's limits for sandbox

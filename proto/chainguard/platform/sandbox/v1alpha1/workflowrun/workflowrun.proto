@@ -1371,6 +1371,11 @@ message RunLimits {
   // deployment fallback. An unset limit leaves CPU/memory uncapped; the
   // default disk ceiling still applies.
   ResourceShapeLimit max_resource_class = 3;
+  // The run's wall-time budget in minutes, captured at create from the
+  // organization's entitlement. The engine stamps execution_deadline from
+  // it at the first start, capped by the deployment's ceiling. Unset uses
+  // the deployment's default.
+  optional int32 max_run_minutes = 4;
 }
 
 // ResourceShapeLimit bounds the size of one guest.
