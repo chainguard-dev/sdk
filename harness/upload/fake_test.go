@@ -53,8 +53,8 @@ var (
 
 	castagnoli   = crc32.MakeTable(crc32.Castagnoli)
 	bundleDigest = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
-	// Mirrors the server's admission limit, which holds below bundle's 15 GiB.
-	maxBundleSize   int64 = 5 << 30
+	// Mirrors the server's admission limit, bundle's 15 GiB.
+	maxBundleSize   int64 = 15 << 30
 	maxEnvelopeSize       = maxBundleSize + 1<<20
 )
 

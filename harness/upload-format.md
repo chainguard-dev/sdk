@@ -352,10 +352,9 @@ can't be uploaded (§2.4). Each golden vector gives a complete input under
 
 Every limit but the zstd window applies to both codecs.
 
-These are the format's limits, which readers enforce. The hunt service
-currently admits a bundle of at most 5 GiB compressed, 5 GiB decompressed and
-256 MiB per file, and Chainguard's own tools pack within those limits, so
-readers built before these limits were raised can read every bundle it admits.
+These are the format's limits, which readers enforce and the hunt service
+admits. Readers built before these limits were raised refuse a bundle over
+5 GiB compressed or decompressed, or a file over 256 MiB.
 
 Readers check the ratio continuously as they read, but only once more than
 8 MiB (8388608 bytes) has been decompressed. A tree whose start is extremely
