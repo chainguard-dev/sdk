@@ -31,6 +31,7 @@ const (
 	SecurityReports_RecordSecurityReportPosted_FullMethodName   = "/chainguard.platform.harness.v1alpha2.SecurityReports/RecordSecurityReportPosted"
 	SecurityReports_ReviseSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/ReviseSecurityReport"
 	SecurityReports_CloseSecurityReport_FullMethodName          = "/chainguard.platform.harness.v1alpha2.SecurityReports/CloseSecurityReport"
+	SecurityReports_ReopenSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/ReopenSecurityReport"
 	SecurityReports_DeleteSecurityReport_FullMethodName         = "/chainguard.platform.harness.v1alpha2.SecurityReports/DeleteSecurityReport"
 	SecurityReports_GetSecurityReportSettings_FullMethodName    = "/chainguard.platform.harness.v1alpha2.SecurityReports/GetSecurityReportSettings"
 	SecurityReports_UpdateSecurityReportSettings_FullMethodName = "/chainguard.platform.harness.v1alpha2.SecurityReports/UpdateSecurityReportSettings"
@@ -47,8 +48,8 @@ const (
 //   - The maintainer's own client reads it from GitHub, submits it, and later
 //     posts what the maintainer approved.
 //   - Chainguard's GitHub App reads a repository's new private reports, if
-//     SecurityReportSettings.check_reports is on there. Nothing is posted to
-//     the reporter.
+//     SecurityReportSettings.check_reports is on there. A maintainer approves
+//     the answer, and their own client posts it as for a submitted report.
 //
 // Neither takes a GitHub token from the caller.
 //
@@ -82,8 +83,6 @@ const (
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
 //     other text or choices, or its answer can't change any more.
-//   - BUSY (FAILED_PRECONDITION): the report's fix is being released. Try again
-//     once it is.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -92,8 +91,9 @@ const (
 // or response can hold an undisclosed vulnerability, in text that a stranger
 // wrote.
 //
-// No method releases a fix. A person does that at SecurityReport.release_url,
-// since a program that holds the caller's token can call every method here.
+// No method makes a fix public. An approved fix goes to the advisory's private
+// fork, and stays there until a maintainer merges it and publishes the advisory
+// on GitHub.
 type SecurityReportsClient interface {
 	// SubmitSecurityReport stores a report and queues its check. It returns the
 	// report at SECURITY_REPORT_STATE_CHECKING.
@@ -131,16 +131,17 @@ type SecurityReportsClient interface {
 	// Until something is recorded as posted, a request that adds reply_only is
 	// also accepted, and drops the pull request for good.
 	//
-	// Submit the advisory again first: the digest then covers its current text.
+	// Submit a submitted report again first: the digest then covers the
+	// advisory's current text. The digest of a report that the GitHub App read
+	// always does.
 	ApproveSecurityReport(ctx context.Context, in *ApproveSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReportPosting, error)
 	// RecordSecurityReportPosted records what the caller posted on GitHub. It
 	// fills in what is missing and replaces nothing, so it can be called again.
 	RecordSecurityReportPosted(ctx context.Context, in *RecordSecurityReportPostedRequest, opts ...grpc.CallOption) (*SecurityReport, error)
 	// ReviseSecurityReport asks for another fix, or for another check. It returns
 	// the report at SECURITY_REPORT_STATE_REVISING or
-	// SECURITY_REPORT_STATE_CHECKING. A report that was closed with
-	// CloseSecurityReport is opened again, unless its advisory is closed or
-	// published on GitHub.
+	// SECURITY_REPORT_STATE_CHECKING. A closed report has to be opened again
+	// first, with ReopenSecurityReport.
 	//
 	// Until a revision is ready, the report keeps the draft it had. If a revision
 	// fails, it keeps that draft for good, and private_details.notes says why.
@@ -152,8 +153,14 @@ type SecurityReportsClient interface {
 	// which can be read until its expire_time. It changes nothing on GitHub.
 	// Closing a closed report changes nothing.
 	CloseSecurityReport(ctx context.Context, in *CloseSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
+	// ReopenSecurityReport opens a report again that CloseSecurityReport closed,
+	// as it was. One that was closed before its check ended is checked again. It
+	// is NOT_READY while the advisory is closed or published on GitHub. Opening
+	// an open report changes nothing.
+	ReopenSecurityReport(ctx context.Context, in *ReopenSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error)
 	// DeleteSecurityReport deletes one of the caller's reports, its drafts and
-	// any saved lab. It changes nothing on GitHub.
+	// any saved lab. It changes nothing on GitHub. Without shared it is NOT_FOUND
+	// for a report that the GitHub App read.
 	DeleteSecurityReport(ctx context.Context, in *DeleteSecurityReportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	// GetSecurityReportSettings returns a repository's settings. Only repo and
 	// install_url are set unless the GitHub App is installed on the repository
@@ -257,6 +264,16 @@ func (c *securityReportsClient) CloseSecurityReport(ctx context.Context, in *Clo
 	return out, nil
 }
 
+func (c *securityReportsClient) ReopenSecurityReport(ctx context.Context, in *ReopenSecurityReportRequest, opts ...grpc.CallOption) (*SecurityReport, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SecurityReport)
+	err := c.cc.Invoke(ctx, SecurityReports_ReopenSecurityReport_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *securityReportsClient) DeleteSecurityReport(ctx context.Context, in *DeleteSecurityReportRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(emptypb.Empty)
@@ -298,8 +315,8 @@ func (c *securityReportsClient) UpdateSecurityReportSettings(ctx context.Context
 //   - The maintainer's own client reads it from GitHub, submits it, and later
 //     posts what the maintainer approved.
 //   - Chainguard's GitHub App reads a repository's new private reports, if
-//     SecurityReportSettings.check_reports is on there. Nothing is posted to
-//     the reporter.
+//     SecurityReportSettings.check_reports is on there. A maintainer approves
+//     the answer, and their own client posts it as for a submitted report.
 //
 // Neither takes a GitHub token from the caller.
 //
@@ -333,8 +350,6 @@ func (c *securityReportsClient) UpdateSecurityReportSettings(ctx context.Context
 //     caller read it.
 //   - APPROVED (FAILED_PRECONDITION): the report was already approved with
 //     other text or choices, or its answer can't change any more.
-//   - BUSY (FAILED_PRECONDITION): the report's fix is being released. Try again
-//     once it is.
 //
 // Reasons may be added. An error without one, such as INTERNAL or UNAVAILABLE,
 // says nothing about the report.
@@ -343,8 +358,9 @@ func (c *securityReportsClient) UpdateSecurityReportSettings(ctx context.Context
 // or response can hold an undisclosed vulnerability, in text that a stranger
 // wrote.
 //
-// No method releases a fix. A person does that at SecurityReport.release_url,
-// since a program that holds the caller's token can call every method here.
+// No method makes a fix public. An approved fix goes to the advisory's private
+// fork, and stays there until a maintainer merges it and publishes the advisory
+// on GitHub.
 type SecurityReportsServer interface {
 	// SubmitSecurityReport stores a report and queues its check. It returns the
 	// report at SECURITY_REPORT_STATE_CHECKING.
@@ -382,16 +398,17 @@ type SecurityReportsServer interface {
 	// Until something is recorded as posted, a request that adds reply_only is
 	// also accepted, and drops the pull request for good.
 	//
-	// Submit the advisory again first: the digest then covers its current text.
+	// Submit a submitted report again first: the digest then covers the
+	// advisory's current text. The digest of a report that the GitHub App read
+	// always does.
 	ApproveSecurityReport(context.Context, *ApproveSecurityReportRequest) (*SecurityReportPosting, error)
 	// RecordSecurityReportPosted records what the caller posted on GitHub. It
 	// fills in what is missing and replaces nothing, so it can be called again.
 	RecordSecurityReportPosted(context.Context, *RecordSecurityReportPostedRequest) (*SecurityReport, error)
 	// ReviseSecurityReport asks for another fix, or for another check. It returns
 	// the report at SECURITY_REPORT_STATE_REVISING or
-	// SECURITY_REPORT_STATE_CHECKING. A report that was closed with
-	// CloseSecurityReport is opened again, unless its advisory is closed or
-	// published on GitHub.
+	// SECURITY_REPORT_STATE_CHECKING. A closed report has to be opened again
+	// first, with ReopenSecurityReport.
 	//
 	// Until a revision is ready, the report keeps the draft it had. If a revision
 	// fails, it keeps that draft for good, and private_details.notes says why.
@@ -403,8 +420,14 @@ type SecurityReportsServer interface {
 	// which can be read until its expire_time. It changes nothing on GitHub.
 	// Closing a closed report changes nothing.
 	CloseSecurityReport(context.Context, *CloseSecurityReportRequest) (*SecurityReport, error)
+	// ReopenSecurityReport opens a report again that CloseSecurityReport closed,
+	// as it was. One that was closed before its check ended is checked again. It
+	// is NOT_READY while the advisory is closed or published on GitHub. Opening
+	// an open report changes nothing.
+	ReopenSecurityReport(context.Context, *ReopenSecurityReportRequest) (*SecurityReport, error)
 	// DeleteSecurityReport deletes one of the caller's reports, its drafts and
-	// any saved lab. It changes nothing on GitHub.
+	// any saved lab. It changes nothing on GitHub. Without shared it is NOT_FOUND
+	// for a report that the GitHub App read.
 	DeleteSecurityReport(context.Context, *DeleteSecurityReportRequest) (*emptypb.Empty, error)
 	// GetSecurityReportSettings returns a repository's settings. Only repo and
 	// install_url are set unless the GitHub App is installed on the repository
@@ -451,6 +474,9 @@ func (UnimplementedSecurityReportsServer) ReviseSecurityReport(context.Context, 
 }
 func (UnimplementedSecurityReportsServer) CloseSecurityReport(context.Context, *CloseSecurityReportRequest) (*SecurityReport, error) {
 	return nil, status.Error(codes.Unimplemented, "method CloseSecurityReport not implemented")
+}
+func (UnimplementedSecurityReportsServer) ReopenSecurityReport(context.Context, *ReopenSecurityReportRequest) (*SecurityReport, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReopenSecurityReport not implemented")
 }
 func (UnimplementedSecurityReportsServer) DeleteSecurityReport(context.Context, *DeleteSecurityReportRequest) (*emptypb.Empty, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteSecurityReport not implemented")
@@ -626,6 +652,24 @@ func _SecurityReports_CloseSecurityReport_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _SecurityReports_ReopenSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReopenSecurityReportRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SecurityReportsServer).ReopenSecurityReport(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SecurityReports_ReopenSecurityReport_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SecurityReportsServer).ReopenSecurityReport(ctx, req.(*ReopenSecurityReportRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _SecurityReports_DeleteSecurityReport_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteSecurityReportRequest)
 	if err := dec(in); err != nil {
@@ -718,6 +762,10 @@ var SecurityReports_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CloseSecurityReport",
 			Handler:    _SecurityReports_CloseSecurityReport_Handler,
+		},
+		{
+			MethodName: "ReopenSecurityReport",
+			Handler:    _SecurityReports_ReopenSecurityReport_Handler,
 		},
 		{
 			MethodName: "DeleteSecurityReport",

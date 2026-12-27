@@ -52,10 +52,6 @@ const (
 	// A changed fix is being made or tested. The report has the draft from before
 	// until then.
 	SecurityReportState_SECURITY_REPORT_STATE_REVISING SecurityReportState = 7
-	// Someone confirmed the release, and the public pull request is being opened.
-	SecurityReportState_SECURITY_REPORT_STATE_RELEASING SecurityReportState = 8
-	// The public pull request is open.
-	SecurityReportState_SECURITY_REPORT_STATE_RELEASED SecurityReportState = 9
 )
 
 // Enum value maps for SecurityReportState.
@@ -69,8 +65,6 @@ var (
 		5: "SECURITY_REPORT_STATE_POSTED",
 		6: "SECURITY_REPORT_STATE_CLOSED",
 		7: "SECURITY_REPORT_STATE_REVISING",
-		8: "SECURITY_REPORT_STATE_RELEASING",
-		9: "SECURITY_REPORT_STATE_RELEASED",
 	}
 	SecurityReportState_value = map[string]int32{
 		"SECURITY_REPORT_STATE_UNSPECIFIED": 0,
@@ -81,8 +75,6 @@ var (
 		"SECURITY_REPORT_STATE_POSTED":      5,
 		"SECURITY_REPORT_STATE_CLOSED":      6,
 		"SECURITY_REPORT_STATE_REVISING":    7,
-		"SECURITY_REPORT_STATE_RELEASING":   8,
-		"SECURITY_REPORT_STATE_RELEASED":    9,
 	}
 )
 
@@ -129,10 +121,6 @@ const (
 	SecurityReportNext_SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH SecurityReportNext = 4
 	// Answer the question in private_details.decision.
 	SecurityReportNext_SECURITY_REPORT_NEXT_ANSWER SecurityReportNext = 5
-	// Send the draft's reply to the reporter, and close the advisory.
-	SecurityReportNext_SECURITY_REPORT_NEXT_SEND_REPLY SecurityReportNext = 6
-	// Release the fix, at release_url.
-	SecurityReportNext_SECURITY_REPORT_NEXT_RELEASE SecurityReportNext = 7
 )
 
 // Enum value maps for SecurityReportNext.
@@ -144,8 +132,6 @@ var (
 		3: "SECURITY_REPORT_NEXT_MERGE_AND_PUBLISH",
 		4: "SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH",
 		5: "SECURITY_REPORT_NEXT_ANSWER",
-		6: "SECURITY_REPORT_NEXT_SEND_REPLY",
-		7: "SECURITY_REPORT_NEXT_RELEASE",
 	}
 	SecurityReportNext_value = map[string]int32{
 		"SECURITY_REPORT_NEXT_UNSPECIFIED":       0,
@@ -154,8 +140,6 @@ var (
 		"SECURITY_REPORT_NEXT_MERGE_AND_PUBLISH": 3,
 		"SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH":  4,
 		"SECURITY_REPORT_NEXT_ANSWER":            5,
-		"SECURITY_REPORT_NEXT_SEND_REPLY":        6,
-		"SECURITY_REPORT_NEXT_RELEASE":           7,
 	}
 )
 
@@ -384,12 +368,6 @@ const (
 	SecurityReportEventKind_SECURITY_REPORT_EVENT_KIND_REVISED SecurityReportEventKind = 6
 	// The change did not work out, and the fix from before is kept.
 	SecurityReportEventKind_SECURITY_REPORT_EVENT_KIND_REVISION_FAILED SecurityReportEventKind = 7
-	// A maintainer confirmed the release.
-	SecurityReportEventKind_SECURITY_REPORT_EVENT_KIND_RELEASE_CONFIRMED SecurityReportEventKind = 8
-	// The release stopped before anything was public.
-	SecurityReportEventKind_SECURITY_REPORT_EVENT_KIND_RELEASE_FAILED SecurityReportEventKind = 9
-	// The public pull request was opened.
-	SecurityReportEventKind_SECURITY_REPORT_EVENT_KIND_RELEASED SecurityReportEventKind = 10
 	// The report was closed, by a maintainer or with its advisory.
 	SecurityReportEventKind_SECURITY_REPORT_EVENT_KIND_CLOSED SecurityReportEventKind = 11
 	// A maintainer opened the closed report again.
@@ -407,9 +385,6 @@ var (
 		5:  "SECURITY_REPORT_EVENT_KIND_REVISION_REQUESTED",
 		6:  "SECURITY_REPORT_EVENT_KIND_REVISED",
 		7:  "SECURITY_REPORT_EVENT_KIND_REVISION_FAILED",
-		8:  "SECURITY_REPORT_EVENT_KIND_RELEASE_CONFIRMED",
-		9:  "SECURITY_REPORT_EVENT_KIND_RELEASE_FAILED",
-		10: "SECURITY_REPORT_EVENT_KIND_RELEASED",
 		11: "SECURITY_REPORT_EVENT_KIND_CLOSED",
 		12: "SECURITY_REPORT_EVENT_KIND_REOPENED",
 	}
@@ -422,9 +397,6 @@ var (
 		"SECURITY_REPORT_EVENT_KIND_REVISION_REQUESTED": 5,
 		"SECURITY_REPORT_EVENT_KIND_REVISED":            6,
 		"SECURITY_REPORT_EVENT_KIND_REVISION_FAILED":    7,
-		"SECURITY_REPORT_EVENT_KIND_RELEASE_CONFIRMED":  8,
-		"SECURITY_REPORT_EVENT_KIND_RELEASE_FAILED":     9,
-		"SECURITY_REPORT_EVENT_KIND_RELEASED":           10,
 		"SECURITY_REPORT_EVENT_KIND_CLOSED":             11,
 		"SECURITY_REPORT_EVENT_KIND_REOPENED":           12,
 	}
@@ -658,9 +630,8 @@ func (x *SubmitSecurityReportRequest) GetRecheck() bool {
 // ListSecurityReportsRequest says which reports to list.
 type ListSecurityReportsRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// repo lists only the reports of this repository, "owner/name". Without it,
-	// the list covers the repositories whose settings or reports the caller has
-	// opened before.
+	// repo is the repository whose reports to list, "owner/name". A request
+	// without it is refused with INVALID_ARGUMENT.
 	Repo string `protobuf:"bytes,1,opt,name=repo,proto3" json:"repo,omitempty"`
 	// states, if set, lists only reports in one of these states.
 	States []SecurityReportState `protobuf:"varint,2,rep,packed,name=states,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityReportState" json:"states,omitempty"`
@@ -1286,8 +1257,8 @@ func (x *CloseSecurityReportRequest) GetId() string {
 	return ""
 }
 
-// DeleteSecurityReportRequest names one report to delete.
-type DeleteSecurityReportRequest struct {
+// ReopenSecurityReportRequest names one closed report to open again.
+type ReopenSecurityReportRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// id is SecurityReport.id.
 	Id            string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -1295,9 +1266,60 @@ type DeleteSecurityReportRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *ReopenSecurityReportRequest) Reset() {
+	*x = ReopenSecurityReportRequest{}
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReopenSecurityReportRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReopenSecurityReportRequest) ProtoMessage() {}
+
+func (x *ReopenSecurityReportRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReopenSecurityReportRequest.ProtoReflect.Descriptor instead.
+func (*ReopenSecurityReportRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ReopenSecurityReportRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+// DeleteSecurityReportRequest names one report to delete.
+type DeleteSecurityReportRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// id is SecurityReport.id.
+	Id string `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	// shared deletes the report that the GitHub App read, for all of its
+	// repository's administrators, and never one that the caller submitted. Both
+	// can have the same id, so without it a repeated call could go on from the
+	// caller's report to the shared one.
+	Shared        bool `protobuf:"varint,2,opt,name=shared,proto3" json:"shared,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
 func (x *DeleteSecurityReportRequest) Reset() {
 	*x = DeleteSecurityReportRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1309,7 +1331,7 @@ func (x *DeleteSecurityReportRequest) String() string {
 func (*DeleteSecurityReportRequest) ProtoMessage() {}
 
 func (x *DeleteSecurityReportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[10]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1322,7 +1344,7 @@ func (x *DeleteSecurityReportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSecurityReportRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSecurityReportRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{10}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteSecurityReportRequest) GetId() string {
@@ -1330,6 +1352,13 @@ func (x *DeleteSecurityReportRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *DeleteSecurityReportRequest) GetShared() bool {
+	if x != nil {
+		return x.Shared
+	}
+	return false
 }
 
 // GetSecurityReportSettingsRequest names the repository whose settings to read.
@@ -1343,7 +1372,7 @@ type GetSecurityReportSettingsRequest struct {
 
 func (x *GetSecurityReportSettingsRequest) Reset() {
 	*x = GetSecurityReportSettingsRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1384,7 @@ func (x *GetSecurityReportSettingsRequest) String() string {
 func (*GetSecurityReportSettingsRequest) ProtoMessage() {}
 
 func (x *GetSecurityReportSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[11]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1397,7 @@ func (x *GetSecurityReportSettingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSecurityReportSettingsRequest.ProtoReflect.Descriptor instead.
 func (*GetSecurityReportSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{11}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *GetSecurityReportSettingsRequest) GetRepo() string {
@@ -1396,7 +1425,7 @@ type UpdateSecurityReportSettingsRequest struct {
 
 func (x *UpdateSecurityReportSettingsRequest) Reset() {
 	*x = UpdateSecurityReportSettingsRequest{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1408,7 +1437,7 @@ func (x *UpdateSecurityReportSettingsRequest) String() string {
 func (*UpdateSecurityReportSettingsRequest) ProtoMessage() {}
 
 func (x *UpdateSecurityReportSettingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1421,7 +1450,7 @@ func (x *UpdateSecurityReportSettingsRequest) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use UpdateSecurityReportSettingsRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSecurityReportSettingsRequest) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{12}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *UpdateSecurityReportSettingsRequest) GetRepo() string {
@@ -1481,7 +1510,7 @@ type SecurityReportSettings struct {
 
 func (x *SecurityReportSettings) Reset() {
 	*x = SecurityReportSettings{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1493,7 +1522,7 @@ func (x *SecurityReportSettings) String() string {
 func (*SecurityReportSettings) ProtoMessage() {}
 
 func (x *SecurityReportSettings) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1506,7 +1535,7 @@ func (x *SecurityReportSettings) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReportSettings.ProtoReflect.Descriptor instead.
 func (*SecurityReportSettings) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{13}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *SecurityReportSettings) GetRepo() string {
@@ -1604,14 +1633,6 @@ type SecurityReport struct {
 	Posted *SecurityReportPosted `protobuf:"bytes,16,opt,name=posted,proto3" json:"posted,omitempty"`
 	// update_time is when the report last changed.
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
-	// case_url is the report's page at Chainguard. Empty when it has none.
-	CaseUrl string `protobuf:"bytes,18,opt,name=case_url,json=caseUrl,proto3" json:"case_url,omitempty"`
-	// release_url is the page where a person can release the fix. Empty when
-	// there is nothing to release now.
-	ReleaseUrl string `protobuf:"bytes,19,opt,name=release_url,json=releaseUrl,proto3" json:"release_url,omitempty"`
-	// release is the latest release of the fix. Unset until someone confirmed
-	// one.
-	Release *SecurityReportRelease `protobuf:"bytes,20,opt,name=release,proto3" json:"release,omitempty"`
 	// expire_time is when a closed report is deleted. Unset otherwise.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// events are what happened to the report, oldest first. ListSecurityReports
@@ -1622,14 +1643,18 @@ type SecurityReport struct {
 	Ci *SecurityReportCiRun `protobuf:"bytes,23,opt,name=ci,proto3" json:"ci,omitempty"`
 	// advisory_text is a description to publish with the advisory. Empty when
 	// there is none. ListSecurityReports leaves it out.
-	AdvisoryText  string `protobuf:"bytes,24,opt,name=advisory_text,json=advisoryText,proto3" json:"advisory_text,omitempty"`
+	AdvisoryText string `protobuf:"bytes,24,opt,name=advisory_text,json=advisoryText,proto3" json:"advisory_text,omitempty"`
+	// shared is set for a report that the GitHub App read, which all of the
+	// repository's administrators share. A report that the caller submitted is
+	// theirs alone.
+	Shared        bool `protobuf:"varint,25,opt,name=shared,proto3" json:"shared,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SecurityReport) Reset() {
 	*x = SecurityReport{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1641,7 +1666,7 @@ func (x *SecurityReport) String() string {
 func (*SecurityReport) ProtoMessage() {}
 
 func (x *SecurityReport) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[14]
+	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1654,7 +1679,7 @@ func (x *SecurityReport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SecurityReport.ProtoReflect.Descriptor instead.
 func (*SecurityReport) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{14}
+	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *SecurityReport) GetId() string {
@@ -1776,27 +1801,6 @@ func (x *SecurityReport) GetUpdateTime() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *SecurityReport) GetCaseUrl() string {
-	if x != nil {
-		return x.CaseUrl
-	}
-	return ""
-}
-
-func (x *SecurityReport) GetReleaseUrl() string {
-	if x != nil {
-		return x.ReleaseUrl
-	}
-	return ""
-}
-
-func (x *SecurityReport) GetRelease() *SecurityReportRelease {
-	if x != nil {
-		return x.Release
-	}
-	return nil
-}
-
 func (x *SecurityReport) GetExpireTime() *timestamppb.Timestamp {
 	if x != nil {
 		return x.ExpireTime
@@ -1825,89 +1829,11 @@ func (x *SecurityReport) GetAdvisoryText() string {
 	return ""
 }
 
-// SecurityReportRelease is a public pull request for the fix, or the attempt to
-// open one.
-type SecurityReportRelease struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// confirmer is who confirmed it.
-	Confirmer *GitHubUser `protobuf:"bytes,1,opt,name=confirmer,proto3" json:"confirmer,omitempty"`
-	// confirm_time is when they did.
-	ConfirmTime *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=confirm_time,json=confirmTime,proto3" json:"confirm_time,omitempty"`
-	// branch_url is the public branch with the fix. Once it is set, the fix is
-	// public, even if there is no pull request.
-	BranchUrl string `protobuf:"bytes,3,opt,name=branch_url,json=branchUrl,proto3" json:"branch_url,omitempty"`
-	// pull_request_url is the public pull request. Empty until it is open.
-	PullRequestUrl string `protobuf:"bytes,4,opt,name=pull_request_url,json=pullRequestUrl,proto3" json:"pull_request_url,omitempty"`
-	// error is why the release has not finished, for the maintainer to read.
-	// Empty when nothing went wrong.
-	Error         string `protobuf:"bytes,5,opt,name=error,proto3" json:"error,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *SecurityReportRelease) Reset() {
-	*x = SecurityReportRelease{}
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SecurityReportRelease) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SecurityReportRelease) ProtoMessage() {}
-
-func (x *SecurityReportRelease) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[15]
+func (x *SecurityReport) GetShared() bool {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
+		return x.Shared
 	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use SecurityReportRelease.ProtoReflect.Descriptor instead.
-func (*SecurityReportRelease) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDescGZIP(), []int{15}
-}
-
-func (x *SecurityReportRelease) GetConfirmer() *GitHubUser {
-	if x != nil {
-		return x.Confirmer
-	}
-	return nil
-}
-
-func (x *SecurityReportRelease) GetConfirmTime() *timestamppb.Timestamp {
-	if x != nil {
-		return x.ConfirmTime
-	}
-	return nil
-}
-
-func (x *SecurityReportRelease) GetBranchUrl() string {
-	if x != nil {
-		return x.BranchUrl
-	}
-	return ""
-}
-
-func (x *SecurityReportRelease) GetPullRequestUrl() string {
-	if x != nil {
-		return x.PullRequestUrl
-	}
-	return ""
-}
-
-func (x *SecurityReportRelease) GetError() string {
-	if x != nil {
-		return x.Error
-	}
-	return ""
+	return false
 }
 
 // SecurityReportEvent is one thing that happened to a report.
@@ -3028,8 +2954,11 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x04diff\x18\x02 \x01(\fB\x04\xe2A\x01\x02R\x04diff\"2\n" +
 	"\x1aCloseSecurityReportRequest\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"3\n" +
+	"\x1bReopenSecurityReportRequest\x12\x14\n" +
+	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"Q\n" +
 	"\x1bDeleteSecurityReportRequest\x12\x14\n" +
-	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\"<\n" +
+	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x02id\x12\x1c\n" +
+	"\x06shared\x18\x02 \x01(\bB\x04\xe2A\x01\x01R\x06shared\"<\n" +
 	" GetSecurityReportSettingsRequest\x12\x18\n" +
 	"\x04repo\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x04repo\"\xea\x01\n" +
 	"#UpdateSecurityReportSettingsRequest\x12\x18\n" +
@@ -3050,7 +2979,7 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\tapp_ready\x18\x05 \x01(\bB\x04\xe2A\x01\x03R\bappReady\x12%\n" +
 	"\vinstall_url\x18\x06 \x01(\tB\x04\xe2A\x01\x03R\n" +
 	"installUrl\x124\n" +
-	"\x13has_security_policy\x18\a \x01(\bB\x04\xe2A\x01\x03R\x11hasSecurityPolicy\"\xa4\f\n" +
+	"\x13has_security_policy\x18\a \x01(\bB\x04\xe2A\x01\x03R\x11hasSecurityPolicy\"\xcf\v\n" +
 	"\x0eSecurityReport\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x02id\x12\x18\n" +
 	"\x04repo\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x04repo\x12U\n" +
@@ -3071,23 +3000,13 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\bapprover\x18\x0f \x01(\v20.chainguard.platform.harness.v1alpha2.GitHubUserB\x04\xe2A\x01\x03R\bapprover\x12X\n" +
 	"\x06posted\x18\x10 \x01(\v2:.chainguard.platform.harness.v1alpha2.SecurityReportPostedB\x04\xe2A\x01\x03R\x06posted\x12A\n" +
 	"\vupdate_time\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"updateTime\x12\x1f\n" +
-	"\bcase_url\x18\x12 \x01(\tB\x04\xe2A\x01\x03R\acaseUrl\x12%\n" +
-	"\vrelease_url\x18\x13 \x01(\tB\x04\xe2A\x01\x03R\n" +
-	"releaseUrl\x12[\n" +
-	"\arelease\x18\x14 \x01(\v2;.chainguard.platform.harness.v1alpha2.SecurityReportReleaseB\x04\xe2A\x01\x03R\arelease\x12A\n" +
+	"updateTime\x12A\n" +
 	"\vexpire_time\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
 	"expireTime\x12W\n" +
 	"\x06events\x18\x16 \x03(\v29.chainguard.platform.harness.v1alpha2.SecurityReportEventB\x04\xe2A\x01\x03R\x06events\x12O\n" +
 	"\x02ci\x18\x17 \x01(\v29.chainguard.platform.harness.v1alpha2.SecurityReportCiRunB\x04\xe2A\x01\x03R\x02ci\x12)\n" +
-	"\radvisory_text\x18\x18 \x01(\tB\x04\xe2A\x01\x03R\fadvisoryText\"\xa3\x02\n" +
-	"\x15SecurityReportRelease\x12T\n" +
-	"\tconfirmer\x18\x01 \x01(\v20.chainguard.platform.harness.v1alpha2.GitHubUserB\x04\xe2A\x01\x03R\tconfirmer\x12C\n" +
-	"\fconfirm_time\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\vconfirmTime\x12#\n" +
-	"\n" +
-	"branch_url\x18\x03 \x01(\tB\x04\xe2A\x01\x03R\tbranchUrl\x12.\n" +
-	"\x10pull_request_url\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\x0epullRequestUrl\x12\x1a\n" +
-	"\x05error\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\x05error\"\xfb\x01\n" +
+	"\radvisory_text\x18\x18 \x01(\tB\x04\xe2A\x01\x03R\fadvisoryText\x12\x1c\n" +
+	"\x06shared\x18\x19 \x01(\bB\x04\xe2A\x01\x03R\x06sharedJ\x04\b\x12\x10\x13J\x04\b\x13\x10\x14J\x04\b\x14\x10\x15R\bcase_urlR\vrelease_urlR\arelease\"\xfb\x01\n" +
 	"\x13SecurityReportEvent\x12?\n" +
 	"\n" +
 	"event_time\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\teventTime\x12W\n" +
@@ -3164,7 +3083,7 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\n" +
 	"GitHubUser\x12\x14\n" +
 	"\x02id\x18\x01 \x01(\x03B\x04\xe2A\x01\x02R\x02id\x12\x1a\n" +
-	"\x05login\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x05login*\xfa\x02\n" +
+	"\x05login\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x05login*\xfe\x02\n" +
 	"\x13SecurityReportState\x12%\n" +
 	"!SECURITY_REPORT_STATE_UNSPECIFIED\x10\x00\x12\"\n" +
 	"\x1eSECURITY_REPORT_STATE_CHECKING\x10\x01\x12\"\n" +
@@ -3173,18 +3092,14 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x1eSECURITY_REPORT_STATE_APPROVED\x10\x04\x12 \n" +
 	"\x1cSECURITY_REPORT_STATE_POSTED\x10\x05\x12 \n" +
 	"\x1cSECURITY_REPORT_STATE_CLOSED\x10\x06\x12\"\n" +
-	"\x1eSECURITY_REPORT_STATE_REVISING\x10\a\x12#\n" +
-	"\x1fSECURITY_REPORT_STATE_RELEASING\x10\b\x12\"\n" +
-	"\x1eSECURITY_REPORT_STATE_RELEASED\x10\t*\xc4\x02\n" +
+	"\x1eSECURITY_REPORT_STATE_REVISING\x10\a\"\x04\b\b\x10\b\"\x04\b\t\x10\t*\x1fSECURITY_REPORT_STATE_RELEASING*\x1eSECURITY_REPORT_STATE_RELEASED*\xc8\x02\n" +
 	"\x12SecurityReportNext\x12$\n" +
 	" SECURITY_REPORT_NEXT_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cSECURITY_REPORT_NEXT_APPROVE\x10\x01\x12'\n" +
 	"#SECURITY_REPORT_NEXT_FINISH_POSTING\x10\x02\x12*\n" +
 	"&SECURITY_REPORT_NEXT_MERGE_AND_PUBLISH\x10\x03\x12)\n" +
 	"%SECURITY_REPORT_NEXT_CLOSE_OR_PUBLISH\x10\x04\x12\x1f\n" +
-	"\x1bSECURITY_REPORT_NEXT_ANSWER\x10\x05\x12#\n" +
-	"\x1fSECURITY_REPORT_NEXT_SEND_REPLY\x10\x06\x12 \n" +
-	"\x1cSECURITY_REPORT_NEXT_RELEASE\x10\a*\xa7\x02\n" +
+	"\x1bSECURITY_REPORT_NEXT_ANSWER\x10\x05\"\x04\b\x06\x10\x06\"\x04\b\a\x10\a*\x1fSECURITY_REPORT_NEXT_SEND_REPLY*\x1cSECURITY_REPORT_NEXT_RELEASE*\xa7\x02\n" +
 	"\x15SecurityReportVerdict\x12'\n" +
 	"#SECURITY_REPORT_VERDICT_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cSECURITY_REPORT_VERDICT_REAL\x10\x01\x12$\n" +
@@ -3200,7 +3115,7 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x19SecurityReportRelatedKind\x12,\n" +
 	"(SECURITY_REPORT_RELATED_KIND_UNSPECIFIED\x10\x00\x12*\n" +
 	"&SECURITY_REPORT_RELATED_KIND_DUPLICATE\x10\x01\x12(\n" +
-	"$SECURITY_REPORT_RELATED_KIND_RELATED\x10\x02*\xd6\x04\n" +
+	"$SECURITY_REPORT_RELATED_KIND_RELATED\x10\x02*\xdc\x04\n" +
 	"\x17SecurityReportEventKind\x12*\n" +
 	"&SECURITY_REPORT_EVENT_KIND_UNSPECIFIED\x10\x00\x12'\n" +
 	"#SECURITY_REPORT_EVENT_KIND_RECEIVED\x10\x01\x12&\n" +
@@ -3209,18 +3124,16 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	",SECURITY_REPORT_EVENT_KIND_RECHECK_REQUESTED\x10\x04\x121\n" +
 	"-SECURITY_REPORT_EVENT_KIND_REVISION_REQUESTED\x10\x05\x12&\n" +
 	"\"SECURITY_REPORT_EVENT_KIND_REVISED\x10\x06\x12.\n" +
-	"*SECURITY_REPORT_EVENT_KIND_REVISION_FAILED\x10\a\x120\n" +
-	",SECURITY_REPORT_EVENT_KIND_RELEASE_CONFIRMED\x10\b\x12-\n" +
-	")SECURITY_REPORT_EVENT_KIND_RELEASE_FAILED\x10\t\x12'\n" +
-	"#SECURITY_REPORT_EVENT_KIND_RELEASED\x10\n" +
-	"\x12%\n" +
+	"*SECURITY_REPORT_EVENT_KIND_REVISION_FAILED\x10\a\x12%\n" +
 	"!SECURITY_REPORT_EVENT_KIND_CLOSED\x10\v\x12'\n" +
-	"#SECURITY_REPORT_EVENT_KIND_REOPENED\x10\f*\xbc\x01\n" +
+	"#SECURITY_REPORT_EVENT_KIND_REOPENED\x10\f\"\x04\b\b\x10\b\"\x04\b\t\x10\t\"\x04\b\n" +
+	"\x10\n" +
+	"*,SECURITY_REPORT_EVENT_KIND_RELEASE_CONFIRMED*)SECURITY_REPORT_EVENT_KIND_RELEASE_FAILED*#SECURITY_REPORT_EVENT_KIND_RELEASED*\xbc\x01\n" +
 	"\x16SecurityReportCiResult\x12)\n" +
 	"%SECURITY_REPORT_CI_RESULT_UNSPECIFIED\x10\x00\x12$\n" +
 	" SECURITY_REPORT_CI_RESULT_PASSED\x10\x01\x12$\n" +
 	" SECURITY_REPORT_CI_RESULT_FAILED\x10\x02\x12+\n" +
-	"'SECURITY_REPORT_CI_RESULT_COULD_NOT_RUN\x10\x032\x89\x13\n" +
+	"'SECURITY_REPORT_CI_RESULT_COULD_NOT_RUN\x10\x032\xe7\x14\n" +
 	"\x0fSecurityReports\x12\xcf\x01\n" +
 	"\x14SubmitSecurityReport\x12A.chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\">\x82\xd3\xe4\x93\x02&:\x01*\"!/harness/v1alpha2/securityReports\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xd7\x01\n" +
 	"\x13ListSecurityReports\x12@.chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest\x1aA.chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse\";\x82\xd3\xe4\x93\x02#\x12!/harness/v1alpha2/securityReports\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xcb\x01\n" +
@@ -3229,7 +3142,8 @@ const file_chainguard_platform_harness_v1alpha2_security_reports_proto_rawDesc =
 	"\x15ApproveSecurityReport\x12B.chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest\x1a;.chainguard.platform.harness.v1alpha2.SecurityReportPosting\"K\x82\xd3\xe4\x93\x023:\x01*\"./harness/v1alpha2/securityReports/{id}:approve\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xed\x01\n" +
 	"\x1aRecordSecurityReportPosted\x12G.chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"P\x82\xd3\xe4\x93\x028:\x01*\"3/harness/v1alpha2/securityReports/{id}:recordPosted\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xdb\x01\n" +
 	"\x14ReviseSecurityReport\x12A.chainguard.platform.harness.v1alpha2.ReviseSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"J\x82\xd3\xe4\x93\x022:\x01*\"-/harness/v1alpha2/securityReports/{id}:revise\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xd8\x01\n" +
-	"\x13CloseSecurityReport\x12@.chainguard.platform.harness.v1alpha2.CloseSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"I\x82\xd3\xe4\x93\x021:\x01*\",/harness/v1alpha2/securityReports/{id}:close\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xb3\x01\n" +
+	"\x13CloseSecurityReport\x12@.chainguard.platform.harness.v1alpha2.CloseSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"I\x82\xd3\xe4\x93\x021:\x01*\",/harness/v1alpha2/securityReports/{id}:close\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xdb\x01\n" +
+	"\x14ReopenSecurityReport\x12A.chainguard.platform.harness.v1alpha2.ReopenSecurityReportRequest\x1a4.chainguard.platform.harness.v1alpha2.SecurityReport\"J\x82\xd3\xe4\x93\x022:\x01*\"-/harness/v1alpha2/securityReports/{id}:reopen\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xb3\x01\n" +
 	"\x14DeleteSecurityReport\x12A.chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest\x1a\x16.google.protobuf.Empty\"@\x82\xd3\xe4\x93\x02(*&/harness/v1alpha2/securityReports/{id}\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xe5\x01\n" +
 	"\x19GetSecurityReportSettings\x12F.chainguard.platform.harness.v1alpha2.GetSecurityReportSettingsRequest\x1a<.chainguard.platform.harness.v1alpha2.SecurityReportSettings\"B\x82\xd3\xe4\x93\x02*\x12(/harness/v1alpha2/securityReportSettings\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01\x12\xee\x01\n" +
 	"\x1cUpdateSecurityReportSettings\x12I.chainguard.platform.harness.v1alpha2.UpdateSecurityReportSettingsRequest\x1a<.chainguard.platform.harness.v1alpha2.SecurityReportSettings\"E\x82\xd3\xe4\x93\x02-:\x01*2(/harness/v1alpha2/securityReportSettings\x8a\xaf\xa8\xd2\x05\x04\x12\x02\x10\x01\x9a\xaf\xa8\xd2\x05\x02\x10\x01B\x81\x01\n" +
@@ -3267,12 +3181,12 @@ var file_chainguard_platform_harness_v1alpha2_security_reports_proto_goTypes = [
 	(*ReviseSecurityReportRequest)(nil),         // 14: chainguard.platform.harness.v1alpha2.ReviseSecurityReportRequest
 	(*SecurityReportPatch)(nil),                 // 15: chainguard.platform.harness.v1alpha2.SecurityReportPatch
 	(*CloseSecurityReportRequest)(nil),          // 16: chainguard.platform.harness.v1alpha2.CloseSecurityReportRequest
-	(*DeleteSecurityReportRequest)(nil),         // 17: chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
-	(*GetSecurityReportSettingsRequest)(nil),    // 18: chainguard.platform.harness.v1alpha2.GetSecurityReportSettingsRequest
-	(*UpdateSecurityReportSettingsRequest)(nil), // 19: chainguard.platform.harness.v1alpha2.UpdateSecurityReportSettingsRequest
-	(*SecurityReportSettings)(nil),              // 20: chainguard.platform.harness.v1alpha2.SecurityReportSettings
-	(*SecurityReport)(nil),                      // 21: chainguard.platform.harness.v1alpha2.SecurityReport
-	(*SecurityReportRelease)(nil),               // 22: chainguard.platform.harness.v1alpha2.SecurityReportRelease
+	(*ReopenSecurityReportRequest)(nil),         // 17: chainguard.platform.harness.v1alpha2.ReopenSecurityReportRequest
+	(*DeleteSecurityReportRequest)(nil),         // 18: chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
+	(*GetSecurityReportSettingsRequest)(nil),    // 19: chainguard.platform.harness.v1alpha2.GetSecurityReportSettingsRequest
+	(*UpdateSecurityReportSettingsRequest)(nil), // 20: chainguard.platform.harness.v1alpha2.UpdateSecurityReportSettingsRequest
+	(*SecurityReportSettings)(nil),              // 21: chainguard.platform.harness.v1alpha2.SecurityReportSettings
+	(*SecurityReport)(nil),                      // 22: chainguard.platform.harness.v1alpha2.SecurityReport
 	(*SecurityReportEvent)(nil),                 // 23: chainguard.platform.harness.v1alpha2.SecurityReportEvent
 	(*SecurityReportCiRun)(nil),                 // 24: chainguard.platform.harness.v1alpha2.SecurityReportCiRun
 	(*SecurityReportCiJob)(nil),                 // 25: chainguard.platform.harness.v1alpha2.SecurityReportCiJob
@@ -3294,7 +3208,7 @@ var file_chainguard_platform_harness_v1alpha2_security_reports_proto_depIdxs = [
 	36, // 0: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest.reporter:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
 	37, // 1: chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest.report_time:type_name -> google.protobuf.Timestamp
 	0,  // 2: chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest.states:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportState
-	21, // 3: chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse.security_reports:type_name -> chainguard.platform.harness.v1alpha2.SecurityReport
+	22, // 3: chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse.security_reports:type_name -> chainguard.platform.harness.v1alpha2.SecurityReport
 	3,  // 4: chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest.choice:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
 	35, // 5: chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
 	15, // 6: chainguard.platform.harness.v1alpha2.ReviseSecurityReportRequest.patch:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPatch
@@ -3309,57 +3223,56 @@ var file_chainguard_platform_harness_v1alpha2_security_reports_proto_depIdxs = [
 	36, // 15: chainguard.platform.harness.v1alpha2.SecurityReport.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
 	35, // 16: chainguard.platform.harness.v1alpha2.SecurityReport.posted:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
 	37, // 17: chainguard.platform.harness.v1alpha2.SecurityReport.update_time:type_name -> google.protobuf.Timestamp
-	22, // 18: chainguard.platform.harness.v1alpha2.SecurityReport.release:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelease
-	37, // 19: chainguard.platform.harness.v1alpha2.SecurityReport.expire_time:type_name -> google.protobuf.Timestamp
-	23, // 20: chainguard.platform.harness.v1alpha2.SecurityReport.events:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportEvent
-	24, // 21: chainguard.platform.harness.v1alpha2.SecurityReport.ci:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiRun
-	36, // 22: chainguard.platform.harness.v1alpha2.SecurityReportRelease.confirmer:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	37, // 23: chainguard.platform.harness.v1alpha2.SecurityReportRelease.confirm_time:type_name -> google.protobuf.Timestamp
-	37, // 24: chainguard.platform.harness.v1alpha2.SecurityReportEvent.event_time:type_name -> google.protobuf.Timestamp
-	5,  // 25: chainguard.platform.harness.v1alpha2.SecurityReportEvent.kind:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportEventKind
-	36, // 26: chainguard.platform.harness.v1alpha2.SecurityReportEvent.user:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	25, // 27: chainguard.platform.harness.v1alpha2.SecurityReportCiRun.jobs:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiJob
-	6,  // 28: chainguard.platform.harness.v1alpha2.SecurityReportCiJob.result:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiResult
-	30, // 29: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.related:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems
-	28, // 30: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.decision:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportDecision
-	3,  // 31: chainguard.platform.harness.v1alpha2.SecurityReportDecision.recommendation:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
-	29, // 32: chainguard.platform.harness.v1alpha2.SecurityReportDecision.answer:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportAnswer
-	3,  // 33: chainguard.platform.harness.v1alpha2.SecurityReportAnswer.choice:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
-	37, // 34: chainguard.platform.harness.v1alpha2.SecurityReportAnswer.answer_time:type_name -> google.protobuf.Timestamp
-	31, // 35: chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems.items:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelated
-	4,  // 36: chainguard.platform.harness.v1alpha2.SecurityReportRelated.kind:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedKind
-	33, // 37: chainguard.platform.harness.v1alpha2.SecurityReportDraft.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
-	33, // 38: chainguard.platform.harness.v1alpha2.SecurityReportPosting.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
-	36, // 39: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
-	37, // 40: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approve_time:type_name -> google.protobuf.Timestamp
-	35, // 41: chainguard.platform.harness.v1alpha2.SecurityReportPosting.done:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
-	7,  // 42: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest
-	8,  // 43: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:input_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest
-	10, // 44: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.GetSecurityReportRequest
-	11, // 45: chainguard.platform.harness.v1alpha2.SecurityReports.AnswerSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest
-	12, // 46: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest
-	13, // 47: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:input_type -> chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest
-	14, // 48: chainguard.platform.harness.v1alpha2.SecurityReports.ReviseSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ReviseSecurityReportRequest
-	16, // 49: chainguard.platform.harness.v1alpha2.SecurityReports.CloseSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.CloseSecurityReportRequest
-	17, // 50: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
-	18, // 51: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReportSettings:input_type -> chainguard.platform.harness.v1alpha2.GetSecurityReportSettingsRequest
-	19, // 52: chainguard.platform.harness.v1alpha2.SecurityReports.UpdateSecurityReportSettings:input_type -> chainguard.platform.harness.v1alpha2.UpdateSecurityReportSettingsRequest
-	21, // 53: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	9,  // 54: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:output_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse
-	21, // 55: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	21, // 56: chainguard.platform.harness.v1alpha2.SecurityReports.AnswerSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	34, // 57: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportPosting
-	21, // 58: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	21, // 59: chainguard.platform.harness.v1alpha2.SecurityReports.ReviseSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	21, // 60: chainguard.platform.harness.v1alpha2.SecurityReports.CloseSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
-	38, // 61: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:output_type -> google.protobuf.Empty
-	20, // 62: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReportSettings:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportSettings
-	20, // 63: chainguard.platform.harness.v1alpha2.SecurityReports.UpdateSecurityReportSettings:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportSettings
-	53, // [53:64] is the sub-list for method output_type
-	42, // [42:53] is the sub-list for method input_type
-	42, // [42:42] is the sub-list for extension type_name
-	42, // [42:42] is the sub-list for extension extendee
-	0,  // [0:42] is the sub-list for field type_name
+	37, // 18: chainguard.platform.harness.v1alpha2.SecurityReport.expire_time:type_name -> google.protobuf.Timestamp
+	23, // 19: chainguard.platform.harness.v1alpha2.SecurityReport.events:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportEvent
+	24, // 20: chainguard.platform.harness.v1alpha2.SecurityReport.ci:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiRun
+	37, // 21: chainguard.platform.harness.v1alpha2.SecurityReportEvent.event_time:type_name -> google.protobuf.Timestamp
+	5,  // 22: chainguard.platform.harness.v1alpha2.SecurityReportEvent.kind:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportEventKind
+	36, // 23: chainguard.platform.harness.v1alpha2.SecurityReportEvent.user:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
+	25, // 24: chainguard.platform.harness.v1alpha2.SecurityReportCiRun.jobs:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiJob
+	6,  // 25: chainguard.platform.harness.v1alpha2.SecurityReportCiJob.result:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportCiResult
+	30, // 26: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.related:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems
+	28, // 27: chainguard.platform.harness.v1alpha2.SecurityReportPrivate.decision:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportDecision
+	3,  // 28: chainguard.platform.harness.v1alpha2.SecurityReportDecision.recommendation:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
+	29, // 29: chainguard.platform.harness.v1alpha2.SecurityReportDecision.answer:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportAnswer
+	3,  // 30: chainguard.platform.harness.v1alpha2.SecurityReportAnswer.choice:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportChoice
+	37, // 31: chainguard.platform.harness.v1alpha2.SecurityReportAnswer.answer_time:type_name -> google.protobuf.Timestamp
+	31, // 32: chainguard.platform.harness.v1alpha2.SecurityReportRelatedItems.items:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelated
+	4,  // 33: chainguard.platform.harness.v1alpha2.SecurityReportRelated.kind:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportRelatedKind
+	33, // 34: chainguard.platform.harness.v1alpha2.SecurityReportDraft.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
+	33, // 35: chainguard.platform.harness.v1alpha2.SecurityReportPosting.pull_request:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPullRequest
+	36, // 36: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approver:type_name -> chainguard.platform.harness.v1alpha2.GitHubUser
+	37, // 37: chainguard.platform.harness.v1alpha2.SecurityReportPosting.approve_time:type_name -> google.protobuf.Timestamp
+	35, // 38: chainguard.platform.harness.v1alpha2.SecurityReportPosting.done:type_name -> chainguard.platform.harness.v1alpha2.SecurityReportPosted
+	7,  // 39: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.SubmitSecurityReportRequest
+	8,  // 40: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:input_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsRequest
+	10, // 41: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.GetSecurityReportRequest
+	11, // 42: chainguard.platform.harness.v1alpha2.SecurityReports.AnswerSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.AnswerSecurityReportRequest
+	12, // 43: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ApproveSecurityReportRequest
+	13, // 44: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:input_type -> chainguard.platform.harness.v1alpha2.RecordSecurityReportPostedRequest
+	14, // 45: chainguard.platform.harness.v1alpha2.SecurityReports.ReviseSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ReviseSecurityReportRequest
+	16, // 46: chainguard.platform.harness.v1alpha2.SecurityReports.CloseSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.CloseSecurityReportRequest
+	17, // 47: chainguard.platform.harness.v1alpha2.SecurityReports.ReopenSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.ReopenSecurityReportRequest
+	18, // 48: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:input_type -> chainguard.platform.harness.v1alpha2.DeleteSecurityReportRequest
+	19, // 49: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReportSettings:input_type -> chainguard.platform.harness.v1alpha2.GetSecurityReportSettingsRequest
+	20, // 50: chainguard.platform.harness.v1alpha2.SecurityReports.UpdateSecurityReportSettings:input_type -> chainguard.platform.harness.v1alpha2.UpdateSecurityReportSettingsRequest
+	22, // 51: chainguard.platform.harness.v1alpha2.SecurityReports.SubmitSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	9,  // 52: chainguard.platform.harness.v1alpha2.SecurityReports.ListSecurityReports:output_type -> chainguard.platform.harness.v1alpha2.ListSecurityReportsResponse
+	22, // 53: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	22, // 54: chainguard.platform.harness.v1alpha2.SecurityReports.AnswerSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	34, // 55: chainguard.platform.harness.v1alpha2.SecurityReports.ApproveSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportPosting
+	22, // 56: chainguard.platform.harness.v1alpha2.SecurityReports.RecordSecurityReportPosted:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	22, // 57: chainguard.platform.harness.v1alpha2.SecurityReports.ReviseSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	22, // 58: chainguard.platform.harness.v1alpha2.SecurityReports.CloseSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	22, // 59: chainguard.platform.harness.v1alpha2.SecurityReports.ReopenSecurityReport:output_type -> chainguard.platform.harness.v1alpha2.SecurityReport
+	38, // 60: chainguard.platform.harness.v1alpha2.SecurityReports.DeleteSecurityReport:output_type -> google.protobuf.Empty
+	21, // 61: chainguard.platform.harness.v1alpha2.SecurityReports.GetSecurityReportSettings:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportSettings
+	21, // 62: chainguard.platform.harness.v1alpha2.SecurityReports.UpdateSecurityReportSettings:output_type -> chainguard.platform.harness.v1alpha2.SecurityReportSettings
+	51, // [51:63] is the sub-list for method output_type
+	39, // [39:51] is the sub-list for method input_type
+	39, // [39:39] is the sub-list for extension type_name
+	39, // [39:39] is the sub-list for extension extendee
+	0,  // [0:39] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_harness_v1alpha2_security_reports_proto_init() }
@@ -3372,7 +3285,7 @@ func file_chainguard_platform_harness_v1alpha2_security_reports_proto_init() {
 		(*ReviseSecurityReportRequest_Text)(nil),
 		(*ReviseSecurityReportRequest_Patch)(nil),
 	}
-	file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[12].OneofWrappers = []any{}
+	file_chainguard_platform_harness_v1alpha2_security_reports_proto_msgTypes[13].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
