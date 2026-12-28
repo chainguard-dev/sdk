@@ -15,6 +15,7 @@ import (
 	_ "google.golang.org/genproto/googleapis/api/annotations"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
+	durationpb "google.golang.org/protobuf/types/known/durationpb"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
 	reflect "reflect"
 	sync "sync"
@@ -1159,6 +1160,75 @@ func (x *GetScanRequest) GetId() string {
 	return ""
 }
 
+// WaitScanRequest names the scan or scan request to wait for and how long to
+// wait.
+type WaitScanRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// UIDP of the caller's group; the IAM scope. Scan and request ids only
+	// resolve within the group that owns them.
+	Group string `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
+	// A scan id (ScanSummary.id), or the id of a scan request's operation:
+	// the last segment of the name the request returned.
+	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	// The longest the server may wait for the operation to finish before
+	// returning. A longer timeout, or none, is treated as 25 seconds; zero
+	// returns the current state without waiting. Must not be negative.
+	Timeout       *durationpb.Duration `protobuf:"bytes,3,opt,name=timeout,proto3" json:"timeout,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *WaitScanRequest) Reset() {
+	*x = WaitScanRequest{}
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *WaitScanRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*WaitScanRequest) ProtoMessage() {}
+
+func (x *WaitScanRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use WaitScanRequest.ProtoReflect.Descriptor instead.
+func (*WaitScanRequest) Descriptor() ([]byte, []int) {
+	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *WaitScanRequest) GetGroup() string {
+	if x != nil {
+		return x.Group
+	}
+	return ""
+}
+
+func (x *WaitScanRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *WaitScanRequest) GetTimeout() *durationpb.Duration {
+	if x != nil {
+		return x.Timeout
+	}
+	return nil
+}
+
 // Scan is one dependency scan of a repository at a commit: the declared
 // artifacts and the relationships between them.
 type Scan struct {
@@ -1183,7 +1253,7 @@ type Scan struct {
 
 func (x *Scan) Reset() {
 	*x = Scan{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[14]
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1195,7 +1265,7 @@ func (x *Scan) String() string {
 func (*Scan) ProtoMessage() {}
 
 func (x *Scan) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[14]
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1208,7 +1278,7 @@ func (x *Scan) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Scan.ProtoReflect.Descriptor instead.
 func (*Scan) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{14}
+	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Scan) GetId() string {
@@ -1270,7 +1340,7 @@ type ScanArtifact struct {
 
 func (x *ScanArtifact) Reset() {
 	*x = ScanArtifact{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[15]
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1282,7 +1352,7 @@ func (x *ScanArtifact) String() string {
 func (*ScanArtifact) ProtoMessage() {}
 
 func (x *ScanArtifact) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[15]
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1295,7 +1365,7 @@ func (x *ScanArtifact) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScanArtifact.ProtoReflect.Descriptor instead.
 func (*ScanArtifact) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{15}
+	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ScanArtifact) GetId() string {
@@ -1334,7 +1404,7 @@ type ScanRelationship struct {
 
 func (x *ScanRelationship) Reset() {
 	*x = ScanRelationship{}
-	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[16]
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1346,7 +1416,7 @@ func (x *ScanRelationship) String() string {
 func (*ScanRelationship) ProtoMessage() {}
 
 func (x *ScanRelationship) ProtoReflect() protoreflect.Message {
-	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[16]
+	mi := &file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1359,7 +1429,7 @@ func (x *ScanRelationship) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScanRelationship.ProtoReflect.Descriptor instead.
 func (*ScanRelationship) Descriptor() ([]byte, []int) {
-	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{16}
+	return file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *ScanRelationship) GetFrom() string {
@@ -1387,7 +1457,7 @@ var File_chainguard_platform_guardener_v1alpha1_guardener_proto protoreflect.Fil
 
 const file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDesc = "" +
 	"\n" +
-	"6chainguard/platform/guardener/v1alpha1/guardener.proto\x12&chainguard.platform.guardener.v1alpha1\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a#google/longrunning/operations.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x85\x03\n" +
+	"6chainguard/platform/guardener/v1alpha1/guardener.proto\x12&chainguard.platform.guardener.v1alpha1\x1a\x16annotations/auth.proto\x1a\x15annotations/mcp.proto\x1a\x1cgoogle/api/annotations.proto\x1a\x1fgoogle/api/field_behavior.proto\x1a#google/longrunning/operations.proto\x1a\x1egoogle/protobuf/duration.proto\x1a\x1fgoogle/protobuf/timestamp.proto\"\x85\x03\n" +
 	"\vEntitlement\x12 \n" +
 	"\x05group\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12{\n" +
@@ -1462,7 +1532,12 @@ const file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDesc = "" +
 	"\x0eGetScanRequest\x12 \n" +
 	"\x05group\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12\x14\n" +
-	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\xb6\x02\n" +
+	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x02id\"\x84\x01\n" +
+	"\x0fWaitScanRequest\x12 \n" +
+	"\x05group\x18\x01 \x01(\tB\n" +
+	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\x05group\x12\x14\n" +
+	"\x02id\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x02id\x129\n" +
+	"\atimeout\x18\x03 \x01(\v2\x19.google.protobuf.DurationB\x04\xe2A\x01\x01R\atimeout\"\xb6\x02\n" +
 	"\x04Scan\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04repo\x18\x02 \x01(\tR\x04repo\x12\x1d\n" +
@@ -1489,7 +1564,7 @@ const file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDesc = "" +
 	"\x13FEATURE_TYPE_IMAGES\x10\x02*M\n" +
 	"\rMigrationMode\x12\x1e\n" +
 	"\x1aMIGRATION_MODE_UNSPECIFIED\x10\x00\x12\x1c\n" +
-	"\x18MIGRATION_MODE_ON_DEMAND\x10\x012\xaa\x12\n" +
+	"\x18MIGRATION_MODE_ON_DEMAND\x10\x012\xeb\x15\n" +
 	"\tGuardener\x12\xc5\x01\n" +
 	"\x0eGetEntitlement\x12=.chainguard.platform.guardener.v1alpha1.GetEntitlementRequest\x1a3.chainguard.platform.guardener.v1alpha1.Entitlement\"?\x82\xd3\xe4\x93\x02-\x12+/guardener/v1alpha1/entitlements/{group=**}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\x81\x12\x12\xcf\x01\n" +
@@ -1507,7 +1582,10 @@ const file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDesc = "" +
 	"\xab\x01List summaries of a group's guardener dependency scans (one per repository, newest first): scan id, repository, commit, and scan time. Resolve a summary's id with GetScan.\x18\x01 \x00(\x010\x00\x12\xbf\x02\n" +
 	"\aGetScan\x126.chainguard.platform.guardener.v1alpha1.GetScanRequest\x1a,.chainguard.platform.guardener.v1alpha1.Scan\"\xcd\x01\x82\xd3\xe4\x93\x02+\x12)/guardener/v1alpha1/{group=**}/scans/{id}\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
 	"\x02\x84\x12\x9a\xaf\xa8\xd2\x05\x89\x01\n" +
-	"\x7fGet one guardener dependency scan by id: declared artifacts (purl and declaring file paths) and the relationships between them.\x18\x01 \x00(\x010\x00B\x7f\n" +
+	"\x7fGet one guardener dependency scan by id: declared artifacts (purl and declaring file paths) and the relationships between them.\x18\x01 \x00(\x010\x00\x12\xbe\x03\n" +
+	"\bWaitScan\x127.chainguard.platform.guardener.v1alpha1.WaitScanRequest\x1a\x1d.google.longrunning.Operation\"\xd9\x02\x82\xd3\xe4\x93\x023:\x01*\"./guardener/v1alpha1/{group=**}/scans/{id}:wait\x8a\xaf\xa8\xd2\x05\x06\x12\x04\n" +
+	"\x02\x84\x12\x9a\xaf\xa8\xd2\x05\x8d\x02\n" +
+	"\x82\x02Get a guardener dependency scan, or a request to scan one repository, a batch or an organization, as a long-running operation, by scan id or request id. The server may wait up to timeout (at most 25s) or return sooner; call again until the operation is done.\x18\x01 \x00(\x010\x00B\x7f\n" +
 	"*com.chainguard.platform.guardener.v1alpha1B\x0eGuardenerProtoP\x01Z?chainguard.dev/sdk/proto/chainguard/platform/guardener/v1alpha1b\x06proto3"
 
 var (
@@ -1523,7 +1601,7 @@ func file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDescGZIP() [
 }
 
 var file_chainguard_platform_guardener_v1alpha1_guardener_proto_enumTypes = make([]protoimpl.EnumInfo, 4)
-var file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
+var file_chainguard_platform_guardener_v1alpha1_guardener_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_chainguard_platform_guardener_v1alpha1_guardener_proto_goTypes = []any{
 	(Trigger)(0),                            // 0: chainguard.platform.guardener.v1alpha1.Trigger
 	(FeatureType)(0),                        // 1: chainguard.platform.guardener.v1alpha1.FeatureType
@@ -1543,50 +1621,55 @@ var file_chainguard_platform_guardener_v1alpha1_guardener_proto_goTypes = []any{
 	(*ListScansResponse)(nil),               // 15: chainguard.platform.guardener.v1alpha1.ListScansResponse
 	(*ScanSummary)(nil),                     // 16: chainguard.platform.guardener.v1alpha1.ScanSummary
 	(*GetScanRequest)(nil),                  // 17: chainguard.platform.guardener.v1alpha1.GetScanRequest
-	(*Scan)(nil),                            // 18: chainguard.platform.guardener.v1alpha1.Scan
-	(*ScanArtifact)(nil),                    // 19: chainguard.platform.guardener.v1alpha1.ScanArtifact
-	(*ScanRelationship)(nil),                // 20: chainguard.platform.guardener.v1alpha1.ScanRelationship
-	(*timestamppb.Timestamp)(nil),           // 21: google.protobuf.Timestamp
-	(*longrunningpb.Operation)(nil),         // 22: google.longrunning.Operation
+	(*WaitScanRequest)(nil),                 // 18: chainguard.platform.guardener.v1alpha1.WaitScanRequest
+	(*Scan)(nil),                            // 19: chainguard.platform.guardener.v1alpha1.Scan
+	(*ScanArtifact)(nil),                    // 20: chainguard.platform.guardener.v1alpha1.ScanArtifact
+	(*ScanRelationship)(nil),                // 21: chainguard.platform.guardener.v1alpha1.ScanRelationship
+	(*timestamppb.Timestamp)(nil),           // 22: google.protobuf.Timestamp
+	(*longrunningpb.Operation)(nil),         // 23: google.longrunning.Operation
+	(*durationpb.Duration)(nil),             // 24: google.protobuf.Duration
 }
 var file_chainguard_platform_guardener_v1alpha1_guardener_proto_depIdxs = []int32{
 	3,  // 0: chainguard.platform.guardener.v1alpha1.Entitlement.repo_visibility_scope:type_name -> chainguard.platform.guardener.v1alpha1.Entitlement.RepoVisibilityScope
-	21, // 1: chainguard.platform.guardener.v1alpha1.Entitlement.create_time:type_name -> google.protobuf.Timestamp
-	21, // 2: chainguard.platform.guardener.v1alpha1.Entitlement.update_time:type_name -> google.protobuf.Timestamp
+	22, // 1: chainguard.platform.guardener.v1alpha1.Entitlement.create_time:type_name -> google.protobuf.Timestamp
+	22, // 2: chainguard.platform.guardener.v1alpha1.Entitlement.update_time:type_name -> google.protobuf.Timestamp
 	3,  // 3: chainguard.platform.guardener.v1alpha1.UpdateEntitlementRequest.repo_visibility_scope:type_name -> chainguard.platform.guardener.v1alpha1.Entitlement.RepoVisibilityScope
 	2,  // 4: chainguard.platform.guardener.v1alpha1.MigrateRepositoryRequest.mode:type_name -> chainguard.platform.guardener.v1alpha1.MigrationMode
 	1,  // 5: chainguard.platform.guardener.v1alpha1.MigrateRepositoryRequest.features:type_name -> chainguard.platform.guardener.v1alpha1.FeatureType
 	1,  // 6: chainguard.platform.guardener.v1alpha1.FeatureMigration.feature:type_name -> chainguard.platform.guardener.v1alpha1.FeatureType
-	22, // 7: chainguard.platform.guardener.v1alpha1.ListMigrationOperationsResponse.operations:type_name -> google.longrunning.Operation
-	21, // 8: chainguard.platform.guardener.v1alpha1.MigrateOperationMetadata.create_time:type_name -> google.protobuf.Timestamp
+	23, // 7: chainguard.platform.guardener.v1alpha1.ListMigrationOperationsResponse.operations:type_name -> google.longrunning.Operation
+	22, // 8: chainguard.platform.guardener.v1alpha1.MigrateOperationMetadata.create_time:type_name -> google.protobuf.Timestamp
 	0,  // 9: chainguard.platform.guardener.v1alpha1.MigrateOperationMetadata.trigger:type_name -> chainguard.platform.guardener.v1alpha1.Trigger
 	1,  // 10: chainguard.platform.guardener.v1alpha1.MigrateOperationMetadata.feature:type_name -> chainguard.platform.guardener.v1alpha1.FeatureType
 	8,  // 11: chainguard.platform.guardener.v1alpha1.MigrateOperationMetadata.feature_migrations:type_name -> chainguard.platform.guardener.v1alpha1.FeatureMigration
 	2,  // 12: chainguard.platform.guardener.v1alpha1.MigrateOperationMetadata.mode:type_name -> chainguard.platform.guardener.v1alpha1.MigrationMode
 	16, // 13: chainguard.platform.guardener.v1alpha1.ListScansResponse.scans:type_name -> chainguard.platform.guardener.v1alpha1.ScanSummary
-	21, // 14: chainguard.platform.guardener.v1alpha1.ScanSummary.scan_time:type_name -> google.protobuf.Timestamp
-	21, // 15: chainguard.platform.guardener.v1alpha1.Scan.scan_time:type_name -> google.protobuf.Timestamp
-	19, // 16: chainguard.platform.guardener.v1alpha1.Scan.artifacts:type_name -> chainguard.platform.guardener.v1alpha1.ScanArtifact
-	20, // 17: chainguard.platform.guardener.v1alpha1.Scan.relationships:type_name -> chainguard.platform.guardener.v1alpha1.ScanRelationship
-	5,  // 18: chainguard.platform.guardener.v1alpha1.Guardener.GetEntitlement:input_type -> chainguard.platform.guardener.v1alpha1.GetEntitlementRequest
-	6,  // 19: chainguard.platform.guardener.v1alpha1.Guardener.UpdateEntitlement:input_type -> chainguard.platform.guardener.v1alpha1.UpdateEntitlementRequest
-	7,  // 20: chainguard.platform.guardener.v1alpha1.Guardener.MigrateRepository:input_type -> chainguard.platform.guardener.v1alpha1.MigrateRepositoryRequest
-	9,  // 21: chainguard.platform.guardener.v1alpha1.Guardener.GetMigrationOperation:input_type -> chainguard.platform.guardener.v1alpha1.GetMigrationOperationRequest
-	10, // 22: chainguard.platform.guardener.v1alpha1.Guardener.ListMigrationOperations:input_type -> chainguard.platform.guardener.v1alpha1.ListMigrationOperationsRequest
-	14, // 23: chainguard.platform.guardener.v1alpha1.Guardener.ListScans:input_type -> chainguard.platform.guardener.v1alpha1.ListScansRequest
-	17, // 24: chainguard.platform.guardener.v1alpha1.Guardener.GetScan:input_type -> chainguard.platform.guardener.v1alpha1.GetScanRequest
-	4,  // 25: chainguard.platform.guardener.v1alpha1.Guardener.GetEntitlement:output_type -> chainguard.platform.guardener.v1alpha1.Entitlement
-	4,  // 26: chainguard.platform.guardener.v1alpha1.Guardener.UpdateEntitlement:output_type -> chainguard.platform.guardener.v1alpha1.Entitlement
-	22, // 27: chainguard.platform.guardener.v1alpha1.Guardener.MigrateRepository:output_type -> google.longrunning.Operation
-	22, // 28: chainguard.platform.guardener.v1alpha1.Guardener.GetMigrationOperation:output_type -> google.longrunning.Operation
-	11, // 29: chainguard.platform.guardener.v1alpha1.Guardener.ListMigrationOperations:output_type -> chainguard.platform.guardener.v1alpha1.ListMigrationOperationsResponse
-	15, // 30: chainguard.platform.guardener.v1alpha1.Guardener.ListScans:output_type -> chainguard.platform.guardener.v1alpha1.ListScansResponse
-	18, // 31: chainguard.platform.guardener.v1alpha1.Guardener.GetScan:output_type -> chainguard.platform.guardener.v1alpha1.Scan
-	25, // [25:32] is the sub-list for method output_type
-	18, // [18:25] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	22, // 14: chainguard.platform.guardener.v1alpha1.ScanSummary.scan_time:type_name -> google.protobuf.Timestamp
+	24, // 15: chainguard.platform.guardener.v1alpha1.WaitScanRequest.timeout:type_name -> google.protobuf.Duration
+	22, // 16: chainguard.platform.guardener.v1alpha1.Scan.scan_time:type_name -> google.protobuf.Timestamp
+	20, // 17: chainguard.platform.guardener.v1alpha1.Scan.artifacts:type_name -> chainguard.platform.guardener.v1alpha1.ScanArtifact
+	21, // 18: chainguard.platform.guardener.v1alpha1.Scan.relationships:type_name -> chainguard.platform.guardener.v1alpha1.ScanRelationship
+	5,  // 19: chainguard.platform.guardener.v1alpha1.Guardener.GetEntitlement:input_type -> chainguard.platform.guardener.v1alpha1.GetEntitlementRequest
+	6,  // 20: chainguard.platform.guardener.v1alpha1.Guardener.UpdateEntitlement:input_type -> chainguard.platform.guardener.v1alpha1.UpdateEntitlementRequest
+	7,  // 21: chainguard.platform.guardener.v1alpha1.Guardener.MigrateRepository:input_type -> chainguard.platform.guardener.v1alpha1.MigrateRepositoryRequest
+	9,  // 22: chainguard.platform.guardener.v1alpha1.Guardener.GetMigrationOperation:input_type -> chainguard.platform.guardener.v1alpha1.GetMigrationOperationRequest
+	10, // 23: chainguard.platform.guardener.v1alpha1.Guardener.ListMigrationOperations:input_type -> chainguard.platform.guardener.v1alpha1.ListMigrationOperationsRequest
+	14, // 24: chainguard.platform.guardener.v1alpha1.Guardener.ListScans:input_type -> chainguard.platform.guardener.v1alpha1.ListScansRequest
+	17, // 25: chainguard.platform.guardener.v1alpha1.Guardener.GetScan:input_type -> chainguard.platform.guardener.v1alpha1.GetScanRequest
+	18, // 26: chainguard.platform.guardener.v1alpha1.Guardener.WaitScan:input_type -> chainguard.platform.guardener.v1alpha1.WaitScanRequest
+	4,  // 27: chainguard.platform.guardener.v1alpha1.Guardener.GetEntitlement:output_type -> chainguard.platform.guardener.v1alpha1.Entitlement
+	4,  // 28: chainguard.platform.guardener.v1alpha1.Guardener.UpdateEntitlement:output_type -> chainguard.platform.guardener.v1alpha1.Entitlement
+	23, // 29: chainguard.platform.guardener.v1alpha1.Guardener.MigrateRepository:output_type -> google.longrunning.Operation
+	23, // 30: chainguard.platform.guardener.v1alpha1.Guardener.GetMigrationOperation:output_type -> google.longrunning.Operation
+	11, // 31: chainguard.platform.guardener.v1alpha1.Guardener.ListMigrationOperations:output_type -> chainguard.platform.guardener.v1alpha1.ListMigrationOperationsResponse
+	15, // 32: chainguard.platform.guardener.v1alpha1.Guardener.ListScans:output_type -> chainguard.platform.guardener.v1alpha1.ListScansResponse
+	19, // 33: chainguard.platform.guardener.v1alpha1.Guardener.GetScan:output_type -> chainguard.platform.guardener.v1alpha1.Scan
+	23, // 34: chainguard.platform.guardener.v1alpha1.Guardener.WaitScan:output_type -> google.longrunning.Operation
+	27, // [27:35] is the sub-list for method output_type
+	19, // [19:27] is the sub-list for method input_type
+	19, // [19:19] is the sub-list for extension type_name
+	19, // [19:19] is the sub-list for extension extendee
+	0,  // [0:19] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_guardener_v1alpha1_guardener_proto_init() }
@@ -1600,7 +1683,7 @@ func file_chainguard_platform_guardener_v1alpha1_guardener_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDesc), len(file_chainguard_platform_guardener_v1alpha1_guardener_proto_rawDesc)),
 			NumEnums:      4,
-			NumMessages:   17,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

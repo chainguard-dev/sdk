@@ -10,6 +10,7 @@ import "annotations/mcp.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/longrunning/operations.proto";
+import "google/protobuf/duration.proto";
 import "google/protobuf/timestamp.proto";
 
 option go_package = "chainguard.dev/sdk/proto/chainguard/platform/guardener/v1alpha1";
@@ -176,6 +177,39 @@ service Guardener {
     };
     option (chainguard.annotations.mcp) = {
       description: "Get one guardener dependency scan by id: declared artifacts (purl and declaring file paths) and the relationships between them."
+      read_only: true
+      destructive: false
+      idempotent: true
+      open_world: false
+    };
+  }
+
+  // WaitScan returns a scan, or a request to scan, as a long-running operation
+  // named {group}/scans/{id}. The id is either a scan's id (ScanSummary.id),
+  // or the id of the operation a scan request returned, whether it scans one
+  // repository, a batch, or an organization. A scan id gives an operation
+  // that is done, with the scan's ScanSummary as its response. A request id
+  // gives that request's operation, with the response and metadata types the
+  // request declares. Resolve a full scan with GetScan. The server may wait
+  // up to timeout for the operation to finish, but may also return sooner
+  // with an operation that is not done; call again until done is true.
+  // NOT_FOUND means the id does not exist for the group (or expired).
+  rpc WaitScan(WaitScanRequest) returns (google.longrunning.Operation) {
+    option (google.api.http) = {
+      post: "/guardener/v1alpha1/{group=**}/scans/{id}:wait"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_GUARDENER_SCAN_GET]
+      }
+    };
+    option (chainguard.annotations.mcp) = {
+      description: "Get a guardener dependency scan, or a request to scan "
+                   "one repository, a batch or an organization, as a "
+                   "long-running operation, by scan id or request id. The "
+                   "server may wait up to timeout (at most 25s) or return "
+                   "sooner; call again until the operation is done."
       read_only: true
       destructive: false
       idempotent: true
@@ -435,6 +469,26 @@ message GetScanRequest {
 
   // The scan id, from a ListScans summary.
   string id = 2 [(google.api.field_behavior) = REQUIRED];
+}
+
+// WaitScanRequest names the scan or scan request to wait for and how long to
+// wait.
+message WaitScanRequest {
+  // UIDP of the caller's group; the IAM scope. Scan and request ids only
+  // resolve within the group that owns them.
+  string group = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // A scan id (ScanSummary.id), or the id of a scan request's operation:
+  // the last segment of the name the request returned.
+  string id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // The longest the server may wait for the operation to finish before
+  // returning. A longer timeout, or none, is treated as 25 seconds; zero
+  // returns the current state without waiting. Must not be negative.
+  google.protobuf.Duration timeout = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // Scan is one dependency scan of a repository at a commit: the declared

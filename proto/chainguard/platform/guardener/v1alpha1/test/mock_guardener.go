@@ -27,6 +27,7 @@ type MockGuardenerClient struct {
 	OnListMigrationOperations []GuardenerOnListMigrationOperations
 	OnListScans               []GuardenerOnListScans
 	OnGetScan                 []GuardenerOnGetScan
+	OnWaitScan                []GuardenerOnWaitScan
 }
 
 type GuardenerOnGetEntitlement struct {
@@ -69,6 +70,12 @@ type GuardenerOnGetScan struct {
 	Given *guardener.GetScanRequest
 	Scan  *guardener.Scan
 	Error error
+}
+
+type GuardenerOnWaitScan struct {
+	Given     *guardener.WaitScanRequest
+	Operation *longrunningpb.Operation
+	Error     error
 }
 
 func (m MockGuardenerClient) GetEntitlement(_ context.Context, given *guardener.GetEntitlementRequest, _ ...grpc.CallOption) (*guardener.Entitlement, error) {
@@ -129,6 +136,15 @@ func (m MockGuardenerClient) GetScan(_ context.Context, given *guardener.GetScan
 	for _, o := range m.OnGetScan {
 		if cmp.Equal(o.Given, given, protocmp.Transform()) {
 			return o.Scan, o.Error
+		}
+	}
+	return nil, fmt.Errorf("mock not found for %v", given)
+}
+
+func (m MockGuardenerClient) WaitScan(_ context.Context, given *guardener.WaitScanRequest, _ ...grpc.CallOption) (*longrunningpb.Operation, error) {
+	for _, o := range m.OnWaitScan {
+		if cmp.Equal(o.Given, given, protocmp.Transform()) {
+			return o.Operation, o.Error
 		}
 	}
 	return nil, fmt.Errorf("mock not found for %v", given)

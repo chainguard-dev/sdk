@@ -30,6 +30,7 @@ const (
 	Guardener_ListMigrationOperations_FullMethodName = "/chainguard.platform.guardener.v1alpha1.Guardener/ListMigrationOperations"
 	Guardener_ListScans_FullMethodName               = "/chainguard.platform.guardener.v1alpha1.Guardener/ListScans"
 	Guardener_GetScan_FullMethodName                 = "/chainguard.platform.guardener.v1alpha1.Guardener/GetScan"
+	Guardener_WaitScan_FullMethodName                = "/chainguard.platform.guardener.v1alpha1.Guardener/WaitScan"
 )
 
 // GuardenerClient is the client API for Guardener service.
@@ -95,6 +96,17 @@ type GuardenerClient interface {
 	// it) and the relationships between artifacts. NOT_FOUND means the scan
 	// does not exist for the group (or expired).
 	GetScan(ctx context.Context, in *GetScanRequest, opts ...grpc.CallOption) (*Scan, error)
+	// WaitScan returns a scan, or a request to scan, as a long-running operation
+	// named {group}/scans/{id}. The id is either a scan's id (ScanSummary.id),
+	// or the id of the operation a scan request returned, whether it scans one
+	// repository, a batch, or an organization. A scan id gives an operation
+	// that is done, with the scan's ScanSummary as its response. A request id
+	// gives that request's operation, with the response and metadata types the
+	// request declares. Resolve a full scan with GetScan. The server may wait
+	// up to timeout for the operation to finish, but may also return sooner
+	// with an operation that is not done; call again until done is true.
+	// NOT_FOUND means the id does not exist for the group (or expired).
+	WaitScan(ctx context.Context, in *WaitScanRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error)
 }
 
 type guardenerClient struct {
@@ -175,6 +187,16 @@ func (c *guardenerClient) GetScan(ctx context.Context, in *GetScanRequest, opts 
 	return out, nil
 }
 
+func (c *guardenerClient) WaitScan(ctx context.Context, in *WaitScanRequest, opts ...grpc.CallOption) (*longrunningpb.Operation, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(longrunningpb.Operation)
+	err := c.cc.Invoke(ctx, Guardener_WaitScan_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // GuardenerServer is the server API for Guardener service.
 // All implementations must embed UnimplementedGuardenerServer
 // for forward compatibility.
@@ -238,6 +260,17 @@ type GuardenerServer interface {
 	// it) and the relationships between artifacts. NOT_FOUND means the scan
 	// does not exist for the group (or expired).
 	GetScan(context.Context, *GetScanRequest) (*Scan, error)
+	// WaitScan returns a scan, or a request to scan, as a long-running operation
+	// named {group}/scans/{id}. The id is either a scan's id (ScanSummary.id),
+	// or the id of the operation a scan request returned, whether it scans one
+	// repository, a batch, or an organization. A scan id gives an operation
+	// that is done, with the scan's ScanSummary as its response. A request id
+	// gives that request's operation, with the response and metadata types the
+	// request declares. Resolve a full scan with GetScan. The server may wait
+	// up to timeout for the operation to finish, but may also return sooner
+	// with an operation that is not done; call again until done is true.
+	// NOT_FOUND means the id does not exist for the group (or expired).
+	WaitScan(context.Context, *WaitScanRequest) (*longrunningpb.Operation, error)
 	mustEmbedUnimplementedGuardenerServer()
 }
 
@@ -268,6 +301,9 @@ func (UnimplementedGuardenerServer) ListScans(context.Context, *ListScansRequest
 }
 func (UnimplementedGuardenerServer) GetScan(context.Context, *GetScanRequest) (*Scan, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetScan not implemented")
+}
+func (UnimplementedGuardenerServer) WaitScan(context.Context, *WaitScanRequest) (*longrunningpb.Operation, error) {
+	return nil, status.Error(codes.Unimplemented, "method WaitScan not implemented")
 }
 func (UnimplementedGuardenerServer) mustEmbedUnimplementedGuardenerServer() {}
 func (UnimplementedGuardenerServer) testEmbeddedByValue()                   {}
@@ -416,6 +452,24 @@ func _Guardener_GetScan_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Guardener_WaitScan_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(WaitScanRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GuardenerServer).WaitScan(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: Guardener_WaitScan_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GuardenerServer).WaitScan(ctx, req.(*WaitScanRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // Guardener_ServiceDesc is the grpc.ServiceDesc for Guardener service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -450,6 +504,10 @@ var Guardener_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetScan",
 			Handler:    _Guardener_GetScan_Handler,
+		},
+		{
+			MethodName: "WaitScan",
+			Handler:    _Guardener_WaitScan_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
