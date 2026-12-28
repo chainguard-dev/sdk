@@ -1519,6 +1519,13 @@ message JobRun {
   // between shards from one run to the next.
   string template = 19;
 
+  // Output only. GetWorkflowRun with RUN_VIEW_FULL includes the selected
+  // planner entry for this matrix leg. Apply its overrides to the check
+  // named by template. The working directory is workspace-relative and
+  // the selection condition is omitted. Unset for static legs, other
+  // jobs, older records, and all other reads.
+  chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance instance_overrides = 30 [(google.api.field_behavior) = OUTPUT_ONLY];
+
   // Output only. A label for presentation, not an identifier. Planners use
   // `plans.<local name>`; ambiguous labels include the declaring workflow
   // path. Clients must continue using `name` for dependencies and lookups.
@@ -2881,13 +2888,15 @@ message CreateWorkflowRunRequest {
   int32 capability_classifier = 24 [(google.api.field_behavior) = OPTIONAL];
 }
 
-// Controls whether a read includes the pull request description.
+// Controls which details GetRun and GetWorkflowRun return.
 enum RunView {
   // Equivalent to RUN_VIEW_BASIC.
   RUN_VIEW_UNSPECIFIED = 0;
-  // Includes the description's digest, without its contents.
+  // Includes the pull request description's digest. Omits the description
+  // and matrix instance overrides.
   RUN_VIEW_BASIC = 1;
-  // Includes the complete description recorded when the run was created.
+  // Includes the complete pull request description recorded at creation.
+  // GetWorkflowRun also includes planner overrides on generated matrix legs.
   RUN_VIEW_FULL = 2;
 }
 
