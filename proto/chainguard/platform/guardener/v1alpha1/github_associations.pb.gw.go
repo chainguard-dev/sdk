@@ -259,6 +259,59 @@ func local_request_GitHubAssociations_ListGitHubOrganizations_0(ctx context.Cont
 	return msg, metadata, err
 }
 
+var filter_GitHubAssociations_ListGitHubRepositories_0 = &utilities.DoubleArray{Encoding: map[string]int{"group": 0}, Base: []int{1, 1, 0}, Check: []int{0, 1, 2}}
+
+func request_GitHubAssociations_ListGitHubRepositories_0(ctx context.Context, marshaler runtime.Marshaler, client GitHubAssociationsClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq ListGitHubRepositoriesRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	val, ok := pathParams["group"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "group")
+	}
+	protoReq.Group, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "group", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_GitHubAssociations_ListGitHubRepositories_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if req.Body != nil {
+		_, _ = io.Copy(io.Discard, req.Body)
+	}
+	msg, err := client.ListGitHubRepositories(ctx, &protoReq, grpc.Header(&metadata.HeaderMD), grpc.Trailer(&metadata.TrailerMD))
+	return msg, metadata, err
+}
+
+func local_request_GitHubAssociations_ListGitHubRepositories_0(ctx context.Context, marshaler runtime.Marshaler, server GitHubAssociationsServer, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
+	var (
+		protoReq ListGitHubRepositoriesRequest
+		metadata runtime.ServerMetadata
+		err      error
+	)
+	val, ok := pathParams["group"]
+	if !ok {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "missing parameter %s", "group")
+	}
+	protoReq.Group, err = runtime.String(val)
+	if err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "type mismatch, parameter: %s, error: %v", "group", err)
+	}
+	if err := req.ParseForm(); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	if err := runtime.PopulateQueryParameters(&protoReq, req.Form, filter_GitHubAssociations_ListGitHubRepositories_0); err != nil {
+		return nil, metadata, status.Errorf(codes.InvalidArgument, "%v", err)
+	}
+	msg, err := server.ListGitHubRepositories(ctx, &protoReq)
+	return msg, metadata, err
+}
+
 func request_GitHubAssociations_UnlinkGitHubOrganization_0(ctx context.Context, marshaler runtime.Marshaler, client GitHubAssociationsClient, req *http.Request, pathParams map[string]string) (proto.Message, runtime.ServerMetadata, error) {
 	var (
 		protoReq UnlinkGitHubOrganizationRequest
@@ -487,6 +540,26 @@ func RegisterGitHubAssociationsHandlerServer(ctx context.Context, mux *runtime.S
 		}
 		forward_GitHubAssociations_ListGitHubOrganizations_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodGet, pattern_GitHubAssociations_ListGitHubRepositories_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		var stream runtime.ServerTransportStream
+		ctx = grpc.NewContextWithServerTransportStream(ctx, &stream)
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateIncomingContext(ctx, mux, req, "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/ListGitHubRepositories", runtime.WithHTTPPathPattern("/guardener/v1alpha1/githubAssociations/{group=**}:repositories"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := local_request_GitHubAssociations_ListGitHubRepositories_0(annotatedContext, inboundMarshaler, server, req, pathParams)
+		md.HeaderMD, md.TrailerMD = metadata.Join(md.HeaderMD, stream.Header()), metadata.Join(md.TrailerMD, stream.Trailer())
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_GitHubAssociations_ListGitHubRepositories_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodPost, pattern_GitHubAssociations_UnlinkGitHubOrganization_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -686,6 +759,23 @@ func RegisterGitHubAssociationsHandlerClient(ctx context.Context, mux *runtime.S
 		}
 		forward_GitHubAssociations_ListGitHubOrganizations_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
 	})
+	mux.Handle(http.MethodGet, pattern_GitHubAssociations_ListGitHubRepositories_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
+		ctx, cancel := context.WithCancel(req.Context())
+		defer cancel()
+		inboundMarshaler, outboundMarshaler := runtime.MarshalerForRequest(mux, req)
+		annotatedContext, err := runtime.AnnotateContext(ctx, mux, req, "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/ListGitHubRepositories", runtime.WithHTTPPathPattern("/guardener/v1alpha1/githubAssociations/{group=**}:repositories"))
+		if err != nil {
+			runtime.HTTPError(ctx, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		resp, md, err := request_GitHubAssociations_ListGitHubRepositories_0(annotatedContext, inboundMarshaler, client, req, pathParams)
+		annotatedContext = runtime.NewServerMetadataContext(annotatedContext, md)
+		if err != nil {
+			runtime.HTTPError(annotatedContext, mux, outboundMarshaler, w, req, err)
+			return
+		}
+		forward_GitHubAssociations_ListGitHubRepositories_0(annotatedContext, mux, outboundMarshaler, w, req, resp, mux.GetForwardResponseOptions()...)
+	})
 	mux.Handle(http.MethodPost, pattern_GitHubAssociations_UnlinkGitHubOrganization_0, func(w http.ResponseWriter, req *http.Request, pathParams map[string]string) {
 		ctx, cancel := context.WithCancel(req.Context())
 		defer cancel()
@@ -731,6 +821,7 @@ var (
 	pattern_GitHubAssociations_DisconnectGitHubUser_0     = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"guardener", "v1alpha1", "githubUser"}, ""))
 	pattern_GitHubAssociations_LinkGitHubOrganization_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 3, 0, 4, 1, 5, 3}, []string{"guardener", "v1alpha1", "githubAssociations", "group"}, "link"))
 	pattern_GitHubAssociations_ListGitHubOrganizations_0  = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 3, 0, 4, 1, 5, 3}, []string{"guardener", "v1alpha1", "githubAssociations", "group"}, ""))
+	pattern_GitHubAssociations_ListGitHubRepositories_0   = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 3, 0, 4, 1, 5, 3}, []string{"guardener", "v1alpha1", "githubAssociations", "group"}, "repositories"))
 	pattern_GitHubAssociations_UnlinkGitHubOrganization_0 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2}, []string{"guardener", "v1alpha1", "githubAssociations"}, "unlink"))
 	pattern_GitHubAssociations_UnlinkGitHubOrganization_1 = runtime.MustPattern(runtime.NewPattern(1, []int{2, 0, 2, 1, 2, 2, 3, 0, 4, 1, 5, 3}, []string{"guardener", "v1alpha1", "githubAssociations", "group"}, "unlink"))
 )
@@ -743,6 +834,7 @@ var (
 	forward_GitHubAssociations_DisconnectGitHubUser_0     = runtime.ForwardResponseMessage
 	forward_GitHubAssociations_LinkGitHubOrganization_0   = runtime.ForwardResponseMessage
 	forward_GitHubAssociations_ListGitHubOrganizations_0  = runtime.ForwardResponseMessage
+	forward_GitHubAssociations_ListGitHubRepositories_0   = runtime.ForwardResponseMessage
 	forward_GitHubAssociations_UnlinkGitHubOrganization_0 = runtime.ForwardResponseMessage
 	forward_GitHubAssociations_UnlinkGitHubOrganization_1 = runtime.ForwardResponseMessage
 )

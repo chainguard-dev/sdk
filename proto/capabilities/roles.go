@@ -681,7 +681,9 @@ var (
 	// Registry pull caps are included so users can fetch the base images
 	// the DFC session converts to. association.list is the read-only
 	// counterpart to association.manage, so users can see which GitHub orgs
-	// are linked to the group without being able to link or unlink them.
+	// are linked to the group, and the repositories (private ones included)
+	// each linked installation reaches, without being able to link or unlink
+	// them. Viewers hold it: they have view access to their organization.
 	// actions.migrate and images.migrate let users enqueue the repository's
 	// configured migrations in the group. scan.list/scan.get let
 	// users read the dependency scans guardener builds for the group's

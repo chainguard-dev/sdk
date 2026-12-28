@@ -520,7 +520,8 @@ enum Capability {
   CAP_GUARDENER_ASSOCIATION_MANAGE = 2302 [(name) = "guardener.association.manage", (bit) = 170];
   // guardener.association.list gates read-only listing of the GitHub org
   // installations linked to a Chainguard group (the read counterpart to
-  // guardener.association.manage).
+  // guardener.association.manage), and of the repositories each linked
+  // installation reaches, private ones included.
   CAP_GUARDENER_ASSOCIATION_LIST = 2303 [(name) = "guardener.association.list", (bit) = 181];
   // guardener.entitlement.manage gates the support-only surface for configuring a
   // group's guardener entitlement (e.g. which repo visibility scope guardener

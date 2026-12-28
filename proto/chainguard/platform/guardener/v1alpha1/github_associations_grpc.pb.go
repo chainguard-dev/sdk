@@ -29,6 +29,7 @@ const (
 	GitHubAssociations_DisconnectGitHubUser_FullMethodName     = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/DisconnectGitHubUser"
 	GitHubAssociations_LinkGitHubOrganization_FullMethodName   = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/LinkGitHubOrganization"
 	GitHubAssociations_ListGitHubOrganizations_FullMethodName  = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/ListGitHubOrganizations"
+	GitHubAssociations_ListGitHubRepositories_FullMethodName   = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/ListGitHubRepositories"
 	GitHubAssociations_UnlinkGitHubOrganization_FullMethodName = "/chainguard.platform.guardener.v1alpha1.GitHubAssociations/UnlinkGitHubOrganization"
 )
 
@@ -157,6 +158,15 @@ type GitHubAssociationsClient interface {
 	// involved. The listing is sourced from the stored associations, so it
 	// reflects what guardener has recorded rather than a live GitHub query.
 	ListGitHubOrganizations(ctx context.Context, in *ListGitHubOrganizationsRequest, opts ...grpc.CallOption) (*ListGitHubOrganizationsResponse, error)
+	// ListGitHubRepositories lists the repositories that one GitHub App
+	// installation linked to a Chainguard group can reach: those the
+	// installation's account chose for the App, as GitHub reports them now.
+	// The caller must hold CAP_GUARDENER_ASSOCIATION_LIST on the group, and no
+	// GitHub authorization of the caller is involved: the server reads GitHub
+	// as the installation. An installation that is not linked to the group is
+	// NOT_FOUND, whether or not it is linked to another group, and so is one of
+	// a GitHub App other than the one LinkGitHubOrganization links.
+	ListGitHubRepositories(ctx context.Context, in *ListGitHubRepositoriesRequest, opts ...grpc.CallOption) (*ListGitHubRepositoriesResponse, error)
 	// UnlinkGitHubOrganization removes a GitHub organization's association.
 	//
 	// The caller proves authorization one of two ways (a oneof on the request):
@@ -252,6 +262,16 @@ func (c *gitHubAssociationsClient) ListGitHubOrganizations(ctx context.Context, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ListGitHubOrganizationsResponse)
 	err := c.cc.Invoke(ctx, GitHubAssociations_ListGitHubOrganizations_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *gitHubAssociationsClient) ListGitHubRepositories(ctx context.Context, in *ListGitHubRepositoriesRequest, opts ...grpc.CallOption) (*ListGitHubRepositoriesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListGitHubRepositoriesResponse)
+	err := c.cc.Invoke(ctx, GitHubAssociations_ListGitHubRepositories_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -393,6 +413,15 @@ type GitHubAssociationsServer interface {
 	// involved. The listing is sourced from the stored associations, so it
 	// reflects what guardener has recorded rather than a live GitHub query.
 	ListGitHubOrganizations(context.Context, *ListGitHubOrganizationsRequest) (*ListGitHubOrganizationsResponse, error)
+	// ListGitHubRepositories lists the repositories that one GitHub App
+	// installation linked to a Chainguard group can reach: those the
+	// installation's account chose for the App, as GitHub reports them now.
+	// The caller must hold CAP_GUARDENER_ASSOCIATION_LIST on the group, and no
+	// GitHub authorization of the caller is involved: the server reads GitHub
+	// as the installation. An installation that is not linked to the group is
+	// NOT_FOUND, whether or not it is linked to another group, and so is one of
+	// a GitHub App other than the one LinkGitHubOrganization links.
+	ListGitHubRepositories(context.Context, *ListGitHubRepositoriesRequest) (*ListGitHubRepositoriesResponse, error)
 	// UnlinkGitHubOrganization removes a GitHub organization's association.
 	//
 	// The caller proves authorization one of two ways (a oneof on the request):
@@ -444,6 +473,9 @@ func (UnimplementedGitHubAssociationsServer) LinkGitHubOrganization(context.Cont
 }
 func (UnimplementedGitHubAssociationsServer) ListGitHubOrganizations(context.Context, *ListGitHubOrganizationsRequest) (*ListGitHubOrganizationsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListGitHubOrganizations not implemented")
+}
+func (UnimplementedGitHubAssociationsServer) ListGitHubRepositories(context.Context, *ListGitHubRepositoriesRequest) (*ListGitHubRepositoriesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListGitHubRepositories not implemented")
 }
 func (UnimplementedGitHubAssociationsServer) UnlinkGitHubOrganization(context.Context, *UnlinkGitHubOrganizationRequest) (*UnlinkGitHubOrganizationResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UnlinkGitHubOrganization not implemented")
@@ -595,6 +627,24 @@ func _GitHubAssociations_ListGitHubOrganizations_Handler(srv interface{}, ctx co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _GitHubAssociations_ListGitHubRepositories_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListGitHubRepositoriesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(GitHubAssociationsServer).ListGitHubRepositories(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: GitHubAssociations_ListGitHubRepositories_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(GitHubAssociationsServer).ListGitHubRepositories(ctx, req.(*ListGitHubRepositoriesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _GitHubAssociations_UnlinkGitHubOrganization_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(UnlinkGitHubOrganizationRequest)
 	if err := dec(in); err != nil {
@@ -647,6 +697,10 @@ var GitHubAssociations_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListGitHubOrganizations",
 			Handler:    _GitHubAssociations_ListGitHubOrganizations_Handler,
+		},
+		{
+			MethodName: "ListGitHubRepositories",
+			Handler:    _GitHubAssociations_ListGitHubRepositories_Handler,
 		},
 		{
 			MethodName: "UnlinkGitHubOrganization",

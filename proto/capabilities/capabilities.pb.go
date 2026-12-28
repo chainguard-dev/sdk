@@ -366,7 +366,8 @@ const (
 	Capability_CAP_GUARDENER_ASSOCIATION_MANAGE Capability = 2302
 	// guardener.association.list gates read-only listing of the GitHub org
 	// installations linked to a Chainguard group (the read counterpart to
-	// guardener.association.manage).
+	// guardener.association.manage), and of the repositories each linked
+	// installation reaches, private ones included.
 	Capability_CAP_GUARDENER_ASSOCIATION_LIST Capability = 2303
 	// guardener.entitlement.manage gates the support-only surface for configuring a
 	// group's guardener entitlement (e.g. which repo visibility scope guardener

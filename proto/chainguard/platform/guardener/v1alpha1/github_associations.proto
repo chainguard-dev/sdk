@@ -194,6 +194,26 @@ service GitHubAssociations {
     };
   }
 
+  // ListGitHubRepositories lists the repositories that one GitHub App
+  // installation linked to a Chainguard group can reach: those the
+  // installation's account chose for the App, as GitHub reports them now.
+  // The caller must hold CAP_GUARDENER_ASSOCIATION_LIST on the group, and no
+  // GitHub authorization of the caller is involved: the server reads GitHub
+  // as the installation. An installation that is not linked to the group is
+  // NOT_FOUND, whether or not it is linked to another group, and so is one of
+  // a GitHub App other than the one LinkGitHubOrganization links.
+  rpc ListGitHubRepositories(ListGitHubRepositoriesRequest)
+      returns (ListGitHubRepositoriesResponse) {
+    option (google.api.http) = {
+      get: "/guardener/v1alpha1/githubAssociations/{group=**}:repositories"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_GUARDENER_ASSOCIATION_LIST]
+      }
+    };
+  }
+
   // UnlinkGitHubOrganization removes a GitHub organization's association.
   //
   // The caller proves authorization one of two ways (a oneof on the request):
@@ -428,6 +448,63 @@ message GitHubAppStatus {
     // buf:lint:ignore ENUM_VALUE_PREFIX
     SUSPENDED = 2;
   }
+}
+
+message ListGitHubRepositoriesRequest {
+  // group is the Chainguard group UIDP the installation is linked to.
+  string group = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // installation_id is the linked GitHub App installation whose repositories
+  // to list, as ListGitHubOrganizations reports it.
+  int64 installation_id = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // page_size is the most repositories to return, at most 100; a larger
+  // value is cut to 100, and zero is 30. Ignored with a page_token, which
+  // keeps the page size of the call that returned it.
+  int32 page_size = 3;
+
+  // page_token is a next_page_token from an earlier call with the same group
+  // and installation_id.
+  string page_token = 4;
+}
+
+message ListGitHubRepositoriesResponse {
+  // repositories are one page of the installation's repositories that are
+  // not archived, in the order GitHub lists them. A page can hold fewer than
+  // page_size, or none, and still have a next page.
+  repeated GitHubRepository repositories = 1;
+
+  // next_page_token is passed as page_token for the next page. It is empty on
+  // the last page.
+  string next_page_token = 2;
+
+  // total_size is how many repositories the installation reaches, as GitHub
+  // counts them, archived ones included.
+  int32 total_size = 3;
+}
+
+// GitHubRepository is one repository a linked installation reaches.
+message GitHubRepository {
+  // id is the repository's GitHub id.
+  int64 id = 1;
+
+  // name is the repository's name, without its owner.
+  string name = 2;
+
+  // full_name is the repository's owner/name.
+  string full_name = 3;
+
+  // private is whether the repository is private.
+  bool private = 4;
+
+  // default_branch is the repository's default branch.
+  string default_branch = 5;
+
+  // html_url is the repository's page on GitHub.
+  string html_url = 6;
 }
 
 message UnlinkGitHubOrganizationRequest {
