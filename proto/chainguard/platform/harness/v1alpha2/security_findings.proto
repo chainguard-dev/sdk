@@ -123,7 +123,7 @@ message SecurityFinding {
   string ruleset_version = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // rule is the skill it breaks, and the rule's ID when the skill has one,
-  // such as "prodsec-invariants/INV-CI-1". The review names it, so take it
+  // such as "security-invariants/INV-CI-1". The review names it, so take it
   // as a hint. Empty when it names none.
   string rule = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
 

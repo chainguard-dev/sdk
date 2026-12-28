@@ -292,7 +292,7 @@ type SecurityFinding struct {
 	// the reviewer for "chainguard/default".
 	RulesetVersion string `protobuf:"bytes,12,opt,name=ruleset_version,json=rulesetVersion,proto3" json:"ruleset_version,omitempty"`
 	// rule is the skill it breaks, and the rule's ID when the skill has one,
-	// such as "prodsec-invariants/INV-CI-1". The review names it, so take it
+	// such as "security-invariants/INV-CI-1". The review names it, so take it
 	// as a hint. Empty when it names none.
 	Rule string `protobuf:"bytes,13,opt,name=rule,proto3" json:"rule,omitempty"`
 	// mode is the ruleset's when it was reviewed, unset when no policy covered
