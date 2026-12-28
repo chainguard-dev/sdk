@@ -520,6 +520,25 @@ message IdentityMetadata {
   // self-serve, when the caller is not on a trusted email IdP, or when the
   // route cannot be decided.
   string signup_route = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Google Ads click ID (gclid) captured at signup.
+  string gclid = 19 [(google.api.field_behavior) = OPTIONAL];
+  // Microsoft Ads click ID (msclkid) captured at signup.
+  string msclkid = 20 [(google.api.field_behavior) = OPTIONAL];
+  // LinkedIn Ads click ID (li_fat_id) captured at signup.
+  string li_fat_id = 21 [(google.api.field_behavior) = OPTIONAL];
+  // Reddit Ads click ID (rdt_cid) captured at signup.
+  string rdt_cid = 22 [(google.api.field_behavior) = OPTIONAL];
+  // X (Twitter) Ads click ID (twclid) captured at signup.
+  string twclid = 23 [(google.api.field_behavior) = OPTIONAL];
+  // Google Ads ad-group ID (hsa_grp) captured at signup.
+  string hsa_grp = 24 [(google.api.field_behavior) = OPTIONAL];
+  // Google Ads ad ID (hsa_ad) captured at signup.
+  string hsa_ad = 25 [(google.api.field_behavior) = OPTIONAL];
+  // Google Ads targeting criterion ID (hsa_tgt) captured at signup.
+  string hsa_tgt = 26 [(google.api.field_behavior) = OPTIONAL];
+  // Ad identifier (utm_ad) captured at signup.
+  string utm_ad = 27 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // UpdateIdentityMetadataRequest is the request for UpdateIdentityMetadata.

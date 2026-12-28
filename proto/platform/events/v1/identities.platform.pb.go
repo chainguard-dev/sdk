@@ -223,7 +223,25 @@ type IdentityMetadata_OnboardingQuestions struct {
 	LatestInternalReferringUrl string `protobuf:"bytes,13,opt,name=latest_internal_referring_url,json=latestInternalReferringUrl,proto3" json:"latest_internal_referring_url,omitempty"`
 	HubspotUtk                 string `protobuf:"bytes,14,opt,name=hubspot_utk,json=hubspotUtk,proto3" json:"hubspot_utk,omitempty"`
 	// Product fields.
-	SelfServe     bool `protobuf:"varint,15,opt,name=self_serve,json=selfServe,proto3" json:"self_serve,omitempty"`
+	SelfServe bool `protobuf:"varint,15,opt,name=self_serve,json=selfServe,proto3" json:"self_serve,omitempty"`
+	// Google Ads click ID (gclid) captured at signup.
+	Gclid string `protobuf:"bytes,16,opt,name=gclid,proto3" json:"gclid,omitempty"`
+	// Microsoft Ads click ID (msclkid) captured at signup.
+	Msclkid string `protobuf:"bytes,17,opt,name=msclkid,proto3" json:"msclkid,omitempty"`
+	// LinkedIn Ads click ID (li_fat_id) captured at signup.
+	LiFatId string `protobuf:"bytes,18,opt,name=li_fat_id,json=liFatId,proto3" json:"li_fat_id,omitempty"`
+	// Reddit Ads click ID (rdt_cid) captured at signup.
+	RdtCid string `protobuf:"bytes,19,opt,name=rdt_cid,json=rdtCid,proto3" json:"rdt_cid,omitempty"`
+	// X (Twitter) Ads click ID (twclid) captured at signup.
+	Twclid string `protobuf:"bytes,20,opt,name=twclid,proto3" json:"twclid,omitempty"`
+	// Google Ads ad-group ID (hsa_grp) captured at signup.
+	HsaGrp string `protobuf:"bytes,21,opt,name=hsa_grp,json=hsaGrp,proto3" json:"hsa_grp,omitempty"`
+	// Google Ads ad ID (hsa_ad) captured at signup.
+	HsaAd string `protobuf:"bytes,22,opt,name=hsa_ad,json=hsaAd,proto3" json:"hsa_ad,omitempty"`
+	// Google Ads targeting criterion ID (hsa_tgt) captured at signup.
+	HsaTgt string `protobuf:"bytes,23,opt,name=hsa_tgt,json=hsaTgt,proto3" json:"hsa_tgt,omitempty"`
+	// Ad identifier (utm_ad) captured at signup.
+	UtmAd         string `protobuf:"bytes,24,opt,name=utm_ad,json=utmAd,proto3" json:"utm_ad,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -349,6 +367,69 @@ func (x *IdentityMetadata_OnboardingQuestions) GetSelfServe() bool {
 	return false
 }
 
+func (x *IdentityMetadata_OnboardingQuestions) GetGclid() string {
+	if x != nil {
+		return x.Gclid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetMsclkid() string {
+	if x != nil {
+		return x.Msclkid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetLiFatId() string {
+	if x != nil {
+		return x.LiFatId
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetRdtCid() string {
+	if x != nil {
+		return x.RdtCid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetTwclid() string {
+	if x != nil {
+		return x.Twclid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetHsaGrp() string {
+	if x != nil {
+		return x.HsaGrp
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetHsaAd() string {
+	if x != nil {
+		return x.HsaAd
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetHsaTgt() string {
+	if x != nil {
+		return x.HsaTgt
+	}
+	return ""
+}
+
+func (x *IdentityMetadata_OnboardingQuestions) GetUtmAd() string {
+	if x != nil {
+		return x.UtmAd
+	}
+	return ""
+}
+
 var File_identities_platform_proto protoreflect.FileDescriptor
 
 const file_identities_platform_proto_rawDesc = "" +
@@ -362,7 +443,7 @@ const file_identities_platform_proto_rawDesc = "" +
 	"issuerKeys\x12:\n" +
 	"\n" +
 	"expiration\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"expiration\"\x87\x06\n" +
+	"expiration\"\xe4\a\n" +
 	"\x10IdentityMetadata\x12s\n" +
 	"\x14onboarding_questions\x18\x01 \x01(\v2@.chainguard.platform.events.IdentityMetadata.OnboardingQuestionsR\x13onboardingQuestions\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1d\n" +
@@ -371,7 +452,7 @@ const file_identities_platform_proto_rawDesc = "" +
 	"\vfamily_name\x18\x05 \x01(\tR\n" +
 	"familyName\x12\"\n" +
 	"\fupdatesOptIn\x18\x03 \x01(\bR\fupdatesOptIn\x12!\n" +
-	"\fsignup_route\x18\x06 \x01(\tR\vsignupRoute\x1a\xe2\x03\n" +
+	"\fsignup_route\x18\x06 \x01(\tR\vsignupRoute\x1a\xbf\x05\n" +
 	"\x13OnboardingQuestions\x12!\n" +
 	"\fcompany_name\x18\x01 \x01(\tR\vcompanyName\x12\x1c\n" +
 	"\tproviders\x18\x02 \x03(\tR\tproviders\x12\x18\n" +
@@ -391,7 +472,16 @@ const file_identities_platform_proto_rawDesc = "" +
 	"\vhubspot_utk\x18\x0e \x01(\tR\n" +
 	"hubspotUtk\x12\x1d\n" +
 	"\n" +
-	"self_serve\x18\x0f \x01(\bR\tselfServe2\xc0\x03\n" +
+	"self_serve\x18\x0f \x01(\bR\tselfServe\x12\x14\n" +
+	"\x05gclid\x18\x10 \x01(\tR\x05gclid\x12\x18\n" +
+	"\amsclkid\x18\x11 \x01(\tR\amsclkid\x12\x1a\n" +
+	"\tli_fat_id\x18\x12 \x01(\tR\aliFatId\x12\x17\n" +
+	"\ardt_cid\x18\x13 \x01(\tR\x06rdtCid\x12\x16\n" +
+	"\x06twclid\x18\x14 \x01(\tR\x06twclid\x12\x17\n" +
+	"\ahsa_grp\x18\x15 \x01(\tR\x06hsaGrp\x12\x15\n" +
+	"\x06hsa_ad\x18\x16 \x01(\tR\x05hsaAd\x12\x17\n" +
+	"\ahsa_tgt\x18\x17 \x01(\tR\x06hsaTgt\x12\x15\n" +
+	"\x06utm_ad\x18\x18 \x01(\tR\x05utmAd2\xc0\x03\n" +
 	"\n" +
 	"Identities\x12\x95\x01\n" +
 	"\x06Create\x12$.chainguard.platform.events.Identity\x1a$.chainguard.platform.events.Identity\"?\x92A\x11\n" +

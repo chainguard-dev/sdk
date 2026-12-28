@@ -994,7 +994,25 @@ type IdentityMetadata struct {
 	// through to Chainguard's customer systems. Empty when the signup is not
 	// self-serve, when the caller is not on a trusted email IdP, or when the
 	// route cannot be decided.
-	SignupRoute   string `protobuf:"bytes,18,opt,name=signup_route,json=signupRoute,proto3" json:"signup_route,omitempty"`
+	SignupRoute string `protobuf:"bytes,18,opt,name=signup_route,json=signupRoute,proto3" json:"signup_route,omitempty"`
+	// Google Ads click ID (gclid) captured at signup.
+	Gclid string `protobuf:"bytes,19,opt,name=gclid,proto3" json:"gclid,omitempty"`
+	// Microsoft Ads click ID (msclkid) captured at signup.
+	Msclkid string `protobuf:"bytes,20,opt,name=msclkid,proto3" json:"msclkid,omitempty"`
+	// LinkedIn Ads click ID (li_fat_id) captured at signup.
+	LiFatId string `protobuf:"bytes,21,opt,name=li_fat_id,json=liFatId,proto3" json:"li_fat_id,omitempty"`
+	// Reddit Ads click ID (rdt_cid) captured at signup.
+	RdtCid string `protobuf:"bytes,22,opt,name=rdt_cid,json=rdtCid,proto3" json:"rdt_cid,omitempty"`
+	// X (Twitter) Ads click ID (twclid) captured at signup.
+	Twclid string `protobuf:"bytes,23,opt,name=twclid,proto3" json:"twclid,omitempty"`
+	// Google Ads ad-group ID (hsa_grp) captured at signup.
+	HsaGrp string `protobuf:"bytes,24,opt,name=hsa_grp,json=hsaGrp,proto3" json:"hsa_grp,omitempty"`
+	// Google Ads ad ID (hsa_ad) captured at signup.
+	HsaAd string `protobuf:"bytes,25,opt,name=hsa_ad,json=hsaAd,proto3" json:"hsa_ad,omitempty"`
+	// Google Ads targeting criterion ID (hsa_tgt) captured at signup.
+	HsaTgt string `protobuf:"bytes,26,opt,name=hsa_tgt,json=hsaTgt,proto3" json:"hsa_tgt,omitempty"`
+	// Ad identifier (utm_ad) captured at signup.
+	UtmAd         string `protobuf:"bytes,27,opt,name=utm_ad,json=utmAd,proto3" json:"utm_ad,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1151,6 +1169,69 @@ func (x *IdentityMetadata) GetSelfServe() bool {
 func (x *IdentityMetadata) GetSignupRoute() string {
 	if x != nil {
 		return x.SignupRoute
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetGclid() string {
+	if x != nil {
+		return x.Gclid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetMsclkid() string {
+	if x != nil {
+		return x.Msclkid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetLiFatId() string {
+	if x != nil {
+		return x.LiFatId
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetRdtCid() string {
+	if x != nil {
+		return x.RdtCid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetTwclid() string {
+	if x != nil {
+		return x.Twclid
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetHsaGrp() string {
+	if x != nil {
+		return x.HsaGrp
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetHsaAd() string {
+	if x != nil {
+		return x.HsaAd
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetHsaTgt() string {
+	if x != nil {
+		return x.HsaTgt
+	}
+	return ""
+}
+
+func (x *IdentityMetadata) GetUtmAd() string {
+	if x != nil {
+		return x.UtmAd
 	}
 	return ""
 }
@@ -1759,7 +1840,7 @@ const file_chainguard_platform_iam_v2_identities_proto_rawDesc = "" +
 	"\x06issuer\x18\x01 \x01(\tB\x04\xe2A\x01\x02R\x06issuer\x12\x1e\n" +
 	"\asubject\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\asubject\"0\n" +
 	"\x16LookupIdentityResponse\x12\x16\n" +
-	"\x03uid\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03uid\"\xd3\x05\n" +
+	"\x03uid\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03uid\"\xe6\a\n" +
 	"\x10IdentityMetadata\x12\x16\n" +
 	"\x03uid\x18\x01 \x01(\tB\x04\xe2A\x01\x03R\x03uid\x12\x18\n" +
 	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12#\n" +
@@ -1786,7 +1867,16 @@ const file_chainguard_platform_iam_v2_identities_proto_rawDesc = "" +
 	"hubspotUtk\x12#\n" +
 	"\n" +
 	"self_serve\x18\x11 \x01(\bB\x04\xe2A\x01\x01R\tselfServe\x12'\n" +
-	"\fsignup_route\x18\x12 \x01(\tB\x04\xe2A\x01\x03R\vsignupRoute\"\xc3\x01\n" +
+	"\fsignup_route\x18\x12 \x01(\tB\x04\xe2A\x01\x03R\vsignupRoute\x12\x1a\n" +
+	"\x05gclid\x18\x13 \x01(\tB\x04\xe2A\x01\x01R\x05gclid\x12\x1e\n" +
+	"\amsclkid\x18\x14 \x01(\tB\x04\xe2A\x01\x01R\amsclkid\x12 \n" +
+	"\tli_fat_id\x18\x15 \x01(\tB\x04\xe2A\x01\x01R\aliFatId\x12\x1d\n" +
+	"\ardt_cid\x18\x16 \x01(\tB\x04\xe2A\x01\x01R\x06rdtCid\x12\x1c\n" +
+	"\x06twclid\x18\x17 \x01(\tB\x04\xe2A\x01\x01R\x06twclid\x12\x1d\n" +
+	"\ahsa_grp\x18\x18 \x01(\tB\x04\xe2A\x01\x01R\x06hsaGrp\x12\x1b\n" +
+	"\x06hsa_ad\x18\x19 \x01(\tB\x04\xe2A\x01\x01R\x05hsaAd\x12\x1d\n" +
+	"\ahsa_tgt\x18\x1a \x01(\tB\x04\xe2A\x01\x01R\x06hsaTgt\x12\x1b\n" +
+	"\x06utm_ad\x18\x1b \x01(\tB\x04\xe2A\x01\x01R\x05utmAd\"\xc3\x01\n" +
 	"\x1dUpdateIdentityMetadataRequest\x12_\n" +
 	"\x11identity_metadata\x18\x01 \x01(\v2,.chainguard.platform.iam.v2.IdentityMetadataB\x04\xe2A\x01\x02R\x10identityMetadata\x12A\n" +
 	"\vupdate_mask\x18\x02 \x01(\v2\x1a.google.protobuf.FieldMaskB\x04\xe2A\x01\x01R\n" +

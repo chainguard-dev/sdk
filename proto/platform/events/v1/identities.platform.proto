@@ -125,5 +125,24 @@ message IdentityMetadata {
 
     // Product fields.
     bool self_serve = 15;
+
+    // Google Ads click ID (gclid) captured at signup.
+    string gclid = 16;
+    // Microsoft Ads click ID (msclkid) captured at signup.
+    string msclkid = 17;
+    // LinkedIn Ads click ID (li_fat_id) captured at signup.
+    string li_fat_id = 18;
+    // Reddit Ads click ID (rdt_cid) captured at signup.
+    string rdt_cid = 19;
+    // X (Twitter) Ads click ID (twclid) captured at signup.
+    string twclid = 20;
+    // Google Ads ad-group ID (hsa_grp) captured at signup.
+    string hsa_grp = 21;
+    // Google Ads ad ID (hsa_ad) captured at signup.
+    string hsa_ad = 22;
+    // Google Ads targeting criterion ID (hsa_tgt) captured at signup.
+    string hsa_tgt = 23;
+    // Ad identifier (utm_ad) captured at signup.
+    string utm_ad = 24;
   }
 }
