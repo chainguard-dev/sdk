@@ -846,12 +846,14 @@ var (
 	})
 
 	// HarnessSecurityPolicyCaps is the capability set for an organization's
-	// security review policies: reading them and their history, and changing
-	// them. It is customer-facing and included in OwnerCaps. Editors don't
+	// security review: reading its policies and their history, changing them,
+	// reading what the review found, and labeling it. It is customer-facing and included in OwnerCaps. Editors don't
 	// hold it: a policy limits the people who write the code it covers.
 	HarnessSecurityPolicyCaps = SortCaps([]Capability{
 		Capability_CAP_HARNESS_SECURITY_POLICIES_LIST,
 		Capability_CAP_HARNESS_SECURITY_POLICIES_MANAGE,
+		Capability_CAP_HARNESS_SECURITY_FINDINGS_LIST,
+		Capability_CAP_HARNESS_SECURITY_FINDINGS_LABEL,
 	})
 )
 

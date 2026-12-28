@@ -1,0 +1,385 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.harness.v1alpha2;
+
+import "annotations/auth.proto";
+import "annotations/mcp.proto";
+import "chainguard/platform/harness/v1alpha2/security_policies.proto";
+import "google/api/annotations.proto";
+import "google/api/field_behavior.proto";
+import "google/protobuf/timestamp.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2";
+option java_multiple_files = true;
+option java_outer_classname = "SecurityFindingsProto";
+option java_package = "com.chainguard.platform.harness.v1alpha2";
+
+// SecurityFindings is what the security review of an organization's GitHub
+// pull requests found, which of it merged, and what its security team says of
+// it.
+//
+// A finding quotes the change it is about. Whoever may list findings sees
+// those of every repository the review covers, whatever they can read on
+// GitHub.
+//
+// Findings are kept for 180 days, and labeled ones for longer. Those of a
+// GitHub account that is no longer linked to the organization are not
+// returned.
+//
+// Until the harness serves it, every method fails with UNIMPLEMENTED.
+service SecurityFindings {
+  // ListSecurityFindings lists an organization's findings, newest first. A
+  // finding raised again on a later commit is listed once. A ruleset in shadow
+  // has only those of each pull request's last commit.
+  rpc ListSecurityFindings(ListSecurityFindingsRequest)
+      returns (ListSecurityFindingsResponse) {
+    option (google.api.http) = {
+      get: "/harness/v1alpha2/securityFindings"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_FINDINGS_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // GetSecurityFindingStats counts an organization's findings by week, by
+  // version of a ruleset, or by rule.
+  rpc GetSecurityFindingStats(GetSecurityFindingStatsRequest)
+      returns (SecurityFindingStats) {
+    option (google.api.http) = {
+      get: "/harness/v1alpha2/securityFindingStats"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_FINDINGS_LIST]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+
+  // LabelSecurityFinding records whether a finding is right, or what a review
+  // missed. A later label replaces an earlier one. The caller needs a GitHub
+  // account linked to their Chainguard identity, and can't label a review of
+  // their own pull request. An agent acting for somebody can't label.
+  rpc LabelSecurityFinding(LabelSecurityFindingRequest)
+      returns (SecurityFindingLabel) {
+    option (google.api.http) = {
+      post: "/harness/v1alpha2/securityFindings/{parent_id}:label"
+      body: "*"
+    };
+    option (chainguard.annotations.iam) = {
+      enabled: {
+        capabilities: [CAP_HARNESS_SECURITY_FINDINGS_LABEL]
+      }
+    };
+    option (chainguard.annotations.mcp) = {hidden: true};
+  }
+}
+
+// SecurityFinding is one problem that the security review raised.
+message SecurityFinding {
+  // id identifies the finding in its organization.
+  string id = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // repo is the GitHub repository, as "owner/repo".
+  string repo = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pull_request is the pull request's number.
+  int64 pull_request = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // head_sha is the commit that was reviewed.
+  string head_sha = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // path is the file the finding is in.
+  string path = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // start_line is the first line of a finding over several, 0 for one line.
+  int32 start_line = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // line is the finding's line, the last one of several.
+  int32 line = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // severity is how bad it is.
+  SecurityPolicySeverity severity = 8
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // body is what the review says of it, in Markdown.
+  string body = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // suggestion is code to replace the lines with, when the review gave some.
+  string suggestion = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // ruleset is the rules that found it, as a policy names them.
+  string ruleset = 11 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // ruleset_version is the commit those rules were read at, or the build of
+  // the reviewer for "chainguard/default".
+  string ruleset_version = 12 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // rule is the skill it breaks, and the rule's ID when the skill has one,
+  // such as "prodsec-invariants/INV-CI-1". The review names it, so take it
+  // as a hint. Empty when it names none.
+  string rule = 13 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // mode is the ruleset's when it was reviewed, unset when no policy covered
+  // the repository.
+  SecurityPolicyMode mode = 14 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // outcome is what became of it.
+  SecurityFindingOutcome outcome = 15
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pre_existing says the change did not introduce it.
+  bool pre_existing = 16 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pull_request_state is the pull request's, as last seen.
+  SecurityFindingPullRequestState pull_request_state = 17
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // merged says the pull request merged with it: it was still raised at the
+  // last commit reviewed, or was unresolved from an earlier one.
+  bool merged = 18 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // unmatched says another ruleset reviewed the same commit and raised
+  // nothing within five lines of it. With a ruleset in shadow, these are the
+  // differences to look at.
+  bool unmatched = 19 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // verdict is the newest label's, unset for a finding without one.
+  SecurityFindingVerdict verdict = 20
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // review_time is when it was found.
+  google.protobuf.Timestamp review_time = 21
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// ListSecurityFindingsRequest lists one organization's findings.
+message ListSecurityFindingsRequest {
+  // parent_id is the UIDP of the organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // page_size is the maximum number of findings to return. The server
+  // applies a default when it is omitted, and caps it.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // page_token is a previous response's next_page_token. Omit it to start
+  // from the first page.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // repo keeps those of one repository, as "owner/repo".
+  string repo = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // pull_request keeps those of one pull request, and needs repo.
+  int64 pull_request = 5 [(google.api.field_behavior) = OPTIONAL];
+
+  // ruleset keeps those of one ruleset, as a policy names it.
+  string ruleset = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // min_severity leaves out those less severe.
+  SecurityPolicySeverity min_severity = 7
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // outcome keeps those with one outcome. Unset, those the filter dropped
+  // are left out.
+  SecurityFindingOutcome outcome = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // merged_only keeps those a pull request merged with.
+  bool merged_only = 9 [(google.api.field_behavior) = OPTIONAL];
+
+  // unmatched_only keeps those that another ruleset did not raise on the
+  // same commit.
+  bool unmatched_only = 10 [(google.api.field_behavior) = OPTIONAL];
+
+  // unlabeled_only keeps those without a label.
+  bool unlabeled_only = 11 [(google.api.field_behavior) = OPTIONAL];
+
+  // start_time leaves out reviews before it. It defaults to 30 days ago, and
+  // can be at most 180 days ago.
+  google.protobuf.Timestamp start_time = 12
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// ListSecurityFindingsResponse is one page of findings.
+message ListSecurityFindingsResponse {
+  // items are the findings, newest first.
+  repeated SecurityFinding items = 1;
+
+  // next_page_token is the token for the next page, empty when there are no
+  // more.
+  string next_page_token = 2;
+}
+
+// GetSecurityFindingStatsRequest counts one organization's findings.
+message GetSecurityFindingStatsRequest {
+  // parent_id is the UIDP of the organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // group_by is what each row counts. It defaults to weeks.
+  SecurityFindingStatsGrouping group_by = 2
+      [(google.api.field_behavior) = OPTIONAL];
+
+  // repo keeps the reviews of one repository, as "owner/repo".
+  string repo = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // start_time leaves out reviews before it. It defaults to 90 days ago, and
+  // can be at most 180 days ago.
+  google.protobuf.Timestamp start_time = 4
+      [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SecurityFindingStats is counts of findings. A few labels say little: the
+// counts are here, and no rates, so that a reader sees how many there are.
+message SecurityFindingStats {
+  // rows are the counts, by ruleset and then key.
+  repeated SecurityFindingStatsRow rows = 1
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityFindingStatsRow counts the findings of one ruleset with one key.
+// Findings the filter dropped are not counted.
+message SecurityFindingStatsRow {
+  // key is what the row is about, by SecurityFindingStatsGrouping: the
+  // Monday a week starts on, as "2026-12-21", a ruleset's version, or a
+  // rule.
+  string key = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // ruleset is the rules the row counts.
+  string ruleset = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // pull_requests is how many pull requests were reviewed.
+  int32 pull_requests = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // high_findings is how many findings were high.
+  int32 high_findings = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // medium_findings is how many were medium.
+  int32 medium_findings = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // low_findings is how many were low.
+  int32 low_findings = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // merged_findings is how many a pull request merged with.
+  int32 merged_findings = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // true_positives is how many are labeled as right.
+  int32 true_positives = 8 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // false_positives is how many are labeled as wrong.
+  int32 false_positives = 9 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // missed is how many problems labels say the review missed. It is 0 when
+  // the rows are by rule.
+  int32 missed = 10 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// LabelSecurityFindingRequest labels one finding, or the last review of a pull
+// request.
+message LabelSecurityFindingRequest {
+  // parent_id is the UIDP of the organization, and the IAM scope.
+  string parent_id = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (chainguard.annotations.iam_scope) = true
+  ];
+
+  // finding is the SecurityFinding.id to label as a true or a false positive.
+  // Leave it out to say what a review missed.
+  string finding = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // repo and pull_request name the pull request whose last review the label is
+  // about, when finding is not set.
+  string repo = 3 [(google.api.field_behavior) = OPTIONAL];
+
+  // pull_request is the pull request's number.
+  int64 pull_request = 4 [(google.api.field_behavior) = OPTIONAL];
+
+  // verdict is what the label says.
+  SecurityFindingVerdict verdict = 5 [(google.api.field_behavior) = REQUIRED];
+
+  // reason says why. It is required for a false positive and a missed problem.
+  string reason = 6 [(google.api.field_behavior) = OPTIONAL];
+
+  // path is the file of a missed problem.
+  string path = 7 [(google.api.field_behavior) = OPTIONAL];
+
+  // line is the line of a missed problem.
+  int32 line = 8 [(google.api.field_behavior) = OPTIONAL];
+
+  // severity is how bad a missed problem is.
+  SecurityPolicySeverity severity = 9 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// SecurityFindingLabel is one label as it was recorded.
+message SecurityFindingLabel {
+  // finding is the SecurityFinding.id labeled, or, for what a review missed,
+  // an ID of the review.
+  string finding = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // verdict is what the label says.
+  SecurityFindingVerdict verdict = 2
+      [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// SecurityFindingOutcome is what became of a finding.
+enum SecurityFindingOutcome {
+  // Not set.
+  SECURITY_FINDING_OUTCOME_UNSPECIFIED = 0;
+  // It was posted on the pull request.
+  SECURITY_FINDING_OUTCOME_POSTED = 1;
+  // It is on no line the change touches, so it is in the review's text only.
+  SECURITY_FINDING_OUTCOME_OFF_DIFF = 2;
+  // The ruleset is in shadow, so nobody was shown it.
+  SECURITY_FINDING_OUTCOME_SHADOW = 3;
+  // The filter that scores each finding dropped it, so nobody was shown it.
+  SECURITY_FINDING_OUTCOME_FILTERED = 4;
+}
+
+// SecurityFindingPullRequestState is where a pull request stands.
+enum SecurityFindingPullRequestState {
+  // Not known.
+  SECURITY_FINDING_PULL_REQUEST_STATE_UNSPECIFIED = 0;
+  // Open.
+  SECURITY_FINDING_PULL_REQUEST_STATE_OPEN = 1;
+  // Closed without merging.
+  SECURITY_FINDING_PULL_REQUEST_STATE_CLOSED = 2;
+  // Merged.
+  SECURITY_FINDING_PULL_REQUEST_STATE_MERGED = 3;
+}
+
+// SecurityFindingVerdict is what a label says.
+enum SecurityFindingVerdict {
+  // Not set.
+  SECURITY_FINDING_VERDICT_UNSPECIFIED = 0;
+  // The finding is right.
+  SECURITY_FINDING_VERDICT_TRUE_POSITIVE = 1;
+  // The finding is wrong.
+  SECURITY_FINDING_VERDICT_FALSE_POSITIVE = 2;
+  // The review missed a problem.
+  SECURITY_FINDING_VERDICT_MISSED = 3;
+  // Somebody looked, and the review missed nothing.
+  SECURITY_FINDING_VERDICT_NONE_MISSED = 4;
+}
+
+// SecurityFindingStatsGrouping is what a row of counts is about.
+enum SecurityFindingStatsGrouping {
+  // Weeks.
+  SECURITY_FINDING_STATS_GROUPING_UNSPECIFIED = 0;
+  // Weeks, from Monday, UTC.
+  SECURITY_FINDING_STATS_GROUPING_WEEK = 1;
+  // Versions of each ruleset.
+  SECURITY_FINDING_STATS_GROUPING_VERSION = 2;
+  // Rules.
+  SECURITY_FINDING_STATS_GROUPING_RULE = 3;
+}

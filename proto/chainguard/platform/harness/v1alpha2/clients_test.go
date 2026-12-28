@@ -31,6 +31,7 @@ func TestNewClientsFromConnection(t *testing.T) {
 		{"Hunts", c.Hunts()},
 		{"SecurityReports", c.SecurityReports()},
 		{"SecurityPolicies", c.SecurityPolicies()},
+		{"SecurityFindings", c.SecurityFindings()},
 	} {
 		if tc.client == nil {
 			t.Errorf("%s() = nil, want a client over conn", tc.name)

@@ -149,9 +149,15 @@ message SecurityPolicy {
   SecurityPolicySeverity block_at = 4 [(google.api.field_behavior) = REQUIRED];
 
   // rulesets are the sets of rules to review with, and what each one's findings
-  // do. The key names the ruleset. "chainguard/default" is Chainguard's own,
-  // and the only one so far. SECURITY_POLICY_MODE_COMMENT and
-  // SECURITY_POLICY_MODE_BLOCK are the modes accepted so far.
+  // do. The key names the ruleset: "chainguard/default" is Chainguard's own,
+  // and "owner/repo//folder" is the one in that folder of a GitHub repository,
+  // read from its default branch. The repository's owner must be linked to the
+  // organization. "owner/repo//folder@branch" reads a branch, and takes only
+  // SECURITY_POLICY_MODE_SHADOW.
+  //
+  // A repository can have one ruleset that comments or blocks, across all
+  // policies, and any number in shadow. A write that would give it two fails
+  // with FAILED_PRECONDITION.
   map<string, SecurityPolicyMode> rulesets = 5
       [(google.api.field_behavior) = REQUIRED];
 
@@ -183,6 +189,11 @@ message SecurityPolicyChange {
   // create_time is when the change was made.
   google.protobuf.Timestamp create_time = 6
       [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // rechecked says that every open pull request the change can affect has been
+  // queued for a check against it. Until its check finishes, one that passed
+  // before the change can still merge.
+  bool rechecked = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // ListSecurityPoliciesRequest lists one organization's policies.

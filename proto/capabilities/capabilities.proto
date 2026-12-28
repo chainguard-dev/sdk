@@ -879,9 +879,23 @@ enum Capability {
     (bit) = 294
   ];
 
+  // What the security review of an organization's pull requests found.
+  // Customer-facing and held by Owners. security_findings.list reads findings
+  // of every repository the review covers, which quote its code.
+  // security_findings.label records whether a finding is right, which the
+  // counts of a ruleset's quality come from.
+  CAP_HARNESS_SECURITY_FINDINGS_LIST = 3410 [
+    (name) = "harness.security_findings.list",
+    (bit) = 295
+  ];
+  CAP_HARNESS_SECURITY_FINDINGS_LABEL = 3411 [
+    (name) = "harness.security_findings.label",
+    (bit) = 296
+  ];
+
   // Reading an organization's plan and effective product limits.
   CAP_ENTITLEMENTS_GET = 3203 [(name) = "entitlements.get", (bit) = 252];
 
   reserved 1;
-  // next bit: 295
+  // next bit: 297
 }

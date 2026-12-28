@@ -18,6 +18,7 @@ type Clients interface {
 	Hunts() HuntsClient
 	SecurityReports() SecurityReportsClient
 	SecurityPolicies() SecurityPoliciesClient
+	SecurityFindings() SecurityFindingsClient
 
 	Close() error
 }
@@ -31,6 +32,7 @@ func NewClientsFromConnection(conn *grpc.ClientConn) Clients {
 		hunts:            NewHuntsClient(conn),
 		securityReports:  NewSecurityReportsClient(conn),
 		securityPolicies: NewSecurityPoliciesClient(conn),
+		securityFindings: NewSecurityFindingsClient(conn),
 		// conn is not set; this client struct does not own closing it.
 	}
 }
@@ -41,6 +43,7 @@ type clients struct {
 	hunts            HuntsClient
 	securityReports  SecurityReportsClient
 	securityPolicies SecurityPoliciesClient
+	securityFindings SecurityFindingsClient
 
 	conn *grpc.ClientConn
 }
@@ -63,6 +66,10 @@ func (c *clients) SecurityReports() SecurityReportsClient {
 
 func (c *clients) SecurityPolicies() SecurityPoliciesClient {
 	return c.securityPolicies
+}
+
+func (c *clients) SecurityFindings() SecurityFindingsClient {
+	return c.securityFindings
 }
 
 func (c *clients) Close() error {

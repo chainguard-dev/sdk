@@ -537,7 +537,8 @@ func TestHarnessReportCaps(t *testing.T) {
 // A security review policy limits the people who write the code it covers, so
 // only Owners hold it by default.
 func TestHarnessSecurityPolicyCaps(t *testing.T) {
-	want := []Capability{Capability_CAP_HARNESS_SECURITY_POLICIES_LIST, Capability_CAP_HARNESS_SECURITY_POLICIES_MANAGE}
+	want := []Capability{Capability_CAP_HARNESS_SECURITY_POLICIES_LIST, Capability_CAP_HARNESS_SECURITY_POLICIES_MANAGE,
+		Capability_CAP_HARNESS_SECURITY_FINDINGS_LIST, Capability_CAP_HARNESS_SECURITY_FINDINGS_LABEL}
 	if diff := cmp.Diff(want, HarnessSecurityPolicyCaps); diff != "" {
 		t.Errorf("HarnessSecurityPolicyCaps (-want, +got): %s", diff)
 	}

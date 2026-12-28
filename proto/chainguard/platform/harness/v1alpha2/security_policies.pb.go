@@ -167,9 +167,15 @@ type SecurityPolicy struct {
 	// it is the lowest one the check says would block.
 	BlockAt SecurityPolicySeverity `protobuf:"varint,4,opt,name=block_at,json=blockAt,proto3,enum=chainguard.platform.harness.v1alpha2.SecurityPolicySeverity" json:"block_at,omitempty"`
 	// rulesets are the sets of rules to review with, and what each one's findings
-	// do. The key names the ruleset. "chainguard/default" is Chainguard's own,
-	// and the only one so far. SECURITY_POLICY_MODE_COMMENT and
-	// SECURITY_POLICY_MODE_BLOCK are the modes accepted so far.
+	// do. The key names the ruleset: "chainguard/default" is Chainguard's own,
+	// and "owner/repo//folder" is the one in that folder of a GitHub repository,
+	// read from its default branch. The repository's owner must be linked to the
+	// organization. "owner/repo//folder@branch" reads a branch, and takes only
+	// SECURITY_POLICY_MODE_SHADOW.
+	//
+	// A repository can have one ruleset that comments or blocks, across all
+	// policies, and any number in shadow. A write that would give it two fails
+	// with FAILED_PRECONDITION.
 	Rulesets map[string]SecurityPolicyMode `protobuf:"bytes,5,rep,name=rulesets,proto3" json:"rulesets,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value,enum=chainguard.platform.harness.v1alpha2.SecurityPolicyMode"`
 	// revision is the change that last wrote the policy
 	// (SecurityPolicyChange.revision). The server sets it. UpdateSecurityPolicy
@@ -267,7 +273,11 @@ type SecurityPolicyChange struct {
 	// agent's. Empty when actor made the change itself.
 	Delegate string `protobuf:"bytes,5,opt,name=delegate,proto3" json:"delegate,omitempty"`
 	// create_time is when the change was made.
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// rechecked says that every open pull request the change can affect has been
+	// queued for a check against it. Until its check finishes, one that passed
+	// before the change can still merge.
+	Rechecked     bool `protobuf:"varint,7,opt,name=rechecked,proto3" json:"rechecked,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -342,6 +352,13 @@ func (x *SecurityPolicyChange) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *SecurityPolicyChange) GetRechecked() bool {
+	if x != nil {
+		return x.Rechecked
+	}
+	return false
 }
 
 // ListSecurityPoliciesRequest lists one organization's policies.
@@ -849,7 +866,7 @@ const file_chainguard_platform_harness_v1alpha2_security_policies_proto_rawDesc 
 	"\brevision\x18\x06 \x01(\x03B\x04\xe2A\x01\x01R\brevision\x1au\n" +
 	"\rRulesetsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12N\n" +
-	"\x05value\x18\x02 \x01(\x0e28.chainguard.platform.harness.v1alpha2.SecurityPolicyModeR\x05value:\x028\x01\"\xa7\x02\n" +
+	"\x05value\x18\x02 \x01(\x0e28.chainguard.platform.harness.v1alpha2.SecurityPolicyModeR\x05value:\x028\x01\"\xcb\x02\n" +
 	"\x14SecurityPolicyChange\x12 \n" +
 	"\brevision\x18\x01 \x01(\x03B\x04\xe2A\x01\x03R\brevision\x12\x18\n" +
 	"\x04name\x18\x02 \x01(\tB\x04\xe2A\x01\x03R\x04name\x12R\n" +
@@ -857,7 +874,8 @@ const file_chainguard_platform_harness_v1alpha2_security_policies_proto_rawDesc 
 	"\x05actor\x18\x04 \x01(\tB\x04\xe2A\x01\x03R\x05actor\x12 \n" +
 	"\bdelegate\x18\x05 \x01(\tB\x04\xe2A\x01\x03R\bdelegate\x12A\n" +
 	"\vcreate_time\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampB\x04\xe2A\x01\x03R\n" +
-	"createTime\"\x8e\x01\n" +
+	"createTime\x12\"\n" +
+	"\trechecked\x18\a \x01(\bB\x04\xe2A\x01\x03R\trechecked\"\x8e\x01\n" +
 	"\x1bListSecurityPoliciesRequest\x12'\n" +
 	"\tparent_id\x18\x01 \x01(\tB\n" +
 	"\xe2A\x01\x02\x90\xaf\xa8\xd2\x05\x01R\bparentId\x12!\n" +
