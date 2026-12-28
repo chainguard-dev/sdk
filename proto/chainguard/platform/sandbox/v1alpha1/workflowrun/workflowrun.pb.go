@@ -2227,7 +2227,10 @@ type JobRun struct {
 	// Absent when none of its attempts was metered, or the usage ledger could
 	// not be read. Set only when the read asks for it with
 	// `include_vcpu_hours` on GetWorkflowRun or ListWorkflowRuns.
-	VcpuHours     *float64 `protobuf:"fixed64,28,opt,name=vcpu_hours,json=vcpuHours,proto3,oneof" json:"vcpu_hours,omitempty"`
+	VcpuHours *float64 `protobuf:"fixed64,28,opt,name=vcpu_hours,json=vcpuHours,proto3,oneof" json:"vcpu_hours,omitempty"`
+	// Output only. True if this job runs a planner that computes matrix
+	// entries. Older records report false even for planners.
+	Planner       bool `protobuf:"varint,29,opt,name=planner,proto3" json:"planner,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2449,6 +2452,13 @@ func (x *JobRun) GetVcpuHours() float64 {
 		return *x.VcpuHours
 	}
 	return 0
+}
+
+func (x *JobRun) GetPlanner() bool {
+	if x != nil {
+		return x.Planner
+	}
+	return false
 }
 
 // EgressReport mirrors the microVM host's egress flight record
@@ -10538,7 +10548,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\n" +
 	"memory_mib\x18\x02 \x01(\x03R\tmemoryMib\x12\x1e\n" +
 	"\bdisk_mib\x18\x03 \x01(\x03H\x00R\adiskMib\x88\x01\x01B\v\n" +
-	"\t_disk_mib\"\xc1\v\n" +
+	"\t_disk_mib\"\xe1\v\n" +
 	"\x06JobRun\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12M\n" +
 	"\x05phase\x18\x02 \x01(\x0e27.chainguard.platform.sandbox.v1alpha1.workflowrun.PhaseR\x05phase\x12O\n" +
@@ -10570,7 +10580,8 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\x13quota_refused_since\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\x11quotaRefusedSince\x12R\n" +
 	"\x06policy\x18\x1b \x01(\x0e2:.chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicyR\x06policy\x12(\n" +
 	"\n" +
-	"vcpu_hours\x18\x1c \x01(\x01B\x04\xe2A\x01\x03H\x00R\tvcpuHours\x88\x01\x01B\r\n" +
+	"vcpu_hours\x18\x1c \x01(\x01B\x04\xe2A\x01\x03H\x00R\tvcpuHours\x88\x01\x01\x12\x1e\n" +
+	"\aplanner\x18\x1d \x01(\bB\x04\xe2A\x01\x03R\aplannerB\r\n" +
 	"\v_vcpu_hoursJ\x04\b\x15\x10\x16R\x14ownership_generation\"\xa1\x03\n" +
 	"\fEgressReport\x12R\n" +
 	"\x03dns\x18\x01 \x03(\v2@.chainguard.platform.sandbox.v1alpha1.workflowrun.DNSObservationR\x03dns\x12R\n" +

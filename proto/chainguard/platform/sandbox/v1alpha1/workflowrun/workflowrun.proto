@@ -1563,6 +1563,10 @@ message JobRun {
   // not be read. Set only when the read asks for it with
   // `include_vcpu_hours` on GetWorkflowRun or ListWorkflowRuns.
   optional double vcpu_hours = 28 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Output only. True if this job runs a planner that computes matrix
+  // entries. Older records report false even for planners.
+  bool planner = 29 [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
 // EgressReport mirrors the microVM host's egress flight record
