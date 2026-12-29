@@ -602,9 +602,11 @@ const (
 	// set. Customer-facing and held by Owners. It is separate from the hunt caps
 	// because a hunt's findings are more sensitive than its status.
 	//
-	// It returns ciphertext only: the report key comes back wrapped to the
-	// customer's report public key, and Chainguard does not hold the matching
-	// private key.
+	// It returns ciphertext only. For a hunt with no pinned key, the report key
+	// comes back wrapped to a download key the caller sends, so any caller
+	// holding it on the hunt's organization or folder can open that hunt's
+	// released report. A hunt that pinned a customer key opens only with that
+	// key.
 	Capability_CAP_HARNESS_REPORTS_READ Capability = 3405
 	// An organization's security review policies: which GitHub repositories the
 	// pull request security review covers, and which findings block there.

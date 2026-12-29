@@ -37,7 +37,9 @@ service Reports {
         capabilities: [CAP_HARNESS_REPORTS_READ]
       }
     };
-    // An agent has no private key to open what this returns.
+    // Hidden from MCP: opening a part takes the private half of the pinned or
+    // download key, which belongs in the caller's memory, not an agent's
+    // context, and each part is up to 8 MiB of ciphertext.
     option (chainguard.annotations.mcp) = {hidden: true};
   }
 }
