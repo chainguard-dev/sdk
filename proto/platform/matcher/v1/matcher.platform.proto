@@ -26,10 +26,11 @@ service ImageMatcher {
   // pkg:golang component does not map by name.
   //
   // It returns INVALID_ARGUMENT when a required field is missing, the
-  // distribution or architecture is unknown, or no component has the
-  // distribution's package type or matches an equivalence rule. It returns
-  // NOT_FOUND when no component maps to a Chainguard package, and
-  // DEADLINE_EXCEEDED when the recommendation times out.
+  // entrypoint is not a purl, the distribution or architecture is unknown, or
+  // no component has the distribution's package type or matches an equivalence
+  // rule. It returns NOT_FOUND when no component, and no entrypoint, maps to a
+  // Chainguard package, and DEADLINE_EXCEEDED when the recommendation times
+  // out.
   rpc MatchImage(MatchImageRequest) returns (MatchImageResponse) {
     option (google.api.http) = {
       post: "/image-recommendation/v1/match"
@@ -72,6 +73,14 @@ message MatchImageRequest {
   // threshold is the minimum probability score (0-100) to report images
   // (default: 50.0, also used when threshold is 0 or negative)
   optional double threshold = 7;
+
+  // entrypoint is the purl of the package that the source image runs, such as
+  // "pkg:generic/python@3.13.5" or "pkg:deb/debian/nginx". Optional. When it
+  // maps to the main package of Chainguard images, those images rank higher.
+  // A system package that is not in the SBOM, or a purl that maps to no image
+  // main package, is ignored. A value that is not a purl returns
+  // INVALID_ARGUMENT.
+  optional string entrypoint = 8;
 }
 
 message SBOM {

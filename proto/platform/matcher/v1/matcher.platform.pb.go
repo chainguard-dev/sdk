@@ -50,7 +50,14 @@ type MatchImageRequest struct {
 	Count *int32 `protobuf:"varint,6,opt,name=count,proto3,oneof" json:"count,omitempty"`
 	// threshold is the minimum probability score (0-100) to report images
 	// (default: 50.0, also used when threshold is 0 or negative)
-	Threshold     *float64 `protobuf:"fixed64,7,opt,name=threshold,proto3,oneof" json:"threshold,omitempty"`
+	Threshold *float64 `protobuf:"fixed64,7,opt,name=threshold,proto3,oneof" json:"threshold,omitempty"`
+	// entrypoint is the purl of the package that the source image runs, such as
+	// "pkg:generic/python@3.13.5" or "pkg:deb/debian/nginx". Optional. When it
+	// maps to the main package of Chainguard images, those images rank higher.
+	// A system package that is not in the SBOM, or a purl that maps to no image
+	// main package, is ignored. A value that is not a purl returns
+	// INVALID_ARGUMENT.
+	Entrypoint    *string `protobuf:"bytes,8,opt,name=entrypoint,proto3,oneof" json:"entrypoint,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -132,6 +139,13 @@ func (x *MatchImageRequest) GetThreshold() float64 {
 		return *x.Threshold
 	}
 	return 0
+}
+
+func (x *MatchImageRequest) GetEntrypoint() string {
+	if x != nil && x.Entrypoint != nil {
+		return *x.Entrypoint
+	}
+	return ""
 }
 
 type SBOM struct {
@@ -564,7 +578,7 @@ var File_matcher_platform_proto protoreflect.FileDescriptor
 
 const file_matcher_platform_proto_rawDesc = "" +
 	"\n" +
-	"\x16matcher.platform.proto\x12\x1bchainguard.platform.matcher\x1a\x1cgoogle/api/annotations.proto\x1a\x16annotations/auth.proto\"\xd0\x02\n" +
+	"\x16matcher.platform.proto\x12\x1bchainguard.platform.matcher\x1a\x1cgoogle/api/annotations.proto\x1a\x16annotations/auth.proto\"\x84\x03\n" +
 	"\x11MatchImageRequest\x12#\n" +
 	"\tparent_id\x18\x01 \x01(\tB\x06\x90\xaf\xa8\xd2\x05\x01R\bparentId\x125\n" +
 	"\x04sbom\x18\x02 \x01(\v2!.chainguard.platform.matcher.SBOMR\x04sbom\x12 \n" +
@@ -572,14 +586,18 @@ const file_matcher_platform_proto_rawDesc = "" +
 	"\fdist_version\x18\x04 \x01(\tH\x01R\vdistVersion\x88\x01\x01\x12\x17\n" +
 	"\x04arch\x18\x05 \x01(\tH\x02R\x04arch\x88\x01\x01\x12\x19\n" +
 	"\x05count\x18\x06 \x01(\x05H\x03R\x05count\x88\x01\x01\x12!\n" +
-	"\tthreshold\x18\a \x01(\x01H\x04R\tthreshold\x88\x01\x01B\f\n" +
+	"\tthreshold\x18\a \x01(\x01H\x04R\tthreshold\x88\x01\x01\x12#\n" +
+	"\n" +
+	"entrypoint\x18\b \x01(\tH\x05R\n" +
+	"entrypoint\x88\x01\x01B\f\n" +
 	"\n" +
 	"_dist_nameB\x0f\n" +
 	"\r_dist_versionB\a\n" +
 	"\x05_archB\b\n" +
 	"\x06_countB\f\n" +
 	"\n" +
-	"_threshold\"[\n" +
+	"_thresholdB\r\n" +
+	"\v_entrypoint\"[\n" +
 	"\x04SBOM\x12S\n" +
 	"\x0fsbom_components\x18\x01 \x03(\v2*.chainguard.platform.matcher.SBOMComponentR\x0esbomComponents\"\x8f\x01\n" +
 	"\rSBOMComponent\x12\x12\n" +

@@ -44,10 +44,11 @@ type ImageMatcherClient interface {
 	// pkg:golang component does not map by name.
 	//
 	// It returns INVALID_ARGUMENT when a required field is missing, the
-	// distribution or architecture is unknown, or no component has the
-	// distribution's package type or matches an equivalence rule. It returns
-	// NOT_FOUND when no component maps to a Chainguard package, and
-	// DEADLINE_EXCEEDED when the recommendation times out.
+	// entrypoint is not a purl, the distribution or architecture is unknown, or
+	// no component has the distribution's package type or matches an equivalence
+	// rule. It returns NOT_FOUND when no component, and no entrypoint, maps to a
+	// Chainguard package, and DEADLINE_EXCEEDED when the recommendation times
+	// out.
 	MatchImage(ctx context.Context, in *MatchImageRequest, opts ...grpc.CallOption) (*MatchImageResponse, error)
 }
 
@@ -87,10 +88,11 @@ type ImageMatcherServer interface {
 	// pkg:golang component does not map by name.
 	//
 	// It returns INVALID_ARGUMENT when a required field is missing, the
-	// distribution or architecture is unknown, or no component has the
-	// distribution's package type or matches an equivalence rule. It returns
-	// NOT_FOUND when no component maps to a Chainguard package, and
-	// DEADLINE_EXCEEDED when the recommendation times out.
+	// entrypoint is not a purl, the distribution or architecture is unknown, or
+	// no component has the distribution's package type or matches an equivalence
+	// rule. It returns NOT_FOUND when no component, and no entrypoint, maps to a
+	// Chainguard package, and DEADLINE_EXCEEDED when the recommendation times
+	// out.
 	MatchImage(context.Context, *MatchImageRequest) (*MatchImageResponse, error)
 	mustEmbedUnimplementedImageMatcherServer()
 }
