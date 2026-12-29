@@ -289,8 +289,9 @@ message HuntMetadata {
   // bundle_size is the total Upload.bundle_size of the hunt's uploads.
   int64 bundle_size = 4;
 
-  // file_count is the total number of files the harness has counted in the
-  // hunt's uploads. Unset until it has counted any, and while the total is 0.
+  // file_count is the total Upload.file_count of the hunt's uploads, with an
+  // unset one counted as 0. It's fixed once the hunt ends. Unset while the
+  // total is 0.
   optional int64 file_count = 5;
 
   // create_time is when the hunt was requested.

@@ -333,8 +333,9 @@ type HuntMetadata struct {
 	UploadIds []string `protobuf:"bytes,3,rep,name=upload_ids,json=uploadIds,proto3" json:"upload_ids,omitempty"`
 	// bundle_size is the total Upload.bundle_size of the hunt's uploads.
 	BundleSize int64 `protobuf:"varint,4,opt,name=bundle_size,json=bundleSize,proto3" json:"bundle_size,omitempty"`
-	// file_count is the total number of files the harness has counted in the
-	// hunt's uploads. Unset until it has counted any, and while the total is 0.
+	// file_count is the total Upload.file_count of the hunt's uploads, with an
+	// unset one counted as 0. It's fixed once the hunt ends. Unset while the
+	// total is 0.
 	FileCount *int64 `protobuf:"varint,5,opt,name=file_count,json=fileCount,proto3,oneof" json:"file_count,omitempty"`
 	// create_time is when the hunt was requested.
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
