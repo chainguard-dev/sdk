@@ -64,11 +64,11 @@ type HuntsClient interface {
 	// that resolves to the version the hunt runs or was first requested on, and
 	// no report_public_key or the hunt's own) returns that hunt rather than
 	// starting another, and Uploads.DeleteUpload refuses those uploads. Once an
-	// upload passes its expire_time, both a request over it and deleting it fail
-	// with NOT_FOUND instead. A request over the same uploads whose model
-	// resolves to any other version fails with FAILED_PRECONDITION. A request
-	// with a different report_public_key, including a key for a hunt that has
-	// none, also fails with FAILED_PRECONDITION. Until the harness serves
+	// upload the hunt holds passes its expire_time, both a request over it and
+	// deleting it fail with NOT_FOUND instead. A request over the same uploads
+	// whose model resolves to any other version fails with FAILED_PRECONDITION. A
+	// request with a different report_public_key, including a key for a hunt that
+	// has none, also fails with FAILED_PRECONDITION. Until the harness serves
 	// report_public_key, a request carrying one fails with UNIMPLEMENTED instead,
 	// whatever key the hunt holds.
 	//
@@ -212,11 +212,11 @@ type HuntsServer interface {
 	// that resolves to the version the hunt runs or was first requested on, and
 	// no report_public_key or the hunt's own) returns that hunt rather than
 	// starting another, and Uploads.DeleteUpload refuses those uploads. Once an
-	// upload passes its expire_time, both a request over it and deleting it fail
-	// with NOT_FOUND instead. A request over the same uploads whose model
-	// resolves to any other version fails with FAILED_PRECONDITION. A request
-	// with a different report_public_key, including a key for a hunt that has
-	// none, also fails with FAILED_PRECONDITION. Until the harness serves
+	// upload the hunt holds passes its expire_time, both a request over it and
+	// deleting it fail with NOT_FOUND instead. A request over the same uploads
+	// whose model resolves to any other version fails with FAILED_PRECONDITION. A
+	// request with a different report_public_key, including a key for a hunt that
+	// has none, also fails with FAILED_PRECONDITION. Until the harness serves
 	// report_public_key, a request carrying one fails with UNIMPLEMENTED instead,
 	// whatever key the hunt holds.
 	//
