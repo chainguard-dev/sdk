@@ -223,12 +223,13 @@ type Upload struct {
 	DisplayName string `protobuf:"bytes,12,opt,name=display_name,json=displayName,proto3" json:"display_name,omitempty"`
 	// expire_time is when the upload and its bundle are due for deletion: 30
 	// days after create_time, or 24 hours for an upload still
-	// UPLOAD_STATUS_PENDING. A hunt keeps its uploads from CreateHunt until it
-	// reaches HUNT_PHASE_IN_REVIEW or ends. Requesting a hunt doesn't extend it.
+	// UPLOAD_STATUS_PENDING. Requesting a hunt doesn't extend it. After it,
+	// the upload reads as NOT_FOUND, though a started hunt can still be using the
+	// bundle.
 	ExpireTime *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=expire_time,json=expireTime,proto3" json:"expire_time,omitempty"`
 	// hunts are every hunt over the upload, newest first, as ListHuntOperations
-	// lists them with upload_id set. Not paged: an upload lives at most 30 days.
-	// Anyone who can read the upload sees them.
+	// lists them with upload_id set. Not paged: an upload is listed for at most
+	// 30 days. Anyone who can read the upload sees them.
 	//
 	// It's empty on every upload until the harness fills it, so an empty list
 	// doesn't mean the upload has no hunts.

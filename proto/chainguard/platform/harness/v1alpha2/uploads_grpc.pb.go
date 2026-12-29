@@ -126,7 +126,7 @@ type UploadsClient interface {
 	UpdateUpload(ctx context.Context, in *UpdateUploadRequest, opts ...grpc.CallOption) (*Upload, error)
 	// DeleteUpload deletes an upload for good. It fails with FAILED_PRECONDITION
 	// while a hunt over the upload is HUNT_PHASE_QUEUED, HUNT_PHASE_PREPARING or
-	// HUNT_PHASE_RUNNING.
+	// HUNT_PHASE_RUNNING, and with NOT_FOUND once the upload expires.
 	//
 	// Afterward the upload reads as NOT_FOUND, its bundle is deleted within 6
 	// hours, and hunts that used it still list its id.
@@ -314,7 +314,7 @@ type UploadsServer interface {
 	UpdateUpload(context.Context, *UpdateUploadRequest) (*Upload, error)
 	// DeleteUpload deletes an upload for good. It fails with FAILED_PRECONDITION
 	// while a hunt over the upload is HUNT_PHASE_QUEUED, HUNT_PHASE_PREPARING or
-	// HUNT_PHASE_RUNNING.
+	// HUNT_PHASE_RUNNING, and with NOT_FOUND once the upload expires.
 	//
 	// Afterward the upload reads as NOT_FOUND, its bundle is deleted within 6
 	// hours, and hunts that used it still list its id.

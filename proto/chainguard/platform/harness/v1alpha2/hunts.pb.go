@@ -40,9 +40,10 @@ const (
 	// hunt can be cancelled.
 	HuntPhase_HUNT_PHASE_QUEUED HuntPhase = 1
 	// Started: getting its VM ready, researching the source and planning the
-	// lab.
+	// lab. Some hunts also set up the lab in this phase.
 	HuntPhase_HUNT_PHASE_PREPARING HuntPhase = 2
-	// Setting up the lab, hunting and writing the report.
+	// Setting up the lab, if it isn't ready yet, then hunting and writing the
+	// report.
 	HuntPhase_HUNT_PHASE_RUNNING HuntPhase = 3
 	// The run finished and Chainguard is reviewing the report. The hunt no
 	// longer holds its uploads, but Operation.done is still false.
@@ -257,8 +258,8 @@ type isCreateHuntRequest_Models interface {
 type CreateHuntRequest_Model struct {
 	// model is the name or alias of a model ListHuntModels returns for the
 	// organization. It resolves to the model's name when the hunt is created,
-	// and HuntMetadata.model records it. An empty value uses default_model.
-	// Any other value fails with INVALID_ARGUMENT.
+	// and HuntMetadata.model starts as that name. An empty value uses
+	// default_model. Any other value fails with INVALID_ARGUMENT.
 	Model string `protobuf:"bytes,4,opt,name=model,proto3,oneof"`
 }
 
@@ -339,7 +340,8 @@ type HuntMetadata struct {
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// update_time is when the hunt last changed.
 	UpdateTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=update_time,json=updateTime,proto3" json:"update_time,omitempty"`
-	// model is the exact model version the hunt runs. Never empty.
+	// model is the exact model version the hunt runs. Never empty. Chainguard
+	// can change it from the one requested, for example to a newer version.
 	Model string `protobuf:"bytes,8,opt,name=model,proto3" json:"model,omitempty"`
 	// display_name is the hunt's label. Never empty:
 	// CreateHuntRequest.display_name gives the default.

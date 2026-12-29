@@ -43,15 +43,17 @@ service Hunts {
   // starts it.
   //
   // A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-  // While it does, the same request (the same uploads in any order, the same
-  // resolved model, and no report_public_key or the hunt's own) returns that
-  // hunt rather than starting another, and Uploads.DeleteUpload refuses those
-  // uploads. A request over the same uploads with a different resolved model
-  // fails with FAILED_PRECONDITION. Until the harness enforces that, it starts
-  // another hunt instead. A request with a different report_public_key,
-  // including a key for a hunt that has none, also fails with
-  // FAILED_PRECONDITION. Until the harness serves report_public_key, a request
-  // carrying one fails with UNIMPLEMENTED instead, whatever key the hunt holds.
+  // While it does, the same request (the same uploads in any order, a model
+  // that resolves to the version the hunt runs or was first requested on, and
+  // no report_public_key or the hunt's own) returns that hunt rather than
+  // starting another, and Uploads.DeleteUpload refuses those uploads. Once an
+  // upload passes its expire_time, both a request over it and deleting it fail
+  // with NOT_FOUND instead. A request over the same uploads whose model
+  // resolves to any other version fails with FAILED_PRECONDITION. A request
+  // with a different report_public_key, including a key for a hunt that has
+  // none, also fails with FAILED_PRECONDITION. Until the harness serves
+  // report_public_key, a request carrying one fails with UNIMPLEMENTED instead,
+  // whatever key the hunt holds.
   //
   // It fails with PERMISSION_DENIED for an organization not enabled for the
   // harness. Each field's comment lists the errors for that field.
@@ -222,8 +224,8 @@ message CreateHuntRequest {
   oneof models {
     // model is the name or alias of a model ListHuntModels returns for the
     // organization. It resolves to the model's name when the hunt is created,
-    // and HuntMetadata.model records it. An empty value uses default_model.
-    // Any other value fails with INVALID_ARGUMENT.
+    // and HuntMetadata.model starts as that name. An empty value uses
+    // default_model. Any other value fails with INVALID_ARGUMENT.
     string model = 4;
 
     // Field 5 is reserved for running several models in one request.
@@ -297,7 +299,8 @@ message HuntMetadata {
   // update_time is when the hunt last changed.
   google.protobuf.Timestamp update_time = 7;
 
-  // model is the exact model version the hunt runs. Never empty.
+  // model is the exact model version the hunt runs. Never empty. Chainguard
+  // can change it from the one requested, for example to a newer version.
   string model = 8;
 
   // display_name is the hunt's label. Never empty:
@@ -503,9 +506,10 @@ enum HuntPhase {
   // hunt can be cancelled.
   HUNT_PHASE_QUEUED = 1;
   // Started: getting its VM ready, researching the source and planning the
-  // lab.
+  // lab. Some hunts also set up the lab in this phase.
   HUNT_PHASE_PREPARING = 2;
-  // Setting up the lab, hunting and writing the report.
+  // Setting up the lab, if it isn't ready yet, then hunting and writing the
+  // report.
   HUNT_PHASE_RUNNING = 3;
   // The run finished and Chainguard is reviewing the report. The hunt no
   // longer holds its uploads, but Operation.done is still false.
