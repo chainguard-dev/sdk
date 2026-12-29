@@ -249,6 +249,7 @@ const (
 	WorkflowRuns_ListJobAttempts_FullMethodName      = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/ListJobAttempts"
 	WorkflowRuns_GetExecTree_FullMethodName          = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/GetExecTree"
 	WorkflowRuns_DownloadJobOutput_FullMethodName    = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/DownloadJobOutput"
+	WorkflowRuns_RerunJob_FullMethodName             = "/chainguard.platform.sandbox.v1alpha1.workflowrun.WorkflowRuns/RerunJob"
 )
 
 // WorkflowRunsClient is the client API for WorkflowRuns service.
@@ -604,6 +605,15 @@ type WorkflowRunsClient interface {
 	// counting one at a time per organization; UNIMPLEMENTED when the
 	// deployment reads no outputs.
 	DownloadJobOutput(ctx context.Context, in *DownloadJobOutputRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[DownloadJobOutputResponse], error)
+	// Requests a rerun of one job in a running WorkflowRun. Success means the
+	// request was recorded. The worker creates the attempt asynchronously.
+	// Requires both sandbox.run.create and sandbox.run.cancel.
+	//
+	// NOT_FOUND if the workflow or job is unknown. FAILED_PRECONDITION if the
+	// workflow is not running, cancellation was requested, or the job is a
+	// planner or was not instantiated. ALREADY_EXISTS if the request ID was
+	// used for another job. UNIMPLEMENTED when job reruns are disabled.
+	RerunJob(ctx context.Context, in *RerunJobRequest, opts ...grpc.CallOption) (*RerunJobResponse, error)
 }
 
 type workflowRunsClient struct {
@@ -842,6 +852,16 @@ func (c *workflowRunsClient) DownloadJobOutput(ctx context.Context, in *Download
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type WorkflowRuns_DownloadJobOutputClient = grpc.ServerStreamingClient[DownloadJobOutputResponse]
+
+func (c *workflowRunsClient) RerunJob(ctx context.Context, in *RerunJobRequest, opts ...grpc.CallOption) (*RerunJobResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RerunJobResponse)
+	err := c.cc.Invoke(ctx, WorkflowRuns_RerunJob_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
 
 // WorkflowRunsServer is the server API for WorkflowRuns service.
 // All implementations must embed UnimplementedWorkflowRunsServer
@@ -1196,6 +1216,15 @@ type WorkflowRunsServer interface {
 	// counting one at a time per organization; UNIMPLEMENTED when the
 	// deployment reads no outputs.
 	DownloadJobOutput(*DownloadJobOutputRequest, grpc.ServerStreamingServer[DownloadJobOutputResponse]) error
+	// Requests a rerun of one job in a running WorkflowRun. Success means the
+	// request was recorded. The worker creates the attempt asynchronously.
+	// Requires both sandbox.run.create and sandbox.run.cancel.
+	//
+	// NOT_FOUND if the workflow or job is unknown. FAILED_PRECONDITION if the
+	// workflow is not running, cancellation was requested, or the job is a
+	// planner or was not instantiated. ALREADY_EXISTS if the request ID was
+	// used for another job. UNIMPLEMENTED when job reruns are disabled.
+	RerunJob(context.Context, *RerunJobRequest) (*RerunJobResponse, error)
 	mustEmbedUnimplementedWorkflowRunsServer()
 }
 
@@ -1271,6 +1300,9 @@ func (UnimplementedWorkflowRunsServer) GetExecTree(context.Context, *GetExecTree
 }
 func (UnimplementedWorkflowRunsServer) DownloadJobOutput(*DownloadJobOutputRequest, grpc.ServerStreamingServer[DownloadJobOutputResponse]) error {
 	return status.Error(codes.Unimplemented, "method DownloadJobOutput not implemented")
+}
+func (UnimplementedWorkflowRunsServer) RerunJob(context.Context, *RerunJobRequest) (*RerunJobResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RerunJob not implemented")
 }
 func (UnimplementedWorkflowRunsServer) mustEmbedUnimplementedWorkflowRunsServer() {}
 func (UnimplementedWorkflowRunsServer) testEmbeddedByValue()                      {}
@@ -1682,6 +1714,24 @@ func _WorkflowRuns_DownloadJobOutput_Handler(srv interface{}, stream grpc.Server
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type WorkflowRuns_DownloadJobOutputServer = grpc.ServerStreamingServer[DownloadJobOutputResponse]
 
+func _WorkflowRuns_RerunJob_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RerunJobRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(WorkflowRunsServer).RerunJob(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: WorkflowRuns_RerunJob_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(WorkflowRunsServer).RerunJob(ctx, req.(*RerunJobRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // WorkflowRuns_ServiceDesc is the grpc.ServiceDesc for WorkflowRuns service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1772,6 +1822,10 @@ var WorkflowRuns_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetExecTree",
 			Handler:    _WorkflowRuns_GetExecTree_Handler,
+		},
+		{
+			MethodName: "RerunJob",
+			Handler:    _WorkflowRuns_RerunJob_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

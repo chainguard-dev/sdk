@@ -765,6 +765,34 @@ service WorkflowRuns {
       returns (stream DownloadJobOutputResponse) {
     option (google.api.method_signature) = "name,job,output";
   }
+
+  // Requests a rerun of one job in a running WorkflowRun. Success means the
+  // request was recorded. The worker creates the attempt asynchronously.
+  // Requires both sandbox.run.create and sandbox.run.cancel.
+  //
+  // NOT_FOUND if the workflow or job is unknown. FAILED_PRECONDITION if the
+  // workflow is not running, cancellation was requested, or the job is a
+  // planner or was not instantiated. ALREADY_EXISTS if the request ID was
+  // used for another job. UNIMPLEMENTED when job reruns are disabled.
+  rpc RerunJob(RerunJobRequest) returns (RerunJobResponse) {
+    option (google.api.http) = {
+      post: "/sandbox/v1alpha1/{name=instances/*/workflowRuns/*}:rerunJob"
+      body: "*"
+      additional_bindings {
+        post: "/sandbox/v1alpha1/{name=instances/*/runs/*/workflowRuns/*}:rerunJob"
+        body: "*"
+      }
+      additional_bindings {
+        post: "/v1/{name=instances/*/workflowRuns/*}:rerunJob"
+        body: "*"
+      }
+      additional_bindings {
+        post: "/v1/{name=instances/*/runs/*/workflowRuns/*}:rerunJob"
+        body: "*"
+      }
+    };
+    option (google.api.method_signature) = "name,job,request_id";
+  }
 }
 
 // Phase is the lifecycle position of a run at any grain — WorkflowRun,
@@ -4088,4 +4116,31 @@ message SourceAdmission {
   Context context = 4;
   chainguard.platform.sandbox.v1alpha1.digest.Digest input_digest = 5;
   uint32 version = 6;
+}
+
+// The request message for WorkflowRuns.RerunJob.
+message RerunJobRequest {
+  // Required. The canonical resource name of the WorkflowRun.
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference) = {
+      type: "sandbox.chainguard.dev/WorkflowRun"
+    }
+  ];
+
+  // Required. The exact JobRun.name. For a matrix, use the check name to
+  // rerun all instances or a resolved name such as "build/arm64" for one leg.
+  string job = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Required. A nonzero UUID unique within this WorkflowRun. Reuse the same
+  // ID and job when retrying the RPC, even if the workflow has since ended.
+  string request_id = 3 [(google.api.field_behavior) = REQUIRED];
+}
+
+// The response message for WorkflowRuns.RerunJob.
+message RerunJobResponse {
+  // The WorkflowRun in which to follow the requested job.
+  string workflow_run = 1 [(google.api.resource_reference) = {
+    type: "sandbox.chainguard.dev/WorkflowRun"
+  }];
 }
