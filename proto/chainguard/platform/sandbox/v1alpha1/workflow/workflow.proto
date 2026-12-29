@@ -163,6 +163,13 @@ message Plan {
   // its instances run, so this holds whatever the run's trust, and it never
   // writes.
   Caches caches = 8;
+
+  // Class name for the planner's guest, as in Job.resources. Empty inherits
+  // Workflow.resources.
+  string resources = 9;
+
+  // Set exactly when resources is "auto", as in Job.auto_resources.
+  AutoResources auto_resources = 10;
 }
 
 // Job is one node of the workflow DAG. A job runs its steps as a single action

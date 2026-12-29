@@ -689,7 +689,12 @@ type Plan struct {
 	// from a pool that only default-branch runs write. A planner decides what
 	// its instances run, so this holds whatever the run's trust, and it never
 	// writes.
-	Caches        *Caches `protobuf:"bytes,8,opt,name=caches,proto3" json:"caches,omitempty"`
+	Caches *Caches `protobuf:"bytes,8,opt,name=caches,proto3" json:"caches,omitempty"`
+	// Class name for the planner's guest, as in Job.resources. Empty inherits
+	// Workflow.resources.
+	Resources string `protobuf:"bytes,9,opt,name=resources,proto3" json:"resources,omitempty"`
+	// Set exactly when resources is "auto", as in Job.auto_resources.
+	AutoResources *AutoResources `protobuf:"bytes,10,opt,name=auto_resources,json=autoResources,proto3" json:"auto_resources,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -776,6 +781,20 @@ func (x *Plan) GetOutputs() map[string]*Output {
 func (x *Plan) GetCaches() *Caches {
 	if x != nil {
 		return x.Caches
+	}
+	return nil
+}
+
+func (x *Plan) GetResources() string {
+	if x != nil {
+		return x.Resources
+	}
+	return ""
+}
+
+func (x *Plan) GetAutoResources() *AutoResources {
+	if x != nil {
+		return x.AutoResources
 	}
 	return nil
 }
@@ -2518,7 +2537,7 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"\n" +
 	"os_version\x18\x04 \x01(\tR\tosVersion\x12\x1f\n" +
 	"\vos_features\x18\x05 \x03(\tR\n" +
-	"osFeatures\"\x94\x05\n" +
+	"osFeatures\"\x97\x06\n" +
 	"\x04Plan\x12\\\n" +
 	"\venvironment\x18\x01 \x01(\v2:.chainguard.platform.sandbox.v1alpha1.workflow.EnvironmentR\venvironment\x12\x10\n" +
 	"\x03cmd\x18\x02 \x03(\tR\x03cmd\x12+\n" +
@@ -2527,7 +2546,10 @@ const file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_rawDesc 
 	"\x06egress\x18\x05 \x03(\tR\x06egress\x12c\n" +
 	"\regress_policy\x18\x06 \x01(\x0e2>.chainguard.platform.sandbox.v1alpha1.workflow.EgressViolationR\fegressPolicy\x12Z\n" +
 	"\aoutputs\x18\a \x03(\v2@.chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntryR\aoutputs\x12M\n" +
-	"\x06caches\x18\b \x01(\v25.chainguard.platform.sandbox.v1alpha1.workflow.CachesR\x06caches\x1aq\n" +
+	"\x06caches\x18\b \x01(\v25.chainguard.platform.sandbox.v1alpha1.workflow.CachesR\x06caches\x12\x1c\n" +
+	"\tresources\x18\t \x01(\tR\tresources\x12c\n" +
+	"\x0eauto_resources\x18\n" +
+	" \x01(\v2<.chainguard.platform.sandbox.v1alpha1.workflow.AutoResourcesR\rautoResources\x1aq\n" +
 	"\fOutputsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12K\n" +
 	"\x05value\x18\x02 \x01(\v25.chainguard.platform.sandbox.v1alpha1.workflow.OutputR\x05value:\x028\x01\"\xfb\x10\n" +
@@ -2784,56 +2806,57 @@ var file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_depIdxs = 
 	4,  // 9: chainguard.platform.sandbox.v1alpha1.workflow.Plan.egress_policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.EgressViolation
 	29, // 10: chainguard.platform.sandbox.v1alpha1.workflow.Plan.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry
 	14, // 11: chainguard.platform.sandbox.v1alpha1.workflow.Plan.caches:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches
-	19, // 12: chainguard.platform.sandbox.v1alpha1.workflow.Job.environment:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment
-	21, // 13: chainguard.platform.sandbox.v1alpha1.workflow.Job.inputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.JobInput
-	25, // 14: chainguard.platform.sandbox.v1alpha1.workflow.Job.steps:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step
-	30, // 15: chainguard.platform.sandbox.v1alpha1.workflow.Job.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
-	18, // 16: chainguard.platform.sandbox.v1alpha1.workflow.Job.foreach:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach
-	31, // 17: chainguard.platform.sandbox.v1alpha1.workflow.Job.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
-	43, // 18: chainguard.platform.sandbox.v1alpha1.workflow.Job.timeout:type_name -> google.protobuf.Duration
-	2,  // 19: chainguard.platform.sandbox.v1alpha1.workflow.Job.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
-	3,  // 20: chainguard.platform.sandbox.v1alpha1.workflow.Job.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.NetworkMode
-	4,  // 21: chainguard.platform.sandbox.v1alpha1.workflow.Job.egress_policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.EgressViolation
-	17, // 22: chainguard.platform.sandbox.v1alpha1.workflow.Job.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
-	5,  // 23: chainguard.platform.sandbox.v1alpha1.workflow.Job.github_token:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.GitHubTokenAccess
-	2,  // 24: chainguard.platform.sandbox.v1alpha1.workflow.Job.triggers:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
-	14, // 25: chainguard.platform.sandbox.v1alpha1.workflow.Job.caches:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches
-	32, // 26: chainguard.platform.sandbox.v1alpha1.workflow.Job.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry
-	7,  // 27: chainguard.platform.sandbox.v1alpha1.workflow.Job.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
-	1,  // 28: chainguard.platform.sandbox.v1alpha1.workflow.Job.policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
-	12, // 29: chainguard.platform.sandbox.v1alpha1.workflow.Job.snapshot:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot
-	33, // 30: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.VariablesEntry
-	34, // 31: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry
-	16, // 32: chainguard.platform.sandbox.v1alpha1.workflow.Caches.directories:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CacheDirectory
-	35, // 33: chainguard.platform.sandbox.v1alpha1.workflow.Caches.keyed:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry
-	36, // 34: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.entries:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
-	40, // 35: chainguard.platform.sandbox.v1alpha1.workflow.Environment.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
-	20, // 36: chainguard.platform.sandbox.v1alpha1.workflow.Environment.services:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service
-	44, // 37: chainguard.platform.sandbox.v1alpha1.workflow.Environment.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
-	41, // 38: chainguard.platform.sandbox.v1alpha1.workflow.Service.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
-	22, // 39: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.git:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Git
-	23, // 40: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.dataplane:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
-	42, // 41: chainguard.platform.sandbox.v1alpha1.workflow.Step.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
-	11, // 42: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job
-	10, // 43: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan
-	8,  // 44: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass
-	24, // 45: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
-	24, // 46: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
-	13, // 47: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	13, // 48: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	15, // 49: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
-	17, // 50: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
-	37, // 51: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
-	43, // 52: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.timeout:type_name -> google.protobuf.Duration
-	38, // 53: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
-	39, // 54: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
-	7,  // 55: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
-	13, // 56: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
-	57, // [57:57] is the sub-list for method output_type
-	57, // [57:57] is the sub-list for method input_type
-	57, // [57:57] is the sub-list for extension type_name
-	57, // [57:57] is the sub-list for extension extendee
-	0,  // [0:57] is the sub-list for field type_name
+	7,  // 12: chainguard.platform.sandbox.v1alpha1.workflow.Plan.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
+	19, // 13: chainguard.platform.sandbox.v1alpha1.workflow.Job.environment:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment
+	21, // 14: chainguard.platform.sandbox.v1alpha1.workflow.Job.inputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.JobInput
+	25, // 15: chainguard.platform.sandbox.v1alpha1.workflow.Job.steps:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step
+	30, // 16: chainguard.platform.sandbox.v1alpha1.workflow.Job.outputs:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry
+	18, // 17: chainguard.platform.sandbox.v1alpha1.workflow.Job.foreach:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach
+	31, // 18: chainguard.platform.sandbox.v1alpha1.workflow.Job.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.VariablesEntry
+	43, // 19: chainguard.platform.sandbox.v1alpha1.workflow.Job.timeout:type_name -> google.protobuf.Duration
+	2,  // 20: chainguard.platform.sandbox.v1alpha1.workflow.Job.trigger:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
+	3,  // 21: chainguard.platform.sandbox.v1alpha1.workflow.Job.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.NetworkMode
+	4,  // 22: chainguard.platform.sandbox.v1alpha1.workflow.Job.egress_policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.EgressViolation
+	17, // 23: chainguard.platform.sandbox.v1alpha1.workflow.Job.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
+	5,  // 24: chainguard.platform.sandbox.v1alpha1.workflow.Job.github_token:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.GitHubTokenAccess
+	2,  // 25: chainguard.platform.sandbox.v1alpha1.workflow.Job.triggers:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Trigger
+	14, // 26: chainguard.platform.sandbox.v1alpha1.workflow.Job.caches:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches
+	32, // 27: chainguard.platform.sandbox.v1alpha1.workflow.Job.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry
+	7,  // 28: chainguard.platform.sandbox.v1alpha1.workflow.Job.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
+	1,  // 29: chainguard.platform.sandbox.v1alpha1.workflow.Job.policy:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CheckPolicy
+	12, // 30: chainguard.platform.sandbox.v1alpha1.workflow.Job.snapshot:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot
+	33, // 31: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.VariablesEntry
+	34, // 32: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry
+	16, // 33: chainguard.platform.sandbox.v1alpha1.workflow.Caches.directories:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.CacheDirectory
+	35, // 34: chainguard.platform.sandbox.v1alpha1.workflow.Caches.keyed:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry
+	36, // 35: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.entries:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance
+	40, // 36: chainguard.platform.sandbox.v1alpha1.workflow.Environment.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Environment.VariablesEntry
+	20, // 37: chainguard.platform.sandbox.v1alpha1.workflow.Environment.services:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service
+	44, // 38: chainguard.platform.sandbox.v1alpha1.workflow.Environment.kernel_modules:type_name -> chainguard.platform.sandbox.v1alpha1.environment.KernelModules
+	41, // 39: chainguard.platform.sandbox.v1alpha1.workflow.Service.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Service.VarsEntry
+	22, // 40: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.git:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Git
+	23, // 41: chainguard.platform.sandbox.v1alpha1.workflow.JobInput.dataplane:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Dataplane
+	42, // 42: chainguard.platform.sandbox.v1alpha1.workflow.Step.variables:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Step.VariablesEntry
+	11, // 43: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.JobsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Job
+	10, // 44: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.PlansEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Plan
+	8,  // 45: chainguard.platform.sandbox.v1alpha1.workflow.Workflow.ResourceClassesEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.ResourceClass
+	24, // 46: chainguard.platform.sandbox.v1alpha1.workflow.Plan.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
+	24, // 47: chainguard.platform.sandbox.v1alpha1.workflow.Job.OutputsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Output
+	13, // 48: chainguard.platform.sandbox.v1alpha1.workflow.Job.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	13, // 49: chainguard.platform.sandbox.v1alpha1.workflow.Snapshot.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	15, // 50: chainguard.platform.sandbox.v1alpha1.workflow.Caches.KeyedEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.KeyedCache
+	17, // 51: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.when:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.When
+	37, // 52: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.vars:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.VarsEntry
+	43, // 53: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.timeout:type_name -> google.protobuf.Duration
+	38, // 54: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.network:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.Network
+	39, // 55: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.bindings:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry
+	7,  // 56: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.auto_resources:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.AutoResources
+	13, // 57: chainguard.platform.sandbox.v1alpha1.workflow.Foreach.Instance.BindingsEntry.value:type_name -> chainguard.platform.sandbox.v1alpha1.workflow.Binding
+	58, // [58:58] is the sub-list for method output_type
+	58, // [58:58] is the sub-list for method input_type
+	58, // [58:58] is the sub-list for extension type_name
+	58, // [58:58] is the sub-list for extension extendee
+	0,  // [0:58] is the sub-list for field type_name
 }
 
 func init() { file_chainguard_platform_sandbox_v1alpha1_workflow_workflow_proto_init() }

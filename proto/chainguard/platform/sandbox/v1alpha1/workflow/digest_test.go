@@ -80,3 +80,36 @@ func TestContentDigestGolden(t *testing.T) {
 		t.Errorf("recomputed digest (-want, +got):\n%s", diff)
 	}
 }
+
+// TestPlanContentDigestGolden pins the content address of a document whose
+// plan names no resources. It was computed with a schema that has no
+// Plan.resources, so it holds the field to costing such a document nothing.
+func TestPlanContentDigestGolden(t *testing.T) {
+	got, err := workflowv1alpha1.ContentDigest(&workflowv1alpha1.Workflow{
+		Name:      "golden",
+		Resources: "large",
+		Plans: map[string]*workflowv1alpha1.Plan{
+			"shards": {
+				Environment: &workflowv1alpha1.Environment{Packages: []string{"go"}},
+				Cmd:         []string{"go", "run", "./plan"},
+				Caches:      &workflowv1alpha1.Caches{Builtins: []string{"gobuild"}},
+			},
+		},
+		Jobs: map[string]*workflowv1alpha1.Job{
+			"test": {
+				Foreach: &workflowv1alpha1.Foreach{Plan: new("shards")},
+				Steps:   []*workflowv1alpha1.Step{{Cmd: []string{"go", "test", "./..."}}},
+			},
+		},
+	})
+	if err != nil {
+		t.Fatalf("ContentDigest: %v", err)
+	}
+	want := &digestv1alpha1.Digest{
+		Hash:      "e8abc9ee4a05e0cd03f807afa8ffc15cd2406dedcedc1eff2ff988b9c4f2df5c",
+		SizeBytes: 100,
+	}
+	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
+		t.Errorf("golden digest (-want, +got):\n%s", diff)
+	}
+}
