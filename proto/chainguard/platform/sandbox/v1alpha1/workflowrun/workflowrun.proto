@@ -3261,6 +3261,11 @@ message PlanRunRequest {
     // Required. The check's authored name.
     string check = 2 [(google.api.field_behavior) = REQUIRED];
   }
+
+  // Optional. Literal values for params declared by the executing workflows.
+  // At most 50 entries and 16 KiB total across names and values. The plan
+  // stores these values in job variables. Do not supply secrets.
+  map<string, string> inputs = 8 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request message for WorkflowRuns.RerunRun.
