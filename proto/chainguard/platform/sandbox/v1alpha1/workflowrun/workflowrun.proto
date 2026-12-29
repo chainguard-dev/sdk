@@ -378,7 +378,8 @@ service WorkflowRuns {
   // for the instance, repository, and ref. Older cron occurrences at that
   // SHA qualify.
   // INVALID_ARGUMENT for a
-  // `run_id` on a pull request's Run. UNIMPLEMENTED for a pull request's
+  // `run_id` on a pull request's Run, or `only_if_current` on any other Run.
+  // UNIMPLEMENTED for a pull request's
   // Run when the deployment does not reach the GitHub reconciler. It takes
   // CreateRun's authorization.
   rpc RerunRun(RerunRunRequest) returns (Run) {
@@ -3276,6 +3277,15 @@ message RerunRunRequest {
   // Refused for a pull request's Run, whose rerun the GitHub reconciler
   // creates and names.
   string run_id = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. For a pull request, rerun only while name is its current Run.
+  // The reconciler drops the request if a replacement already exists when
+  // it processes the request, even if the replacement has finished or is
+  // waiting for approval. A dropped request succeeds without starting a Run.
+  // This prevents a retry of an old finding from retrying its replacement.
+  // Refused for a Run that is not of a pull request. By default, the request
+  // reruns the head's newest Run once it has finished.
+  bool only_if_current = 3 [(google.api.field_behavior) = OPTIONAL];
 }
 
 // The request message for WorkflowRuns.ApproveRun.

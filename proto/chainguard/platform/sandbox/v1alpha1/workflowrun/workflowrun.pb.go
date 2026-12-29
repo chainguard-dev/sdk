@@ -6519,7 +6519,15 @@ type RerunRunRequest struct {
 	// Optional. The new Run's id, under CreateRunRequest.run_id's rules.
 	// Refused for a pull request's Run, whose rerun the GitHub reconciler
 	// creates and names.
-	RunId         string `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	RunId string `protobuf:"bytes,2,opt,name=run_id,json=runId,proto3" json:"run_id,omitempty"`
+	// Optional. For a pull request, rerun only while name is its current Run.
+	// The reconciler drops the request if a replacement already exists when
+	// it processes the request, even if the replacement has finished or is
+	// waiting for approval. A dropped request succeeds without starting a Run.
+	// This prevents a retry of an old finding from retrying its replacement.
+	// Refused for a Run that is not of a pull request. By default, the request
+	// reruns the head's newest Run once it has finished.
+	OnlyIfCurrent bool `protobuf:"varint,3,opt,name=only_if_current,json=onlyIfCurrent,proto3" json:"only_if_current,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6566,6 +6574,13 @@ func (x *RerunRunRequest) GetRunId() string {
 		return x.RunId
 	}
 	return ""
+}
+
+func (x *RerunRunRequest) GetOnlyIfCurrent() bool {
+	if x != nil {
+		return x.OnlyIfCurrent
+	}
+	return false
 }
 
 // The request message for WorkflowRuns.ApproveRun.
@@ -11007,11 +11022,12 @@ const file_chainguard_platform_sandbox_v1alpha1_workflowrun_workflowrun_proto_ra
 	"\x06run_id\x18\a \x01(\tB\x04\xe2A\x01\x01R\x05runId\x1aM\n" +
 	"\rCheckSelector\x12 \n" +
 	"\bworkflow\x18\x01 \x01(\tB\x04\xe2A\x01\x01R\bworkflow\x12\x1a\n" +
-	"\x05check\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05check\"g\n" +
+	"\x05check\x18\x02 \x01(\tB\x04\xe2A\x01\x02R\x05check\"\x95\x01\n" +
 	"\x0fRerunRunRequest\x127\n" +
 	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
 	"\x1asandbox.chainguard.dev/RunR\x04name\x12\x1b\n" +
-	"\x06run_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x05runId\"m\n" +
+	"\x06run_id\x18\x02 \x01(\tB\x04\xe2A\x01\x01R\x05runId\x12,\n" +
+	"\x0fonly_if_current\x18\x03 \x01(\bB\x04\xe2A\x01\x01R\ronlyIfCurrent\"m\n" +
 	"\x11ApproveRunRequest\x127\n" +
 	"\x04name\x18\x01 \x01(\tB#\xe2A\x01\x02\xfaA\x1c\n" +
 	"\x1asandbox.chainguard.dev/RunR\x04name\x12\x1f\n" +

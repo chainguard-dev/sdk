@@ -420,7 +420,8 @@ type WorkflowRunsClient interface {
 	// for the instance, repository, and ref. Older cron occurrences at that
 	// SHA qualify.
 	// INVALID_ARGUMENT for a
-	// `run_id` on a pull request's Run. UNIMPLEMENTED for a pull request's
+	// `run_id` on a pull request's Run, or `only_if_current` on any other Run.
+	// UNIMPLEMENTED for a pull request's
 	// Run when the deployment does not reach the GitHub reconciler. It takes
 	// CreateRun's authorization.
 	RerunRun(ctx context.Context, in *RerunRunRequest, opts ...grpc.CallOption) (*Run, error)
@@ -1011,7 +1012,8 @@ type WorkflowRunsServer interface {
 	// for the instance, repository, and ref. Older cron occurrences at that
 	// SHA qualify.
 	// INVALID_ARGUMENT for a
-	// `run_id` on a pull request's Run. UNIMPLEMENTED for a pull request's
+	// `run_id` on a pull request's Run, or `only_if_current` on any other Run.
+	// UNIMPLEMENTED for a pull request's
 	// Run when the deployment does not reach the GitHub reconciler. It takes
 	// CreateRun's authorization.
 	RerunRun(context.Context, *RerunRunRequest) (*Run, error)
