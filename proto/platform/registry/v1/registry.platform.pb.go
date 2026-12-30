@@ -2129,11 +2129,19 @@ func (x *EolTagList) GetNextPageToken() string {
 	return ""
 }
 
+// TagHistoryFilter selects entries of a tag's history. A response has at most
+// 1000 entries. Which ones, when more match, depends on start and end:
+//   - neither: the newest entries, newest first.
+//   - end only: the newest entries before end, newest first.
+//   - start only, or both: any 1000 of the matching entries, in no guaranteed
+//     order. Sort them by update_timestamp.
 type TagHistoryFilter struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// tag UIDP to list history for.
-	ParentId      string                 `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
-	Start         *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	ParentId string `protobuf:"bytes,1,opt,name=parent_id,json=parentId,proto3" json:"parent_id,omitempty"`
+	// Return only entries at or after this time.
+	Start *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=start,proto3" json:"start,omitempty"`
+	// Return only entries before this time.
 	End           *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=end,proto3" json:"end,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
