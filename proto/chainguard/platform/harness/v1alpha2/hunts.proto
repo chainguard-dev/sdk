@@ -322,6 +322,11 @@ message HuntMetadata {
   // GetReportRequest.report_public_key.
   string customer_key_sha256 = 13;
 
+  // hunt_model describes the model the hunt runs, with the label to show a
+  // person. It stays set after the organization can no longer pick that model
+  // for a new hunt.
+  HuntModel hunt_model = 14;
+
   // Fields 11 and 12 are reserved for the application a hunt was created
   // from, and its version.
 }
@@ -466,22 +471,23 @@ message ListHuntModelsResponse {
   string default_model = 2;
 }
 
-// HuntModel describes one model a hunt may run on.
+// HuntModel describes a model that hunts run on.
 message HuntModel {
   // name is the exact model version, such as "claude-mythos-5-2". Unique within
-  // a response. Matches HuntMetadata.model.
+  // a ListHuntModelsResponse. Matches HuntMetadata.model.
   string name = 1;
 
   // alias is an optional floating shorthand for this model line, such as
-  // "mythos". When set, unique within a response and accepted by
-  // CreateHuntRequest.model.
+  // "mythos". When set, unique within a ListHuntModelsResponse.
+  // CreateHuntRequest.model accepts it for a model ListHuntModels returns.
   string alias = 2;
 
   // family is the model family for grouping, such as "claude" or "gemini". May
-  // not be unique.
+  // not be unique. Can be empty on a hunt whose model is no longer offered.
   string family = 3;
 
-  // display_name is the label to show a person, such as "Claude Mythos".
+  // display_name is the label to show a person, such as "Claude Mythos". Never
+  // empty: a model with no label has its name here.
   string display_name = 4;
 }
 
