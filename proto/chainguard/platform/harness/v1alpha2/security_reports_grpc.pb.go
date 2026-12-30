@@ -92,8 +92,8 @@ const (
 // wrote.
 //
 // No method makes a fix public. An approved fix goes to the advisory's private
-// fork, and stays there until a maintainer merges it and publishes the advisory
-// on GitHub.
+// fork, and stays private until a maintainer merges it on GitHub. That makes it
+// public, even before the advisory is published.
 type SecurityReportsClient interface {
 	// SubmitSecurityReport stores a report and queues its check. It returns the
 	// report at SECURITY_REPORT_STATE_CHECKING.
@@ -359,8 +359,8 @@ func (c *securityReportsClient) UpdateSecurityReportSettings(ctx context.Context
 // wrote.
 //
 // No method makes a fix public. An approved fix goes to the advisory's private
-// fork, and stays there until a maintainer merges it and publishes the advisory
-// on GitHub.
+// fork, and stays private until a maintainer merges it on GitHub. That makes it
+// public, even before the advisory is published.
 type SecurityReportsServer interface {
 	// SubmitSecurityReport stores a report and queues its check. It returns the
 	// report at SECURITY_REPORT_STATE_CHECKING.

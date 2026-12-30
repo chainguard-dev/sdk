@@ -1641,8 +1641,10 @@ type SecurityReport struct {
 	// ci is what the repository's own CI made of the fix. Unset when it was not
 	// run. ListSecurityReports leaves it out.
 	Ci *SecurityReportCiRun `protobuf:"bytes,23,opt,name=ci,proto3" json:"ci,omitempty"`
-	// advisory_text is a description to publish with the advisory. Empty when
-	// there is none. ListSecurityReports leaves it out.
+	// advisory_text is a draft of the advisory's public entry, for a maintainer
+	// to read and copy. It has the fields and the description to publish, and
+	// also how the affected versions are known, which is not to be published.
+	// Empty when there is none. ListSecurityReports leaves it out.
 	AdvisoryText string `protobuf:"bytes,24,opt,name=advisory_text,json=advisoryText,proto3" json:"advisory_text,omitempty"`
 	// shared is set for a report that the GitHub App read, which all of the
 	// repository's administrators share. A report that the caller submitted is

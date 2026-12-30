@@ -69,8 +69,8 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // wrote.
 //
 // No method makes a fix public. An approved fix goes to the advisory's private
-// fork, and stays there until a maintainer merges it and publishes the advisory
-// on GitHub.
+// fork, and stays private until a maintainer merges it on GitHub. That makes it
+// public, even before the advisory is published.
 service SecurityReports {
   // SubmitSecurityReport stores a report and queues its check. It returns the
   // report at SECURITY_REPORT_STATE_CHECKING.
@@ -577,8 +577,10 @@ message SecurityReport {
   // run. ListSecurityReports leaves it out.
   SecurityReportCiRun ci = 23 [(google.api.field_behavior) = OUTPUT_ONLY];
 
-  // advisory_text is a description to publish with the advisory. Empty when
-  // there is none. ListSecurityReports leaves it out.
+  // advisory_text is a draft of the advisory's public entry, for a maintainer
+  // to read and copy. It has the fields and the description to publish, and
+  // also how the affected versions are known, which is not to be published.
+  // Empty when there is none. ListSecurityReports leaves it out.
   string advisory_text = 24 [(google.api.field_behavior) = OUTPUT_ONLY];
 
   // shared is set for a report that the GitHub App read, which all of the
