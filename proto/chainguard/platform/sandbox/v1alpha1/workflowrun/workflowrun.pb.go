@@ -6408,10 +6408,10 @@ type PlanRunRequest struct {
 	// Required. The repository, in SourceContext.repository's form:
 	// `github.com/{owner}/{repo}`.
 	Repository string `protobuf:"bytes,2,opt,name=repository,proto3" json:"repository,omitempty"`
-	// Required. The full 40-character lowercase commit SHA to plan and test,
+	// Required. The full 40- or 64-character lowercase commit SHA to plan and test,
 	// the Run's SourceContext.revision. It must be on GitHub.
 	Revision string `protobuf:"bytes,3,opt,name=revision,proto3" json:"revision,omitempty"`
-	// Optional. The full 40-character lowercase commit SHA `when.changed`
+	// Optional. The full 40- or 64-character lowercase commit SHA `when.changed`
 	// gates diff `revision` against, through GitHub's three-dot compare. Empty,
 	// the plan has no diff, and a selected check with a `when.changed` gate
 	// fails it.

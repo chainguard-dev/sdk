@@ -3256,11 +3256,11 @@ message PlanRunRequest {
   // `github.com/{owner}/{repo}`.
   string repository = 2 [(google.api.field_behavior) = REQUIRED];
 
-  // Required. The full 40-character lowercase commit SHA to plan and test,
+  // Required. The full 40- or 64-character lowercase commit SHA to plan and test,
   // the Run's SourceContext.revision. It must be on GitHub.
   string revision = 3 [(google.api.field_behavior) = REQUIRED];
 
-  // Optional. The full 40-character lowercase commit SHA `when.changed`
+  // Optional. The full 40- or 64-character lowercase commit SHA `when.changed`
   // gates diff `revision` against, through GitHub's three-dot compare. Empty,
   // the plan has no diff, and a selected check with a `when.changed` gate
   // fails it.
