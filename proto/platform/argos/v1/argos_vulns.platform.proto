@@ -260,7 +260,8 @@ message VulnFilter {
   // matches only the filters that hold for that. Severity filters and
   // ordering ignore any score it shows: no severity_levels value matches
   // it, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered
-  // by severity. Default false.
+  // by severity. A partner caller that sets it is refused by ListForOrg
+  // with PERMISSION_DENIED. Default false.
   bool include_false_positives = 13 [(google.api.field_behavior) = OPTIONAL];
 }
 

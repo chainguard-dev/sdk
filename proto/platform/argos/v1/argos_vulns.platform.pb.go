@@ -850,7 +850,8 @@ type VulnFilter struct {
 	// matches only the filters that hold for that. Severity filters and
 	// ordering ignore any score it shows: no severity_levels value matches
 	// it, VULN_SEVERITY_LEVEL_UNSCORED included, and it is last when ordered
-	// by severity. Default false.
+	// by severity. A partner caller that sets it is refused by ListForOrg
+	// with PERMISSION_DENIED. Default false.
 	IncludeFalsePositives bool `protobuf:"varint,13,opt,name=include_false_positives,json=includeFalsePositives,proto3" json:"include_false_positives,omitempty"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
