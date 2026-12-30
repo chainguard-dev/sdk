@@ -55,8 +55,10 @@ type MatchImageRequest struct {
 	// "pkg:generic/python@3.13.5" or "pkg:deb/debian/nginx". Optional. When it
 	// maps to the main package of Chainguard images, those images rank higher.
 	// A system package that is not in the SBOM, or a purl that maps to no image
-	// main package, is ignored. A value that is not a purl returns
-	// INVALID_ARGUMENT.
+	// main package, is ignored. A value that is not a purl, or that does not
+	// start with a lowercase "pkg:" followed by the type (such as "PKG:" or
+	// "pkg://"), returns INVALID_ARGUMENT. Take the program from the image
+	// config's Entrypoint or Cmd.
 	Entrypoint    *string `protobuf:"bytes,8,opt,name=entrypoint,proto3,oneof" json:"entrypoint,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
