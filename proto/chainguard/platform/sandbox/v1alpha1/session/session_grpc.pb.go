@@ -176,15 +176,17 @@ type SessionsClient interface {
 	// unsatisfiable consent is refused here rather than recorded and failing
 	// closed later: a hostname outside the forwarding catalog, or ORG for an
 	// entry with no org twin (claude), is INVALID_ARGUMENT; ORG for an entry
-	// whose org twin this deployment does not serve, or LAPTOP on a deployment
-	// that serves no laptop endpoints, is UNIMPLEMENTED; ORG for github on a
-	// session whose tree was fetched anonymously or that has no github.com
-	// repository, LAPTOP for github on a session with no github.com repository
-	// or whose booted guest's git is not routed through the github hostname
-	// (`github_routed`), any change of cgr.dev on a booted guest that was
-	// wired without a cgr.dev endpoint (`endpoints`), and LAPTOP or OWNER for
-	// gcp on a booted guest wired without the owner's Google credentials
-	// (`gcp_wired`), are FAILED_PRECONDITION:
+	// whose org twin this deployment does not serve, LAPTOP on a deployment
+	// that serves no laptop endpoints, or SEAT for `oidc-identity` on a
+	// deployment that does not serve session identities, is UNIMPLEMENTED;
+	// ORG for github on a session whose tree was fetched anonymously or that
+	// has no github.com repository, LAPTOP for github on a session with no
+	// github.com repository or whose booted guest's git is not routed
+	// through the github hostname (`github_routed`), any change of cgr.dev
+	// on a booted guest that was wired without a cgr.dev endpoint
+	// (`endpoints`), and LAPTOP or OWNER for gcp on a booted guest wired
+	// without the owner's Google credentials (`gcp_wired`), are
+	// FAILED_PRECONDITION:
 	// an accepted change is one the guest can act on. A positive binding under
 	// a NONE the owner wrote is FAILED_PRECONDITION (that NONE is a host-wide
 	// deny and spends nothing); under a default NONE (revision 0, unbound) it
@@ -1074,15 +1076,17 @@ type SessionsServer interface {
 	// unsatisfiable consent is refused here rather than recorded and failing
 	// closed later: a hostname outside the forwarding catalog, or ORG for an
 	// entry with no org twin (claude), is INVALID_ARGUMENT; ORG for an entry
-	// whose org twin this deployment does not serve, or LAPTOP on a deployment
-	// that serves no laptop endpoints, is UNIMPLEMENTED; ORG for github on a
-	// session whose tree was fetched anonymously or that has no github.com
-	// repository, LAPTOP for github on a session with no github.com repository
-	// or whose booted guest's git is not routed through the github hostname
-	// (`github_routed`), any change of cgr.dev on a booted guest that was
-	// wired without a cgr.dev endpoint (`endpoints`), and LAPTOP or OWNER for
-	// gcp on a booted guest wired without the owner's Google credentials
-	// (`gcp_wired`), are FAILED_PRECONDITION:
+	// whose org twin this deployment does not serve, LAPTOP on a deployment
+	// that serves no laptop endpoints, or SEAT for `oidc-identity` on a
+	// deployment that does not serve session identities, is UNIMPLEMENTED;
+	// ORG for github on a session whose tree was fetched anonymously or that
+	// has no github.com repository, LAPTOP for github on a session with no
+	// github.com repository or whose booted guest's git is not routed
+	// through the github hostname (`github_routed`), any change of cgr.dev
+	// on a booted guest that was wired without a cgr.dev endpoint
+	// (`endpoints`), and LAPTOP or OWNER for gcp on a booted guest wired
+	// without the owner's Google credentials (`gcp_wired`), are
+	// FAILED_PRECONDITION:
 	// an accepted change is one the guest can act on. A positive binding under
 	// a NONE the owner wrote is FAILED_PRECONDITION (that NONE is a host-wide
 	// deny and spends nothing); under a default NONE (revision 0, unbound) it

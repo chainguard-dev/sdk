@@ -193,15 +193,17 @@ service Sessions {
   // unsatisfiable consent is refused here rather than recorded and failing
   // closed later: a hostname outside the forwarding catalog, or ORG for an
   // entry with no org twin (claude), is INVALID_ARGUMENT; ORG for an entry
-  // whose org twin this deployment does not serve, or LAPTOP on a deployment
-  // that serves no laptop endpoints, is UNIMPLEMENTED; ORG for github on a
-  // session whose tree was fetched anonymously or that has no github.com
-  // repository, LAPTOP for github on a session with no github.com repository
-  // or whose booted guest's git is not routed through the github hostname
-  // (`github_routed`), any change of cgr.dev on a booted guest that was
-  // wired without a cgr.dev endpoint (`endpoints`), and LAPTOP or OWNER for
-  // gcp on a booted guest wired without the owner's Google credentials
-  // (`gcp_wired`), are FAILED_PRECONDITION:
+  // whose org twin this deployment does not serve, LAPTOP on a deployment
+  // that serves no laptop endpoints, or SEAT for `oidc-identity` on a
+  // deployment that does not serve session identities, is UNIMPLEMENTED;
+  // ORG for github on a session whose tree was fetched anonymously or that
+  // has no github.com repository, LAPTOP for github on a session with no
+  // github.com repository or whose booted guest's git is not routed
+  // through the github hostname (`github_routed`), any change of cgr.dev
+  // on a booted guest that was wired without a cgr.dev endpoint
+  // (`endpoints`), and LAPTOP or OWNER for gcp on a booted guest wired
+  // without the owner's Google credentials (`gcp_wired`), are
+  // FAILED_PRECONDITION:
   // an accepted change is one the guest can act on. A positive binding under
   // a NONE the owner wrote is FAILED_PRECONDITION (that NONE is a host-wide
   // deny and spends nothing); under a default NONE (revision 0, unbound) it
@@ -2143,14 +2145,17 @@ message EndpointConsent {
     // the owner's GitHub account as LAPTOP describes. For chainguard, the
     // default: the guest acts as no one.
     NONE = 3;
-    // The owner's own Chainguard identity, delegated: the control plane
-    // exchanges the latest delegation grant the owner's forwarding attach
-    // uploaded (`AttachRequest.grant`) for tokens acting as the owner. Valid
-    // for the `chainguard` hostname alone, which takes only SEAT or NONE.
-    // Choosing it never overrides another hostname's source: registry pulls
-    // stay on whatever `cgr.dev` is set to. Unprefixed like ORG, LAPTOP,
-    // and NONE: `chainctl develop creds --source` and the JSON mapping
-    // spell a source by its value name, so one spelling holds for all four.
+    // The owner's seat. For `chainguard`, the owner's own Chainguard
+    // identity, delegated: the control plane exchanges the latest delegation
+    // grant the owner's forwarding attach uploaded (`AttachRequest.grant`)
+    // for tokens acting as the owner. For `oidc-identity`, the identities
+    // bound to the session (`EndpointConsent.bindings`), whose tokens the
+    // plane mints under the owner's seat. Valid for those two hostnames
+    // alone, each of which takes only SEAT or NONE. Choosing it never
+    // overrides another hostname's source: registry pulls stay on whatever
+    // `cgr.dev` is set to. Unprefixed like ORG, LAPTOP, and NONE: `chainctl
+    // develop creds --source` and the JSON mapping spell a source by its
+    // value name, so one spelling holds for all four.
     SEAT = 4; // protolint:disable:this ENUM_FIELD_NAMES_PREFIX
     // The owner's own credential, which the control plane holds for them:
     // for claude, the Claude login the owner enrolled in the plane's vault
@@ -2194,8 +2199,10 @@ message EndpointConsent {
   // App could serve asks the laptop's owner, whose answer writes such a
   // binding. A deny binding (neither fetch nor push)
   // keeps a covered repository off the laptop: its fetches go anonymously and
-  // its pushes are refused. A request no binding covers is unbound. Empty for
-  // a hostname that is not repository-scoped.
+  // its pushes are refused. A request no binding covers is unbound. For
+  // `oidc-identity`, each binding instead names an identity (see
+  // `Binding.scope`), under the source SEAT alone. Empty for any other
+  // hostname.
   repeated Binding bindings = 4 [(google.api.field_behavior) = OPTIONAL];
   // Output only. For `claude-connectors` alone: the claude.ai connector ids
   // the owner took back on this session (`SetEndpointConsentRequest
@@ -2211,18 +2218,22 @@ message EndpointConsent {
       [(google.api.field_behavior) = OUTPUT_ONLY];
 }
 
-// Binding is one scope of a repository-scoped endpoint (see
-// `EndpointConsent.bindings`).
+// Binding is one scope of a repository-scoped endpoint (`github`), or one
+// identity of `oidc-identity` (see `EndpointConsent.bindings`).
 message Binding {
-  // The scope: `owner/repo`, `owner/*`, or `*`. Segments are restricted to
-  // the characters GitHub allows in owner and repository names.
+  // The scope. For `github`: `owner/repo`, `owner/*`, or `*`, with segments
+  // restricted to the characters GitHub allows in owner and repository
+  // names. For `oidc-identity`: an `Identity`'s resource name,
+  // `instances/{instance}/identities/{identity}`, with `fetch` set and
+  // `push` unset; it cannot be a deny.
   string scope = 1;
-  // Fetch grants the read operations (`info/refs`, `git-upload-pack`).
+  // Fetch grants the read operations (`info/refs`, `git-upload-pack`). For
+  // an identity, it must be set.
   bool fetch = 2;
   // Push grants `git-receive-pack`. Only a repository-level scope may carry
   // it; an owner-level or host scope is fetch-only. Neither fetch nor push
-  // is a deny, spelled `-owner/repo`; only a repository-level scope may be
-  // denied.
+  // is a deny, spelled `-owner/repo` or `-owner/*`; the host scope `*` is
+  // never denied, since the source NONE turns the whole host off.
   bool push = 3;
   // Output only. Whether the binding was written while the instance's
   // `InstancePolicy.org_github` was BOUND and the hostname's source was ORG:
@@ -2600,15 +2611,16 @@ message SetEndpointConsentRequest {
     }
   ];
 
-  // Required. The endpoint's guest hostname, an entry of the forwarding
-  // catalog (`claude`, `github`, `cgr.dev`, `chainguard`).
+  // Required. The forwarding catalog entry to set: a guest hostname
+  // (`claude`, `github`, `cgr.dev`) or a consent name (`chainguard`,
+  // `oidc-identity`), among others.
   string hostname = 2 [(google.api.field_behavior) = REQUIRED];
 
   // The source to serve it from: ORG, LAPTOP, or NONE, or for `chainguard`
-  // SEAT or NONE (SEAT is valid for `chainguard` alone). Required unless a
-  // binding edit (`bindings`, `upsert_bindings`, or `remove_scopes`) is set,
-  // in which case an unspecified source leaves the hostname's source as it
-  // is and writes the bindings alone.
+  // and `oidc-identity` SEAT or NONE (SEAT is valid for those two alone).
+  // Required unless a binding edit (`bindings`, `upsert_bindings`, or
+  // `remove_scopes`) is set, in which case an unspecified source leaves the
+  // hostname's source as it is and writes the bindings alone.
   EndpointConsent.Source source = 3;
 
   // Optional. The hostname's bindings, written whole: the set replaces the

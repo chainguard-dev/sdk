@@ -527,14 +527,17 @@ const (
 	// the owner's GitHub account as LAPTOP describes. For chainguard, the
 	// default: the guest acts as no one.
 	EndpointConsent_NONE EndpointConsent_Source = 3
-	// The owner's own Chainguard identity, delegated: the control plane
-	// exchanges the latest delegation grant the owner's forwarding attach
-	// uploaded (`AttachRequest.grant`) for tokens acting as the owner. Valid
-	// for the `chainguard` hostname alone, which takes only SEAT or NONE.
-	// Choosing it never overrides another hostname's source: registry pulls
-	// stay on whatever `cgr.dev` is set to. Unprefixed like ORG, LAPTOP,
-	// and NONE: `chainctl develop creds --source` and the JSON mapping
-	// spell a source by its value name, so one spelling holds for all four.
+	// The owner's seat. For `chainguard`, the owner's own Chainguard
+	// identity, delegated: the control plane exchanges the latest delegation
+	// grant the owner's forwarding attach uploaded (`AttachRequest.grant`)
+	// for tokens acting as the owner. For `oidc-identity`, the identities
+	// bound to the session (`EndpointConsent.bindings`), whose tokens the
+	// plane mints under the owner's seat. Valid for those two hostnames
+	// alone, each of which takes only SEAT or NONE. Choosing it never
+	// overrides another hostname's source: registry pulls stay on whatever
+	// `cgr.dev` is set to. Unprefixed like ORG, LAPTOP, and NONE: `chainctl
+	// develop creds --source` and the JSON mapping spell a source by its
+	// value name, so one spelling holds for all four.
 	EndpointConsent_SEAT EndpointConsent_Source = 4 // protolint:disable:this ENUM_FIELD_NAMES_PREFIX
 	// The owner's own credential, which the control plane holds for them:
 	// for claude, the Claude login the owner enrolled in the plane's vault
@@ -5238,8 +5241,10 @@ type EndpointConsent struct {
 	// App could serve asks the laptop's owner, whose answer writes such a
 	// binding. A deny binding (neither fetch nor push)
 	// keeps a covered repository off the laptop: its fetches go anonymously and
-	// its pushes are refused. A request no binding covers is unbound. Empty for
-	// a hostname that is not repository-scoped.
+	// its pushes are refused. A request no binding covers is unbound. For
+	// `oidc-identity`, each binding instead names an identity (see
+	// `Binding.scope`), under the source SEAT alone. Empty for any other
+	// hostname.
 	Bindings []*Binding `protobuf:"bytes,4,rep,name=bindings,proto3" json:"bindings,omitempty"`
 	// Output only. For `claude-connectors` alone: the claude.ai connector ids
 	// the owner took back on this session (`SetEndpointConsentRequest
@@ -5321,19 +5326,23 @@ func (x *EndpointConsent) GetDeniedConnectors() []string {
 	return nil
 }
 
-// Binding is one scope of a repository-scoped endpoint (see
-// `EndpointConsent.bindings`).
+// Binding is one scope of a repository-scoped endpoint (`github`), or one
+// identity of `oidc-identity` (see `EndpointConsent.bindings`).
 type Binding struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The scope: `owner/repo`, `owner/*`, or `*`. Segments are restricted to
-	// the characters GitHub allows in owner and repository names.
+	// The scope. For `github`: `owner/repo`, `owner/*`, or `*`, with segments
+	// restricted to the characters GitHub allows in owner and repository
+	// names. For `oidc-identity`: an `Identity`'s resource name,
+	// `instances/{instance}/identities/{identity}`, with `fetch` set and
+	// `push` unset; it cannot be a deny.
 	Scope string `protobuf:"bytes,1,opt,name=scope,proto3" json:"scope,omitempty"`
-	// Fetch grants the read operations (`info/refs`, `git-upload-pack`).
+	// Fetch grants the read operations (`info/refs`, `git-upload-pack`). For
+	// an identity, it must be set.
 	Fetch bool `protobuf:"varint,2,opt,name=fetch,proto3" json:"fetch,omitempty"`
 	// Push grants `git-receive-pack`. Only a repository-level scope may carry
 	// it; an owner-level or host scope is fetch-only. Neither fetch nor push
-	// is a deny, spelled `-owner/repo`; only a repository-level scope may be
-	// denied.
+	// is a deny, spelled `-owner/repo` or `-owner/*`; the host scope `*` is
+	// never denied, since the source NONE turns the whole host off.
 	Push bool `protobuf:"varint,3,opt,name=push,proto3" json:"push,omitempty"`
 	// Output only. Whether the binding was written while the instance's
 	// `InstancePolicy.org_github` was BOUND and the hostname's source was ORG:
@@ -6425,14 +6434,15 @@ type SetEndpointConsentRequest struct {
 	// Required. The resource name, of the form
 	// `instances/{instance}/sessions/{session}`.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Required. The endpoint's guest hostname, an entry of the forwarding
-	// catalog (`claude`, `github`, `cgr.dev`, `chainguard`).
+	// Required. The forwarding catalog entry to set: a guest hostname
+	// (`claude`, `github`, `cgr.dev`) or a consent name (`chainguard`,
+	// `oidc-identity`), among others.
 	Hostname string `protobuf:"bytes,2,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	// The source to serve it from: ORG, LAPTOP, or NONE, or for `chainguard`
-	// SEAT or NONE (SEAT is valid for `chainguard` alone). Required unless a
-	// binding edit (`bindings`, `upsert_bindings`, or `remove_scopes`) is set,
-	// in which case an unspecified source leaves the hostname's source as it
-	// is and writes the bindings alone.
+	// and `oidc-identity` SEAT or NONE (SEAT is valid for those two alone).
+	// Required unless a binding edit (`bindings`, `upsert_bindings`, or
+	// `remove_scopes`) is set, in which case an unspecified source leaves the
+	// hostname's source as it is and writes the bindings alone.
 	Source EndpointConsent_Source `protobuf:"varint,3,opt,name=source,proto3,enum=chainguard.platform.sandbox.v1alpha1.session.EndpointConsent_Source" json:"source,omitempty"`
 	// Optional. The hostname's bindings, written whole: the set replaces the
 	// entry's bindings (an empty set clears them), so the record and the trail
