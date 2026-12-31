@@ -5302,9 +5302,9 @@ type CreateWorkflowRunRequest struct {
 	// SANDBOX service principal; other callers receive PERMISSION_DENIED. It
 	// is invalid without GitHub source context.
 	GithubHeadRevision string `protobuf:"bytes,15,opt,name=github_head_revision,json=githubHeadRevision,proto3" json:"github_head_revision,omitempty"`
-	// Optional. Sealed preparation recordings from the SANDBOX service
-	// principal. These are read references; producers write records directly to
-	// Loggie.
+	// Optional. Preparation recordings from the SANDBOX service principal, each
+	// open, or sealed with its digest. These are read references; producers
+	// write records directly to Loggie.
 	EventStreams []*EventStream `protobuf:"bytes,16,rep,name=event_streams,json=eventStreams,proto3" json:"event_streams,omitempty"`
 	// Optional. The trust ring admission decided, echoed onto the run's
 	// `trust`. Setting it requires the SANDBOX service principal; other
@@ -5893,8 +5893,9 @@ type CreateRunRequest struct {
 	SkippedWorkflows []*CreateRunRequest_SkippedWorkflow `protobuf:"bytes,15,rep,name=skipped_workflows,json=skippedWorkflows,proto3" json:"skipped_workflows,omitempty"`
 	// Optional. As CreateWorkflowRunRequest.github_head_revision.
 	GithubHeadRevision string `protobuf:"bytes,16,opt,name=github_head_revision,json=githubHeadRevision,proto3" json:"github_head_revision,omitempty"`
-	// Sealed preparation recordings from the SANDBOX service principal.
-	// References only: producers write events directly to Loggie.
+	// Preparation recordings from the SANDBOX service principal, each open, or
+	// sealed with its digest. References only: producers write events directly
+	// to Loggie.
 	EventStreams []*EventStream `protobuf:"bytes,17,rep,name=event_streams,json=eventStreams,proto3" json:"event_streams,omitempty"`
 	// Optional. As CreateWorkflowRunRequest.trust, stamped on every
 	// WorkflowRun the Run creates.
