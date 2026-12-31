@@ -327,6 +327,24 @@ message HuntMetadata {
   // for a new hunt.
   HuntModel hunt_model = 14;
 
+  // phase_changes is when the hunt entered each phase on the way to its
+  // current one, oldest first, with each phase at most once. A phase whose time
+  // wasn't recorded is left out, even the current one. If Chainguard reviews
+  // the report again, HUNT_PHASE_FAILED can move later or be replaced by
+  // HUNT_PHASE_SUCCEEDED, and HUNT_PHASE_SUCCEEDED can be removed, which
+  // returns the hunt to HUNT_PHASE_IN_REVIEW. That phase keeps the time the
+  // hunt first entered it.
+  repeated PhaseChange phase_changes = 16;
+
+  // PhaseChange is a phase and when the hunt entered it.
+  message PhaseChange {
+    // phase is the phase the hunt entered.
+    HuntPhase phase = 1;
+
+    // enter_time is when the hunt entered it.
+    google.protobuf.Timestamp enter_time = 2;
+  }
+
   // Fields 11 and 12 are reserved for the application a hunt was created
   // from, and its version.
 }
