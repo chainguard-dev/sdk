@@ -7,6 +7,7 @@ package chainguard.platform.harness.v1alpha2;
 
 import "annotations/auth.proto";
 import "annotations/mcp.proto";
+import "chainguard/platform/harness/v1alpha2/sources.proto";
 import "google/api/annotations.proto";
 import "google/api/field_behavior.proto";
 import "google/longrunning/operations.proto";
@@ -18,8 +19,8 @@ option java_multiple_files = true;
 option java_outer_classname = "HuntsProto";
 option java_package = "com.chainguard.platform.harness.v1alpha2";
 
-// Hunts requests hunts over a customer's uploads and follows them until they
-// end.
+// Hunts requests hunts over a customer's uploads and GitHub repositories, and
+// follows them until they end.
 //
 // A hunt is a long-running operation named "hunts/{hunt_id}", with a
 // HuntMetadata as its metadata. Operation.done is true once the hunt ends,
@@ -38,22 +39,24 @@ option java_package = "com.chainguard.platform.harness.v1alpha2";
 // More HUNT_PHASE_FAILED codes may be added. Treat one not listed here as a
 // failure.
 service Hunts {
-  // CreateHunt requests a hunt over one or more uploads and returns its
-  // operation. The hunt waits at HUNT_PHASE_QUEUED until a Chainguard operator
-  // starts it.
+  // CreateHunt requests a hunt over uploads, GitHub repositories, or both, and
+  // returns its operation. The hunt waits at HUNT_PHASE_QUEUED until a
+  // Chainguard operator starts it. Each repository in sources is fetched into
+  // an upload before the hunt starts.
   //
   // A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-  // While it does, the same request (the same uploads in any order, a model
-  // that resolves to the version the hunt runs or was first requested on, and
-  // no report_public_key or the hunt's own) returns that hunt rather than
-  // starting another, and Uploads.DeleteUpload refuses those uploads. Once an
-  // upload the hunt holds passes its expire_time, both a request over it and
-  // deleting it fail with NOT_FOUND instead. A request over the same uploads
-  // whose model resolves to any other version fails with FAILED_PRECONDITION. A
-  // request with a different report_public_key, including a key for a hunt that
-  // has none, also fails with FAILED_PRECONDITION. Until the harness serves
-  // report_public_key, a request carrying one fails with UNIMPLEMENTED instead,
-  // whatever key the hunt holds.
+  // While it does, the same request (the same uploads and repositories in any
+  // order, whichever target names the uploads, a model that resolves to the
+  // version the hunt runs or was first requested on, and no report_public_key
+  // or the hunt's own) returns that hunt rather than starting another, and
+  // Uploads.DeleteUpload refuses those uploads. Once an upload the hunt holds
+  // passes its expire_time, both a request that names it and deleting it fail
+  // with NOT_FOUND instead. A request over the same uploads and repositories
+  // whose model resolves to any other version fails with FAILED_PRECONDITION.
+  // A request with a different report_public_key, including a key for a hunt
+  // that has none, also fails with FAILED_PRECONDITION. Until the harness
+  // serves report_public_key, a request carrying one fails with UNIMPLEMENTED
+  // instead, whatever key the hunt holds.
   //
   // It fails with PERMISSION_DENIED for an organization not enabled for the
   // harness. Each field's comment lists the errors for that field.
@@ -216,6 +219,13 @@ message CreateHuntRequest {
     // uploads hunts a set of the organization's uploads.
     UploadSet uploads = 2;
 
+    // sources hunts a set of GitHub repositories and uploads together. A
+    // request that names a repository also needs guardener.association.manage
+    // and guardener.association.list on the organization, and fails with
+    // PERMISSION_DENIED without both. Until the harness serves it, a request
+    // with sources fails with UNIMPLEMENTED and creates nothing.
+    SourceSet sources = 8;
+
     // Field 3 is reserved for hunting an application.
   }
 
@@ -235,11 +245,11 @@ message CreateHuntRequest {
   // printable characters and need not be unique. Anything else fails with
   // INVALID_ARGUMENT.
   //
-  // Left empty, a hunt over one named upload is labeled "hunt-", the create
-  // date and that upload's display_name, cut to 64 characters with trailing
-  // spaces removed, e.g. "hunt-20261203-my-service". Otherwise it's "hunt-" and
-  // the create time, e.g. "hunt-20261203-1542". Both are in UTC. The label
-  // doesn't change after the hunt is created.
+  // Left empty, a hunt whose only source is one named upload is labeled
+  // "hunt-", the create date and that upload's display_name, cut to 64
+  // characters with trailing spaces removed, e.g. "hunt-20261203-my-service".
+  // Otherwise it's "hunt-" and the create time, e.g. "hunt-20261203-1542". Both
+  // are in UTC. The label doesn't change after the hunt is created.
   string display_name = 6 [(google.api.field_behavior) = OPTIONAL];
 
   // report_public_key pins the hunt's customer key: the DER
@@ -262,13 +272,21 @@ message CreateHuntRequest {
 message UploadSet {
   // upload_ids are the UIDPs of 1 to 64 of the organization's uploads, in any
   // order. It fails with INVALID_ARGUMENT for a count outside 1 to 64 or an id
-  // named twice, NOT_FOUND for an id not in the organization, and
-  // FAILED_PRECONDITION for an upload that isn't UPLOAD_STATUS_READY.
+  // named twice, NOT_FOUND for an upload not in the organization or past its
+  // expire_time, and FAILED_PRECONDITION for one that isn't
+  // UPLOAD_STATUS_READY.
   //
   // A hunt may combine uploads with and without a report key: an upload's
   // key never pins the hunt, as CreateHuntRequest.report_public_key
   // describes.
   repeated string upload_ids = 1 [(google.api.field_behavior) = REQUIRED];
+}
+
+// SourceSet is the repositories and uploads a hunt reads.
+message SourceSet {
+  // sources are 1 to 256 sources, in any order. A count outside 1 to 256, or an
+  // upload or repository named twice, fails with INVALID_ARGUMENT.
+  repeated Source sources = 1 [(google.api.field_behavior) = REQUIRED];
 }
 
 // HuntMetadata is Operation.metadata for a hunt. How the hunt ended is in
@@ -282,8 +300,9 @@ message HuntMetadata {
   // phase is where the hunt is in its lifecycle.
   HuntPhase phase = 2;
 
-  // upload_ids are the UIDPs of the hunt's uploads. They stay listed after
-  // the uploads expire.
+  // upload_ids are the UIDPs of the hunt's uploads, including the upload each
+  // repository was fetched into, once it is. They stay listed after the uploads
+  // expire.
   repeated string upload_ids = 3;
 
   // bundle_size is the total Upload.bundle_size of the hunt's uploads.
@@ -327,6 +346,10 @@ message HuntMetadata {
   // for a new hunt.
   HuntModel hunt_model = 14;
 
+  // sources are the repositories and uploads the hunt was requested over,
+  // whichever target named them, in no set order.
+  repeated HuntSource sources = 15;
+
   // phase_changes is when the hunt entered each phase on the way to its
   // current one, oldest first, with each phase at most once. A phase whose time
   // wasn't recorded is left out, even the current one. If Chainguard reviews
@@ -347,6 +370,27 @@ message HuntMetadata {
 
   // Fields 11 and 12 are reserved for the application a hunt was created
   // from, and its version.
+}
+
+// HuntSource is one source of a hunt, and what it was fetched into.
+message HuntSource {
+  // source is where the code comes from.
+  Source source = 1;
+
+  // upload_id is the UIDP of the upload the hunt reads for this source. For a
+  // repository, it's empty until the repository is fetched.
+  string upload_id = 2;
+
+  // commit is the full SHA of the commit a repository was fetched at. Empty
+  // until then, and for an upload.
+  string commit = 3;
+
+  // repository_full_name is a repository's owner and name on GitHub when the
+  // hunt was requested, e.g. "my-org/my-service". Empty for an upload.
+  // (-- api-linter: core::0122::name-suffix=disabled
+  //     aip.dev/not-precedent: GitHub calls owner/name a repository's full
+  //     name, and GitHubSource.repository is the name alone. --)
+  string repository_full_name = 4;
 }
 
 // HuntResult is Operation.response once a hunt's report is released.
@@ -544,7 +588,8 @@ enum HuntPhase {
   // Ended without a released report. Operation.error's code says why.
   HUNT_PHASE_FAILED = 6;
   // Stopped before its VM started: the customer cancelled it, an operator
-  // declined or stopped it, or an upload expired first. Operation.error's
-  // code is CANCELLED.
+  // declined or stopped it (e.g. a repository couldn't be fetched), an upload
+  // expired first, or a request naming a repository waited 30 days.
+  // Operation.error's code is CANCELLED.
   HUNT_PHASE_CANCELLED = 7;
 }

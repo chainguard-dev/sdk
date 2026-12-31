@@ -35,8 +35,8 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 //
-// Hunts requests hunts over a customer's uploads and follows them until they
-// end.
+// Hunts requests hunts over a customer's uploads and GitHub repositories, and
+// follows them until they end.
 //
 // A hunt is a long-running operation named "hunts/{hunt_id}", with a
 // HuntMetadata as its metadata. Operation.done is true once the hunt ends,
@@ -55,22 +55,24 @@ const (
 // More HUNT_PHASE_FAILED codes may be added. Treat one not listed here as a
 // failure.
 type HuntsClient interface {
-	// CreateHunt requests a hunt over one or more uploads and returns its
-	// operation. The hunt waits at HUNT_PHASE_QUEUED until a Chainguard operator
-	// starts it.
+	// CreateHunt requests a hunt over uploads, GitHub repositories, or both, and
+	// returns its operation. The hunt waits at HUNT_PHASE_QUEUED until a
+	// Chainguard operator starts it. Each repository in sources is fetched into
+	// an upload before the hunt starts.
 	//
 	// A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-	// While it does, the same request (the same uploads in any order, a model
-	// that resolves to the version the hunt runs or was first requested on, and
-	// no report_public_key or the hunt's own) returns that hunt rather than
-	// starting another, and Uploads.DeleteUpload refuses those uploads. Once an
-	// upload the hunt holds passes its expire_time, both a request over it and
-	// deleting it fail with NOT_FOUND instead. A request over the same uploads
-	// whose model resolves to any other version fails with FAILED_PRECONDITION. A
-	// request with a different report_public_key, including a key for a hunt that
-	// has none, also fails with FAILED_PRECONDITION. Until the harness serves
-	// report_public_key, a request carrying one fails with UNIMPLEMENTED instead,
-	// whatever key the hunt holds.
+	// While it does, the same request (the same uploads and repositories in any
+	// order, whichever target names the uploads, a model that resolves to the
+	// version the hunt runs or was first requested on, and no report_public_key
+	// or the hunt's own) returns that hunt rather than starting another, and
+	// Uploads.DeleteUpload refuses those uploads. Once an upload the hunt holds
+	// passes its expire_time, both a request that names it and deleting it fail
+	// with NOT_FOUND instead. A request over the same uploads and repositories
+	// whose model resolves to any other version fails with FAILED_PRECONDITION.
+	// A request with a different report_public_key, including a key for a hunt
+	// that has none, also fails with FAILED_PRECONDITION. Until the harness
+	// serves report_public_key, a request carrying one fails with UNIMPLEMENTED
+	// instead, whatever key the hunt holds.
 	//
 	// It fails with PERMISSION_DENIED for an organization not enabled for the
 	// harness. Each field's comment lists the errors for that field.
@@ -183,8 +185,8 @@ func (c *huntsClient) ListHuntModels(ctx context.Context, in *ListHuntModelsRequ
 // All implementations must embed UnimplementedHuntsServer
 // for forward compatibility.
 //
-// Hunts requests hunts over a customer's uploads and follows them until they
-// end.
+// Hunts requests hunts over a customer's uploads and GitHub repositories, and
+// follows them until they end.
 //
 // A hunt is a long-running operation named "hunts/{hunt_id}", with a
 // HuntMetadata as its metadata. Operation.done is true once the hunt ends,
@@ -203,22 +205,24 @@ func (c *huntsClient) ListHuntModels(ctx context.Context, in *ListHuntModelsRequ
 // More HUNT_PHASE_FAILED codes may be added. Treat one not listed here as a
 // failure.
 type HuntsServer interface {
-	// CreateHunt requests a hunt over one or more uploads and returns its
-	// operation. The hunt waits at HUNT_PHASE_QUEUED until a Chainguard operator
-	// starts it.
+	// CreateHunt requests a hunt over uploads, GitHub repositories, or both, and
+	// returns its operation. The hunt waits at HUNT_PHASE_QUEUED until a
+	// Chainguard operator starts it. Each repository in sources is fetched into
+	// an upload before the hunt starts.
 	//
 	// A hunt holds its uploads until it reaches HUNT_PHASE_IN_REVIEW or ends.
-	// While it does, the same request (the same uploads in any order, a model
-	// that resolves to the version the hunt runs or was first requested on, and
-	// no report_public_key or the hunt's own) returns that hunt rather than
-	// starting another, and Uploads.DeleteUpload refuses those uploads. Once an
-	// upload the hunt holds passes its expire_time, both a request over it and
-	// deleting it fail with NOT_FOUND instead. A request over the same uploads
-	// whose model resolves to any other version fails with FAILED_PRECONDITION. A
-	// request with a different report_public_key, including a key for a hunt that
-	// has none, also fails with FAILED_PRECONDITION. Until the harness serves
-	// report_public_key, a request carrying one fails with UNIMPLEMENTED instead,
-	// whatever key the hunt holds.
+	// While it does, the same request (the same uploads and repositories in any
+	// order, whichever target names the uploads, a model that resolves to the
+	// version the hunt runs or was first requested on, and no report_public_key
+	// or the hunt's own) returns that hunt rather than starting another, and
+	// Uploads.DeleteUpload refuses those uploads. Once an upload the hunt holds
+	// passes its expire_time, both a request that names it and deleting it fail
+	// with NOT_FOUND instead. A request over the same uploads and repositories
+	// whose model resolves to any other version fails with FAILED_PRECONDITION.
+	// A request with a different report_public_key, including a key for a hunt
+	// that has none, also fails with FAILED_PRECONDITION. Until the harness
+	// serves report_public_key, a request carrying one fails with UNIMPLEMENTED
+	// instead, whatever key the hunt holds.
 	//
 	// It fails with PERMISSION_DENIED for an organization not enabled for the
 	// harness. Each field's comment lists the errors for that field.

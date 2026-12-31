@@ -227,6 +227,17 @@ func TestHuntsHTTPRoutesReachTheirRPC(t *testing.T) {
 			Models:   &CreateHuntRequest_Model{Model: "mythos"},
 		},
 	}, {
+		name:   "create over a repository and an upload",
+		method: http.MethodPost, target: "/harness/v1alpha2/hunts/" + org,
+		body: `{"sources":{"sources":[{"github":{"installationId":"42","repository":"my-service"}},{"uploadId":"` + org + `/u1"}]}}`,
+		wantReq: &CreateHuntRequest{
+			ParentId: org,
+			Target: &CreateHuntRequest_Sources{Sources: &SourceSet{Sources: []*Source{
+				{Type: &Source_Github{Github: &GitHubSource{InstallationId: 42, Repository: "my-service"}}},
+				{Type: &Source_UploadId{UploadId: org + "/u1"}},
+			}}},
+		},
+	}, {
 		name:   "get by operation name",
 		method: http.MethodGet, target: "/harness/v1alpha2/hunts/" + hunt + "?parent_id=" + org,
 		wantReq: &GetHuntOperationRequest{ParentId: org, Name: "hunts/" + hunt},

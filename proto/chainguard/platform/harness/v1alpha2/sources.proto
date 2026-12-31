@@ -1,0 +1,54 @@
+// Copyright 2026 Chainguard, Inc.
+// SPDX-License-Identifier: Apache-2.0
+
+syntax = "proto3";
+
+package chainguard.platform.harness.v1alpha2;
+
+import "google/api/field_behavior.proto";
+
+option go_package =
+    "chainguard.dev/sdk/proto/chainguard/platform/harness/v1alpha2";
+option java_multiple_files = true;
+option java_outer_classname = "SourcesProto";
+option java_package = "com.chainguard.platform.harness.v1alpha2";
+
+// Source is one place a hunt's code comes from.
+message Source {
+  // type is where the code is. It's required: leaving it unset fails with
+  // INVALID_ARGUMENT. When reading, treat an unset type as a kind of source
+  // added after this client was built.
+  oneof type {
+    // upload_id is the UIDP of one of the organization's uploads. It fails as
+    // an id in UploadSet.upload_ids does.
+    string upload_id = 1;
+
+    // github is a repository in a GitHub organization linked to the
+    // organization.
+    GitHubSource github = 3;
+
+    // Field 2 is reserved for a git repository on another host.
+  }
+}
+
+// GitHubSource is a GitHub repository at the latest commit of its default
+// branch when the repository is fetched, not when the hunt is requested.
+message GitHubSource {
+  // installation_id is the linked GitHub App installation that reaches the
+  // repository, as Guardener's ListGitHubOrganizations returns it. One not
+  // linked to the organization itself, such as one linked to a folder in it, or
+  // of a GitHub App other than the one LinkGitHubOrganization links, fails with
+  // NOT_FOUND. One whose GitHub organization is linked through a second
+  // installation of that App too fails with FAILED_PRECONDITION.
+  int64 installation_id = 1 [(google.api.field_behavior) = REQUIRED];
+
+  // repository is the repository's name without its owner, e.g. "my-service",
+  // as Guardener's ListGitHubRepositories returns it. The owner is the
+  // installation's GitHub organization. The name is letters, digits, ".", "-"
+  // and "_", and not "." or "..". Anything else, an empty name included, fails
+  // with INVALID_ARGUMENT. A repository the installation doesn't reach fails
+  // with NOT_FOUND.
+  string repository = 2 [(google.api.field_behavior) = REQUIRED];
+
+  // Field 3 is reserved for a branch, tag or commit.
+}
